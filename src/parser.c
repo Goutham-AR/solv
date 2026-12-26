@@ -146,6 +146,7 @@ void parser_begin_function(Parser* p, Compiler* compiler, ObjFunction* function)
     compiler->locals[0].depth       = 0;
     compiler->locals[0].slot        = 0;
     compiler->locals[0].initialized = true;
+    compiler->locals[0].captured    = false;
     compiler->local_count           = 1;
     compiler->stack_height          = 1;
 
@@ -174,7 +175,8 @@ void parser_emit_byte(Parser* p, u8 byte) {
 static int stack_effect(OpCode code) {
     switch (code) {
     case OP_CONSTANT: case OP_NIL: case OP_TRUE: case OP_FALSE:
-    case OP_GET_GLOBAL: case OP_GET_LOCAL: case OP_DUP:
+    case OP_GET_GLOBAL: case OP_GET_LOCAL: case OP_GET_UPVALUE:
+    case OP_CLOSURE: case OP_DUP:
         return 1;
     case OP_ADD: case OP_SUBTRACT: case OP_MULTIPLY: case OP_DIVIDE:
     case OP_EQUAL: case OP_GREATER: case OP_LESS:
@@ -182,6 +184,7 @@ static int stack_effect(OpCode code) {
     case OP_IN_RANGE: case OP_NEEDS:
         return -1;
     case OP_NEGATE: case OP_NOT: case OP_SET_GLOBAL: case OP_SET_LOCAL:
+    case OP_SET_UPVALUE: case OP_CLOSE_UPVALUES:
     case OP_JMP_IF_FALSE: case OP_JMP: case OP_LOOP:
     case OP_CALL: case OP_SLIDE: case OP_NO_MATCH:
         return 0;
@@ -268,24 +271,43 @@ static Local* find_local(Compiler* compiler, Token* name) {
     return NULL;
 }
 
-/* Returns the slot of the local called `name`, or -1 if the name is a global. */
-static int resolve_local(Parser* p, Token* name) {
-    const Local* local = find_local(p->compiler, name);
+/* Returns the local of `compiler` called `name`, or NULL if it has none. */
+static Local* resolve_local(Parser* p, Compiler* compiler, Token* name) {
+    Local* local = find_local(compiler, name);
+    if (local != NULL && !local->initialized)
+        error(p, "Can't read local variable in its own initializer.");
+    return local;
+}
+
+/* Returns the index of the upvalue for a variable, adding it if needed. */
+static int add_upvalue(Parser* p, Compiler* compiler, bool is_local, u8 index) {
+    int count = compiler->function->upvalue_count;
+    for (int i = 0; i < count; i++) {
+        const UpvalueSource* upvalue = &compiler->upvalues[i];
+        if (upvalue->is_local == is_local && upvalue->index == index) return i;
+    }
+    if (count == UPVALUES_MAX) {
+        error(p, "Too many captured variables in function");
+        return 0;
+    }
+    compiler->upvalues[count] = (UpvalueSource){.is_local = is_local, .index = index};
+    return compiler->function->upvalue_count++;
+}
+
+/*
+ * Returns the upvalue index of the enclosing functions' variable called `name`,
+ * or -1 if the name is a global. Every function in between captures it as well,
+ * because only the function that declares it has it on the stack.
+ */
+static int resolve_upvalue(Parser* p, Compiler* compiler, Token* name) {
+    if (compiler->enclosing == NULL) return -1;
+    Local* local = resolve_local(p, compiler->enclosing, name);
     if (local != NULL) {
-        if (!local->initialized) error(p, "Can't read local variable in its own initializer.");
-        return local->slot;
+        local->captured = true;
+        return add_upvalue(p, compiler, true, (u8)local->slot);
     }
-    /*
-     * That variable's stack slot may be gone when this function runs, and
-     * falling back to a global would silently mean a different variable.
-     */
-    for (Compiler* outer = p->compiler->enclosing; outer != NULL; outer = outer->enclosing) {
-        if (find_local(outer, name) != NULL) {
-            error(p, "Can't use a local variable of an enclosing function");
-            break;
-        }
-    }
-    return -1;
+    int upvalue = resolve_upvalue(p, compiler->enclosing, name);
+    return upvalue == -1 ? -1 : add_upvalue(p, compiler, false, (u8)upvalue);
 }
 
 static void mark_initialized(Parser* p) {
@@ -316,6 +338,7 @@ static void declare_variable(Parser* p) {
     local->depth       = p->compiler->scope_depth;
     local->slot        = p->compiler->stack_height;
     local->initialized = false;
+    local->captured    = false;
 }
 
 static u8 parse_variable_name(Parser* p, const char* error_msg) {
@@ -326,19 +349,22 @@ static u8 parse_variable_name(Parser* p, const char* error_msg) {
 }
 
 static void named_variable(Parser* p, Token name, bool can_assign) {
-    OpCode get_op, set_op;
-    int    arg = resolve_local(p, &name);
-    if (arg != -1) {
+    OpCode       get_op, set_op;
+    int          arg;
+    const Local* local = resolve_local(p, p->compiler, &name);
+    if (local != NULL) {
+        arg    = local->slot;
         get_op = OP_GET_LOCAL;
         set_op = OP_SET_LOCAL;
+    } else if ((arg = resolve_upvalue(p, p->compiler, &name)) != -1) {
+        get_op = OP_GET_UPVALUE;
+        set_op = OP_SET_UPVALUE;
     } else {
         arg    = identifier_constant(p, &name);
         get_op = OP_GET_GLOBAL;
         set_op = OP_SET_GLOBAL;
     }
     if (can_assign && parser_match(p, TokenEqual)) {
-        if (arg == 0 && set_op == OP_SET_LOCAL)
-            error_at(p, &name, "Can't assign to a function inside itself");
         parser_expression(p);
         parser_emit_opcode_and_operand(p, set_op, (u8)arg);
     } else {
@@ -472,16 +498,29 @@ static void parse_call(Parser* p, bool can_assign) {
 
 static void begin_scope(Parser* p) { p->compiler->scope_depth++; }
 
+/*
+ * Whether a function captured any local from index `first` on. A function that
+ * outlives the local needs an OP_CLOSE_UPVALUES before the slot is dropped.
+ */
+static bool any_captured(const Compiler* compiler, int first) {
+    for (int i = first; i < compiler->local_count; i++) {
+        if (compiler->locals[i].captured) return true;
+    }
+    return false;
+}
+
 /* Drops the scope's locals. With `keep_top`, the value above them stays. */
 static void end_scope(Parser* p, bool keep_top) {
     Compiler* compiler = p->compiler;
-    int       count    = 0;
+    int       first    = compiler->local_count;
     compiler->scope_depth--;
-    while (compiler->locals[compiler->local_count - 1].depth > compiler->scope_depth) {
-        compiler->local_count--;
-        count++;
-    }
+    while (compiler->locals[first - 1].depth > compiler->scope_depth) first--;
+
+    int count = compiler->local_count - first;
     if (count == 0) return;
+    if (any_captured(compiler, first))
+        parser_emit_opcode_and_operand(p, OP_CLOSE_UPVALUES, (u8)compiler->locals[first].slot);
+    compiler->local_count = first;
     if (keep_top) {
         parser_emit_opcode_and_operand(p, OP_SLIDE, (u8)count);
     } else {
@@ -628,6 +667,7 @@ static void pattern(Parser* p) {
 static bool match_arm(Parser* p, JumpList* ends) {
     Compiler* compiler = p->compiler;
     int       height   = compiler->stack_height;
+    int       first    = compiler->local_count;
     bool      tested   = false; /* whether a bool that decides the arm is on the stack */
 
     begin_scope(p);
@@ -656,6 +696,7 @@ static bool match_arm(Parser* p, JumpList* ends) {
         if (tested) parser_patch_jump(p, skip);
         tested = true;
     }
+    bool captured = any_captured(compiler, first); /* by the condition, so even if the arm fails */
 
     int fail_jump = -1;
     if (tested) {
@@ -674,6 +715,7 @@ static bool match_arm(Parser* p, JumpList* ends) {
     if (tested) {
         parser_patch_jump(p, fail_jump);
         compiler->stack_height = height + names + 1;
+        if (captured) parser_emit_opcode_and_operand(p, OP_CLOSE_UPVALUES, (u8)height);
         for (int i = 0; i < names + 1; i++) parser_emit_opcode(p, OP_POP);
     }
 
@@ -739,19 +781,16 @@ static void needs_clause(Parser* p) {
 }
 
 /*
- * Compiles the parameters and body of a function, and pushes it as a constant.
+ * Compiles the parameters and body of a function, and pushes a closure of it.
  * `name` is NULL for a function without one. The body is `= expression` or a
  * block. Returns whether it was a block, which needs no ';' after it.
  */
 static bool function(Parser* p, const Token* name) {
-    ObjFunction* fn       = new_function(p->heap);
-    bool         is_local = p->compiler->scope_depth > 0;
+    ObjFunction* fn = new_function(p->heap);
     if (name != NULL) fn->name = copy_string(p->heap, name->start, name->length);
 
     Compiler compiler;
     parser_begin_function(p, &compiler, fn);
-    /* Slot 0 holds the function being called, so naming it lets a local function recurse. */
-    if (name != NULL && is_local) compiler.locals[0].name = *name;
 
     begin_scope(p);
     parameters(p);
@@ -771,7 +810,11 @@ static bool function(Parser* p, const Token* name) {
 
     /* OP_RETURN drops the whole frame, so the scope needs no end_scope(). */
     parser_end_function(p);
-    parser_emit_constant(p, OBJ_VAL(fn));
+    parser_emit_opcode_and_operand(p, OP_CLOSURE, make_constant(p, OBJ_VAL(fn)));
+    for (int i = 0; i < fn->upvalue_count; i++) {
+        parser_emit_byte(p, compiler.upvalues[i].is_local);
+        parser_emit_byte(p, compiler.upvalues[i].index);
+    }
     return is_block;
 }
 
@@ -827,6 +870,8 @@ static void variable_declaration(Parser* p, u8 global) {
 /* The rest of `def name(params) = value;` or `def name(params) { ... }`, after the name. */
 static void function_declaration(Parser* p, u8 global) {
     Token name = p->previous;
+    /* The body can use the name to recurse: it only runs once the variable has its value. */
+    if (p->compiler->scope_depth > 0) mark_initialized(p);
     if (function(p, &name))
         parser_match(p, TokenSemiColon); /* optional after a block */
     else

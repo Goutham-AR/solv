@@ -26,6 +26,10 @@ typedef enum {
     OP_SET_GLOBAL,
     OP_SET_LOCAL,
     OP_GET_LOCAL,
+    OP_GET_UPVALUE,
+    OP_SET_UPVALUE,
+    OP_CLOSE_UPVALUES, /* slot: captured variables from this slot up get their own storage */
+    OP_CLOSURE,  /* function, then an UpvalueSource per captured variable: push a closure */
     OP_JMP_IF_FALSE,
     OP_JMP,
     OP_LOOP,

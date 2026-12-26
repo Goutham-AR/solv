@@ -1,0 +1,81 @@
+// One more than a function can capture. Using a captured one again is fine.
+def outer() {
+    def a0 = 1; def a1 = 1; def a2 = 1; def a3 = 1; def a4 = 1; def a5 = 1; def a6 = 1; def a7 = 1; def a8 = 1; def a9 = 1;
+    def a10 = 1; def a11 = 1; def a12 = 1; def a13 = 1; def a14 = 1; def a15 = 1; def a16 = 1; def a17 = 1; def a18 = 1; def a19 = 1;
+    def a20 = 1; def a21 = 1; def a22 = 1; def a23 = 1; def a24 = 1; def a25 = 1; def a26 = 1; def a27 = 1; def a28 = 1; def a29 = 1;
+    def a30 = 1; def a31 = 1; def a32 = 1; def a33 = 1; def a34 = 1; def a35 = 1; def a36 = 1; def a37 = 1; def a38 = 1; def a39 = 1;
+    def a40 = 1; def a41 = 1; def a42 = 1; def a43 = 1; def a44 = 1; def a45 = 1; def a46 = 1; def a47 = 1; def a48 = 1; def a49 = 1;
+    def a50 = 1; def a51 = 1; def a52 = 1; def a53 = 1; def a54 = 1; def a55 = 1; def a56 = 1; def a57 = 1; def a58 = 1; def a59 = 1;
+    def a60 = 1; def a61 = 1; def a62 = 1; def a63 = 1; def a64 = 1; def a65 = 1; def a66 = 1; def a67 = 1; def a68 = 1; def a69 = 1;
+    def a70 = 1; def a71 = 1; def a72 = 1; def a73 = 1; def a74 = 1; def a75 = 1; def a76 = 1; def a77 = 1; def a78 = 1; def a79 = 1;
+    def a80 = 1; def a81 = 1; def a82 = 1; def a83 = 1; def a84 = 1; def a85 = 1; def a86 = 1; def a87 = 1; def a88 = 1; def a89 = 1;
+    def a90 = 1; def a91 = 1; def a92 = 1; def a93 = 1; def a94 = 1; def a95 = 1; def a96 = 1; def a97 = 1; def a98 = 1; def a99 = 1;
+    def a100 = 1; def a101 = 1; def a102 = 1; def a103 = 1; def a104 = 1; def a105 = 1; def a106 = 1; def a107 = 1; def a108 = 1; def a109 = 1;
+    def a110 = 1; def a111 = 1; def a112 = 1; def a113 = 1; def a114 = 1; def a115 = 1; def a116 = 1; def a117 = 1; def a118 = 1; def a119 = 1;
+    def a120 = 1; def a121 = 1; def a122 = 1; def a123 = 1; def a124 = 1; def a125 = 1; def a126 = 1; def a127 = 1; def a128 = 1; def a129 = 1;
+    def a130 = 1; def a131 = 1; def a132 = 1; def a133 = 1; def a134 = 1; def a135 = 1; def a136 = 1; def a137 = 1; def a138 = 1; def a139 = 1;
+    def a140 = 1; def a141 = 1; def a142 = 1; def a143 = 1; def a144 = 1; def a145 = 1; def a146 = 1; def a147 = 1; def a148 = 1; def a149 = 1;
+    def a150 = 1; def a151 = 1; def a152 = 1; def a153 = 1; def a154 = 1; def a155 = 1; def a156 = 1; def a157 = 1; def a158 = 1; def a159 = 1;
+    def a160 = 1; def a161 = 1; def a162 = 1; def a163 = 1; def a164 = 1; def a165 = 1; def a166 = 1; def a167 = 1; def a168 = 1; def a169 = 1;
+    def a170 = 1; def a171 = 1; def a172 = 1; def a173 = 1; def a174 = 1; def a175 = 1; def a176 = 1; def a177 = 1; def a178 = 1; def a179 = 1;
+    def a180 = 1; def a181 = 1; def a182 = 1; def a183 = 1; def a184 = 1; def a185 = 1; def a186 = 1; def a187 = 1; def a188 = 1; def a189 = 1;
+    def a190 = 1; def a191 = 1; def a192 = 1; def a193 = 1; def a194 = 1; def a195 = 1; def a196 = 1; def a197 = 1; def a198 = 1; def a199 = 1;
+    def middle() {
+        def b0 = 1; def b1 = 1; def b2 = 1; def b3 = 1; def b4 = 1; def b5 = 1; def b6 = 1; def b7 = 1; def b8 = 1; def b9 = 1;
+        def b10 = 1; def b11 = 1; def b12 = 1; def b13 = 1; def b14 = 1; def b15 = 1; def b16 = 1; def b17 = 1; def b18 = 1; def b19 = 1;
+        def b20 = 1; def b21 = 1; def b22 = 1; def b23 = 1; def b24 = 1; def b25 = 1; def b26 = 1; def b27 = 1; def b28 = 1; def b29 = 1;
+        def b30 = 1; def b31 = 1; def b32 = 1; def b33 = 1; def b34 = 1; def b35 = 1; def b36 = 1; def b37 = 1; def b38 = 1; def b39 = 1;
+        def b40 = 1; def b41 = 1; def b42 = 1; def b43 = 1; def b44 = 1; def b45 = 1; def b46 = 1; def b47 = 1; def b48 = 1; def b49 = 1;
+        def b50 = 1; def b51 = 1; def b52 = 1; def b53 = 1; def b54 = 1; def b55 = 1; def b56 = 1;
+        def inner() {
+            def total = 0;
+            total = total + a0; total = total + a1; total = total + a2; total = total + a3; total = total + a4; total = total + a5;
+            total = total + a6; total = total + a7; total = total + a8; total = total + a9; total = total + a10; total = total + a11;
+            total = total + a12; total = total + a13; total = total + a14; total = total + a15; total = total + a16; total = total + a17;
+            total = total + a18; total = total + a19; total = total + a20; total = total + a21; total = total + a22; total = total + a23;
+            total = total + a24; total = total + a25; total = total + a26; total = total + a27; total = total + a28; total = total + a29;
+            total = total + a30; total = total + a31; total = total + a32; total = total + a33; total = total + a34; total = total + a35;
+            total = total + a36; total = total + a37; total = total + a38; total = total + a39; total = total + a40; total = total + a41;
+            total = total + a42; total = total + a43; total = total + a44; total = total + a45; total = total + a46; total = total + a47;
+            total = total + a48; total = total + a49; total = total + a50; total = total + a51; total = total + a52; total = total + a53;
+            total = total + a54; total = total + a55; total = total + a56; total = total + a57; total = total + a58; total = total + a59;
+            total = total + a60; total = total + a61; total = total + a62; total = total + a63; total = total + a64; total = total + a65;
+            total = total + a66; total = total + a67; total = total + a68; total = total + a69; total = total + a70; total = total + a71;
+            total = total + a72; total = total + a73; total = total + a74; total = total + a75; total = total + a76; total = total + a77;
+            total = total + a78; total = total + a79; total = total + a80; total = total + a81; total = total + a82; total = total + a83;
+            total = total + a84; total = total + a85; total = total + a86; total = total + a87; total = total + a88; total = total + a89;
+            total = total + a90; total = total + a91; total = total + a92; total = total + a93; total = total + a94; total = total + a95;
+            total = total + a96; total = total + a97; total = total + a98; total = total + a99; total = total + a100; total = total + a101;
+            total = total + a102; total = total + a103; total = total + a104; total = total + a105; total = total + a106; total = total + a107;
+            total = total + a108; total = total + a109; total = total + a110; total = total + a111; total = total + a112; total = total + a113;
+            total = total + a114; total = total + a115; total = total + a116; total = total + a117; total = total + a118; total = total + a119;
+            total = total + a120; total = total + a121; total = total + a122; total = total + a123; total = total + a124; total = total + a125;
+            total = total + a126; total = total + a127; total = total + a128; total = total + a129; total = total + a130; total = total + a131;
+            total = total + a132; total = total + a133; total = total + a134; total = total + a135; total = total + a136; total = total + a137;
+            total = total + a138; total = total + a139; total = total + a140; total = total + a141; total = total + a142; total = total + a143;
+            total = total + a144; total = total + a145; total = total + a146; total = total + a147; total = total + a148; total = total + a149;
+            total = total + a150; total = total + a151; total = total + a152; total = total + a153; total = total + a154; total = total + a155;
+            total = total + a156; total = total + a157; total = total + a158; total = total + a159; total = total + a160; total = total + a161;
+            total = total + a162; total = total + a163; total = total + a164; total = total + a165; total = total + a166; total = total + a167;
+            total = total + a168; total = total + a169; total = total + a170; total = total + a171; total = total + a172; total = total + a173;
+            total = total + a174; total = total + a175; total = total + a176; total = total + a177; total = total + a178; total = total + a179;
+            total = total + a180; total = total + a181; total = total + a182; total = total + a183; total = total + a184; total = total + a185;
+            total = total + a186; total = total + a187; total = total + a188; total = total + a189; total = total + a190; total = total + a191;
+            total = total + a192; total = total + a193; total = total + a194; total = total + a195; total = total + a196; total = total + a197;
+            total = total + a198; total = total + a199; total = total + b0; total = total + b1; total = total + b2; total = total + b3;
+            total = total + b4; total = total + b5; total = total + b6; total = total + b7; total = total + b8; total = total + b9;
+            total = total + b10; total = total + b11; total = total + b12; total = total + b13; total = total + b14; total = total + b15;
+            total = total + b16; total = total + b17; total = total + b18; total = total + b19; total = total + b20; total = total + b21;
+            total = total + b22; total = total + b23; total = total + b24; total = total + b25; total = total + b26; total = total + b27;
+            total = total + b28; total = total + b29; total = total + b30; total = total + b31; total = total + b32; total = total + b33;
+            total = total + b34; total = total + b35; total = total + b36; total = total + b37; total = total + b38; total = total + b39;
+            total = total + b40; total = total + b41; total = total + b42; total = total + b43; total = total + b44; total = total + b45;
+            total = total + b46; total = total + b47; total = total + b48; total = total + b49; total = total + b50; total = total + b51;
+            total = total + b52; total = total + b53; total = total + b54; total = total + b55; total = total + b56;
+            total
+        }
+        inner
+    }
+    middle()
+}
+print(outer()());

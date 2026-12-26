@@ -8,8 +8,9 @@
 #include <stdarg.h>
 
 static void vm_reset_stack(VM* vm) {
-    vm->stack_top   = vm->stack;
-    vm->frame_count = 0;
+    vm->stack_top     = vm->stack;
+    vm->frame_count   = 0;
+    vm->open_upvalues = NULL;
 }
 
 /* Deep recursion would print a line per call, so only the ends of the trace are shown. */
@@ -23,7 +24,7 @@ static void print_stack_trace(const VM* vm) {
             i -= skipped;
         }
         const CallFrame*   frame       = &vm->frames[i];
-        const ObjFunction* function    = frame->function;
+        const ObjFunction* function    = frame->closure->function;
         size_t             instruction = (size_t)(frame->ip - function->bytecode.code - 1);
         fprintf(stderr, "[line %d] in ", function->bytecode.lines[instruction]);
         if (i == 0)                      fprintf(stderr, "script\n");
@@ -67,6 +68,29 @@ static void concatenate(VM* vm) {
     vm_push(vm, OBJ_VAL(take_string(&vm->heap, chars, length))); /* fits: two were popped */
 }
 
+/* Returns the upvalue for a stack slot. Closures over the same variable share one. */
+static ObjUpvalue* capture_upvalue(VM* vm, Value* slot) {
+    ObjUpvalue** link = &vm->open_upvalues;
+    while (*link != NULL && (*link)->location > slot) link = &(*link)->next_open;
+    if (*link != NULL && (*link)->location == slot) return *link;
+
+    ObjUpvalue* upvalue = new_upvalue(&vm->heap, slot);
+    upvalue->next_open  = *link;
+    *link               = upvalue;
+    return upvalue;
+}
+
+/* Moves captured variables at `last` or above off the stack, which is about to drop them. */
+static void close_upvalues(VM* vm, const Value* last) {
+    while (vm->open_upvalues != NULL && vm->open_upvalues->location >= last) {
+        ObjUpvalue* upvalue = vm->open_upvalues;
+        vm->open_upvalues   = upvalue->next_open;
+        upvalue->closed     = *upvalue->location;
+        upvalue->location   = &upvalue->closed;
+        upvalue->next_open  = NULL;
+    }
+}
+
 static bool check_arity(VM* vm, int arity, int arg_count) {
     if (arg_count == arity) return true;
     runtime_error(vm, "Expected %d argument%s but got %d", arity, arity == 1 ? "" : "s", arg_count);
@@ -85,18 +109,19 @@ static bool call_value(VM* vm, Value callee, int arg_count) {
         vm->stack_top -= arg_count + 1;
         return vm_push(vm, result);
     }
-    if (!IS_FUNCTION(callee)) {
+    if (!IS_CLOSURE(callee)) {
         runtime_error(vm, "Can only call functions");
         return false;
     }
-    ObjFunction* function = AS_FUNCTION(callee);
+    ObjClosure*  closure  = AS_CLOSURE(callee);
+    ObjFunction* function = closure->function;
     if (!check_arity(vm, function->arity, arg_count)) return false;
     if (vm->frame_count == FRAMES_MAX) {
         runtime_error(vm, "Stack overflow");
         return false;
     }
     CallFrame* frame = &vm->frames[vm->frame_count++];
-    frame->function  = function;
+    frame->closure   = closure;
     frame->ip        = function->bytecode.code;
     frame->slots     = vm->stack_top - arg_count - 1;
     return true;
@@ -112,7 +137,7 @@ static void no_match_error(VM* vm, Value value) {
 }
 
 static void needs_error(VM* vm, const char* condition) {
-    const ObjString* name = vm->frames[vm->frame_count - 1].function->name;
+    const ObjString* name = vm->frames[vm->frame_count - 1].closure->function->name;
     /* The mistake is in the call, so the trace starts at the caller's line. */
     vm->frame_count--;
     runtime_error(vm, "%s needs %s", name != NULL ? name->chars : "anonymous function", condition);
@@ -129,7 +154,7 @@ static bool in_range(Value value, Value low, Value high, bool inclusive) {
 
 #define READ_BYTE()     (*frame->ip++)
 #define READ_SHORT()    (frame->ip += 2, (u16)((frame->ip[-2] << 8) | frame->ip[-1]))
-#define READ_CONSTANT() (frame->function->bytecode.constants.values[READ_BYTE()])
+#define READ_CONSTANT() (frame->closure->function->bytecode.constants.values[READ_BYTE()])
 #define READ_STRING()   AS_STRING(READ_CONSTANT())
 
 #define PUSH(value)                                         \
@@ -160,8 +185,8 @@ static Result vm_run(VM* vm) {
             printf(" "); value_print(stdout, *slot); printf(" ");
         }
         printf("]\n");
-        debug_disassemble_instruction(&frame->function->bytecode,
-                                      (int)(frame->ip - frame->function->bytecode.code));
+        ByteCode* bytecode = &frame->closure->function->bytecode;
+        debug_disassemble_instruction(bytecode, (int)(frame->ip - bytecode->code));
 #endif
         u8 instruction = READ_BYTE();
         switch ((OpCode)instruction) {
@@ -197,6 +222,7 @@ static Result vm_run(VM* vm) {
             Value result = vm_pop(vm);
             /* The script ends with only itself on the stack, or the compiler miscounted. */
             assert(vm->frame_count > 1 || vm->stack_top == frame->slots + 1);
+            close_upvalues(vm, frame->slots);
             /* Drop the function, its arguments and its locals. */
             vm->stack_top = frame->slots;
             vm->frame_count--;
@@ -290,6 +316,23 @@ static Result vm_run(VM* vm) {
         case OP_GET_LOCAL: { u8 slot = READ_BYTE(); PUSH(frame->slots[slot]); break; }
         case OP_SET_LOCAL: { u8 slot = READ_BYTE(); frame->slots[slot] = vm_peek(vm, 0); break; }
 
+        case OP_GET_UPVALUE: PUSH(*frame->closure->upvalues[READ_BYTE()]->location); break;
+        case OP_SET_UPVALUE: *frame->closure->upvalues[READ_BYTE()]->location = vm_peek(vm, 0); break;
+        case OP_CLOSE_UPVALUES: close_upvalues(vm, frame->slots + READ_BYTE()); break;
+
+        case OP_CLOSURE: {
+            ObjClosure* closure = new_closure(&vm->heap, AS_FUNCTION(READ_CONSTANT()));
+            /* First, because a local function can capture the variable this becomes. */
+            PUSH(OBJ_VAL(closure));
+            for (int i = 0; i < closure->upvalue_count; i++) {
+                bool is_local = READ_BYTE();
+                u8   index    = READ_BYTE();
+                closure->upvalues[i] = is_local ? capture_upvalue(vm, frame->slots + index)
+                                                : frame->closure->upvalues[index];
+            }
+            break;
+        }
+
         case OP_JMP_IF_FALSE: {
             u16 offset = READ_SHORT();
             if (is_falsey(vm_peek(vm, 0))) frame->ip += offset;
@@ -336,9 +379,13 @@ Result interpret(VM* vm, const char* source) {
     if (script == NULL) return RESULT_COMPILE_ERROR;
 
     vm_reset_stack(vm);
-    vm_push(vm, OBJ_VAL(script));
-    call_value(vm, OBJ_VAL(script), 0);
+    Value closure = OBJ_VAL(new_closure(&vm->heap, script));
+    vm_push(vm, closure);
+    call_value(vm, closure, 0);
     Result result = vm_run(vm);
+
+    /* After an error, a global can hold a closure whose variables are still on the stack. */
+    close_upvalues(vm, vm->stack);
 
     /*
      * No code can hold on to the script itself, so free its bytecode now. The

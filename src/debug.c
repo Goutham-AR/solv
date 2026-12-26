@@ -27,6 +27,16 @@ static int jump_instr(const char* name, int sign, ByteCode* bc, int offset) {
     return offset + 3;
 }
 
+static int closure_instr(ByteCode* bc, int offset) {
+    ObjFunction* function = AS_FUNCTION(bc->constants.values[bc->code[offset + 1]]);
+    offset = constant_instr("Closure", bc, offset);
+    for (int i = 0; i < function->upvalue_count; i++, offset += 2) {
+        printf("          %04d   upvalue %d is %s %d\n", offset, i,
+               bc->code[offset] ? "local" : "upvalue", bc->code[offset + 1]);
+    }
+    return offset;
+}
+
 void debug_disassemble_function(ObjFunction* function) {
     ByteCode* bc = &function->bytecode;
     printf("== disassembly ");
@@ -62,6 +72,10 @@ int debug_disassemble_instruction(ByteCode* bc, int offset) {
     case OP_SET_GLOBAL:    return constant_instr("SetGlobal",   bc, offset);
     case OP_GET_LOCAL:     return byte_instr("GetLocal",        bc, offset);
     case OP_SET_LOCAL:     return byte_instr("SetLocal",        bc, offset);
+    case OP_GET_UPVALUE:   return byte_instr("GetUpvalue",      bc, offset);
+    case OP_SET_UPVALUE:   return byte_instr("SetUpvalue",      bc, offset);
+    case OP_CLOSE_UPVALUES:return byte_instr("CloseUpvalues",   bc, offset);
+    case OP_CLOSURE:       return closure_instr(bc, offset);
     case OP_JMP:           return jump_instr("Jmp",           1, bc, offset);
     case OP_JMP_IF_FALSE:  return jump_instr("JmpIfFalse",    1, bc, offset);
     case OP_LOOP:          return jump_instr("Loop",         -1, bc, offset);

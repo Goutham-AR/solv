@@ -1,0 +1,35 @@
+// =============================================
+//  Closures in solv
+// =============================================
+
+// A function keeps the variables around it, even after they go out of scope
+def make_counter() {
+  def count = 0;
+  def next() { count = count + 1; count }
+  next
+}
+def a = make_counter();
+def b = make_counter();
+a();
+a();
+print(a());   // 3
+print(b());   // 1, because each call makes a new count
+
+// Functions that build functions
+def adder(n) = def(x) = x + n;
+def add5 = adder(5);
+print(add5(10));   // 15
+
+def compose(f, g) = def(x) = f(g(x));
+print(compose(add5, def(n) = n * 2)(10));   // 25
+
+// Two functions sharing one variable
+def deposit;
+def balance;
+{
+  def money = 100;
+  deposit = def(amount) needs amount > 0 { money = money + amount; };
+  balance = def() = money;
+}
+deposit(50);
+print(balance());   // 150
