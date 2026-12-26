@@ -102,21 +102,21 @@ static TokenType identifier_type(Scanner* s) {
             switch (s->start[1]) {
             case 'a': return check_keyword(s, 2, 3, "lse", TokenFalse);
             case 'o': return check_keyword(s, 2, 1, "r",   TokenFor);
-            case 'u': return check_keyword(s, 2, 1, "n",   TokenFun);
             }
         }
         break;
     case 'i': return check_keyword(s, 1, 1, "f",     TokenIf);
-    case 'n': return check_keyword(s, 1, 2, "il",    TokenNil);
-    case 'o': return check_keyword(s, 1, 1, "r",     TokenOr);
-    case 'p':
+    case 'm': return check_keyword(s, 1, 4, "atch",  TokenMatch);
+    case 'n':
         if (s->current - s->start > 1) {
             switch (s->start[1]) {
-            case 'r': return check_keyword(s, 2, 3, "int",  TokenPrint);
-            case 'a': return check_keyword(s, 2, 4, "rent", TokenParent); /* fixed: was TokenPrint */
+            case 'e': return check_keyword(s, 2, 3, "eds", TokenNeeds);
+            case 'i': return check_keyword(s, 2, 1, "l",   TokenNil);
             }
         }
         break;
+    case 'o': return check_keyword(s, 1, 1, "r",     TokenOr);
+    case 'p': return check_keyword(s, 1, 5, "arent", TokenParent);
     case 'r': return check_keyword(s, 1, 5, "eturn", TokenReturn);
     case 't':
         if (s->current - s->start > 1) {
@@ -152,13 +152,18 @@ Token scanner_scan_token(Scanner* s) {
     case '}': return make_token(s, TokenRightBrace);
     case ';': return make_token(s, TokenSemiColon);
     case ',': return make_token(s, TokenComma);
-    case '.': return make_token(s, TokenDot);
+    case '|': return make_token(s, TokenPipe);
+    case '.':
+        if (!match(s, '.')) return make_token(s, TokenDot);
+        return make_token(s, match(s, '=') ? TokenDotDotEqual : TokenDotDot);
     case '-': return make_token(s, TokenMinus);
     case '+': return make_token(s, TokenPlus);
     case '/': return make_token(s, TokenSlash);
     case '*': return make_token(s, TokenStar);
     case '!': return make_token(s, match(s, '=') ? TokenNotEqual    : TokenNot);
-    case '=': return make_token(s, match(s, '=') ? TokenEqualEqual  : TokenEqual);
+    case '=':
+        if (match(s, '>')) return make_token(s, TokenFatArrow);
+        return make_token(s, match(s, '=') ? TokenEqualEqual  : TokenEqual);
     case '<': return make_token(s, match(s, '=') ? TokenLessEqual   : TokenLess);
     case '>': return make_token(s, match(s, '=') ? TokenGreaterEqual : TokenGreater);
     case '"': return string_token(s);

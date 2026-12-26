@@ -32,4 +32,3 @@ def v232; def v233; def v234; def v235; def v236; def v237; def v238; def v239;
 def v240; def v241; def v242; def v243; def v244; def v245; def v246; def v247;
 def v248; def v249; def v250; def v251; def v252; def v253; def v254; def v255;
 def v256 = true;
-print v0;

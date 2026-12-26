@@ -1,0 +1,12 @@
+--- stdout
+70
+2
+4
+done
+paying
+paying
+--- stderr
+withdraw needs amount > 0 and amount <= balance
+[line 19] in pay()
+[line 24] in script
+--- exit 70

@@ -1,0 +1,39 @@
+--- stdout
+zero
+a few
+a few
+negative
+a greeting
+hey
+nothing
+yes
+False
+the answer
+43
+A
+B
+B
+C
+F
+F
+at most -1
+around zero
+at least 1
+not a number
+not a number
+3
+not max
+10
+even
+skipped
+yes
+1
+two
+7
+statement
+again
+<one a>
+first
+1
+--- stderr
+--- exit 0

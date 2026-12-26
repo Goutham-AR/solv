@@ -55,4 +55,4 @@ if (false) { g1_24_1; } if (false) { g1_24_2; } if (false) { g1_24_3; } if (fals
 if (false) { g1_25_1; } if (false) { g1_25_2; } if (false) { g1_25_3; } if (false) { g1_25_4; } if (false) { g1_25_5; } if (false) { g1_25_6; } if (false) { g1_25_7; } if (false) { g1_25_8; } 
     return 1;
 }
-print f0() + f1();
+print(f0() + f1());

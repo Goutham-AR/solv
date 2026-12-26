@@ -1,0 +1,65 @@
+// Locals declared inside an expression sit above the values already waiting on
+// the stack, so their slots depend on the stack height at that point.
+def a = true;
+print(1 + if a { def x = 2; x } else { 0 });
+print(1 + if !a { 0 } else { def x = 2; def y = 3; x * y });
+print(1 + 2 * if a { def x = 3; def y = if a { def z = x + 1; z * 2 } else { 0 }; x + y } else { 0 });
+
+def sum(a, b, c) = a * 100 + b * 10 + c;
+print(sum(1, if a { def t = 1; t + 1 } else { 0 }, if a { def t = 2; def u = 1; t + u } else { 0 }));
+
+// Loops inside an expression, and locals declared after them
+print(10 + if a {
+    def total = 0;
+    for def i = 1; i <= 4; i = i + 1 { def twice = i * 2; total = total + twice; }
+    def after = total;
+    while total > 0 { def step = 5; total = total - step; }
+    def last = 1;
+    after + total + last
+} else { 0 });
+
+def in_function(p) {
+    def before = 1;
+    def r = before + if p > 0 {
+        for def i = 0; i < 3; i = i + 1 { def x = i; if x == 1 { def y = x; p = p + y; } }
+        def tail = p;
+        tail
+    } else { 0 };
+    def after = 7;
+    before * 1000 + r * 10 + after
+}
+print(in_function(1));
+
+// and / or leave one value however they end
+print(1 + if a and !a or a { def q = 5; q } else { 0 });
+def pick = (a and if a { def x = "and"; x }) or "or";
+def next = 3;
+print(pick);
+
+// A match keeps its subject on the stack while the arms run
+print(1 + match 5 {
+    1 => { def x = 100; x }
+    n if n == (if a { def five = 5; five } else { 0 }) => { def x = n; def y = 2; x * y }
+    _ => 0,
+});
+print(1 + match 9 { 1 | 2 => 0, 3..5 => 0, n if n < 0 => 0, other => { def x = other; x + match x { 9 => { def y = 1; y } } } });
+
+// Leaving early from deep inside an expression
+def leave(n) { def x = 1; 1 + sum(1, match n { k => { def y = 2; if k > 0 { return y + k; } 5 } }, x) }
+print(leave(3));
+print(leave(0));
+
+// Local functions, and shadowing the variable being defined
+print(1 + if a { def f(n) { if n == 0 { 0 } else { n + f(n - 1) } } f(4) } else { 0 });
+{
+    def v = 1;
+    def w = if a { def w = v + 1; w * 10 } else { 0 };
+    def after = 5;
+    print(sum(v, w, after));
+}
+
+// A loop whose body has a value must not grow the stack
+def count = 0;
+while count < 30000 { count = count + 1; if count > 0 { count } else { 0 } }
+print(count);
+print(1 + match count { n => { while n > 0 { def d = 1; match n { 5 => n - d, _ => 0 } n = n - d; } n } });

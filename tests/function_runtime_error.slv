@@ -2,8 +2,8 @@ def inner(x) {
     return x + nil;
 }
 def middle(x) = inner(x);
-print "before";
+print("before");
 (def() {
     middle(1);
 })();
-print "not reached";
+print("not reached");

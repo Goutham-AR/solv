@@ -1,0 +1,26 @@
+if true print("no braces");
+while true print("no braces");
+def a = if true { 1 } else 2;
+match 1 { _ => 1, 2 => 3 }
+match 1 { n => 1, _ => 3 }
+match 1 { 1 | n => 1 }
+match 1 { _ | 1 => 1 }
+match 1 { 1 => 1 2 => 2 }
+match 1 { "a".."z" => 1 }
+match 1 { 1..= => 1 }
+match 1 { 1..x => 1 }
+match 1 { + => 1 }
+match 1 { 1 -> 1 }
+def b = 1
+def c = 2;
+def d = if true { 1 }
+def e() = 1
+def f() { 1 2 }
+def g() { def x = 1 }
+print "old style";
+1 |> 2;
+def after = 1; }
+{ 1 + }
+def ok() { 1 }
+def h() { while true { 1 + ; } ok( }
+nope nope;

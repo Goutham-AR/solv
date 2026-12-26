@@ -11,4 +11,5 @@
 [line 12] Error at '=': Expect ')' after parameters
 [line 13] Error at ';': Expect ')' after arguments
 [line 14] Error at '=': Invalid assignment target.
+[line 15] Error at 'shadow': Can't read local variable in its own initializer.
 --- exit 65

@@ -1,0 +1,28 @@
+--- stdout
+--- stderr
+[line 1] Error at 'print': Expect '{' after condition
+[line 2] Error at 'print': Expect '{' after condition
+[line 3] Error at '2': Expect '{' after else
+[line 4] Error at '2': This can't be reached, because the arm above fits anything
+[line 5] Error at '_': This can't be reached, because the arm above fits anything
+[line 6] Error at 'n': A name fits anything, so it can't be combined with '|'
+[line 7] Error at '|': A name fits anything, so it can't be combined with '|'
+[line 8] Error at '2': Expect ',' between match arms
+[line 9] Error at '..': Ranges fit only numbers
+[line 10] Error at '=>': Expect a number after '..='
+[line 11] Error at 'x': Expect '=>' after pattern
+[line 12] Error at '+': Expect a pattern
+[line 13] Error at '-': Expect '=>' after pattern
+[line 15] Error at 'def': Expect ';' after variable declaration
+[line 17] Error at 'def': Expect ';' after variable declaration
+[line 18] Error at 'def': Expect ';' after function body
+[line 18] Error at '2': Expect ';' after expression
+[line 19] Error at '}': Expect ';' after variable declaration
+[line 20] Error at '"old style"': Expect ';' after expression
+[line 21] Error at '|': Expect ';' after expression
+[line 22] Error at '}': Unmatched '}'
+[line 23] Error at '}': Expect expression
+[line 25] Error at ';': Expect expression
+[line 25] Error at '}': Expect expression
+[line 26] Error at 'nope': Expect ';' after expression
+--- exit 65

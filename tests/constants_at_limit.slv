@@ -1,4 +1,4 @@
-// 256 distinct names exactly fill the constant table.
+// 255 distinct names and `print` exactly fill the constant table.
 def v0; def v1; def v2; def v3; def v4; def v5; def v6; def v7;
 def v8; def v9; def v10; def v11; def v12; def v13; def v14; def v15;
 def v16; def v17; def v18; def v19; def v20; def v21; def v22; def v23;
@@ -30,7 +30,7 @@ def v216; def v217; def v218; def v219; def v220; def v221; def v222; def v223;
 def v224; def v225; def v226; def v227; def v228; def v229; def v230; def v231;
 def v232; def v233; def v234; def v235; def v236; def v237; def v238; def v239;
 def v240; def v241; def v242; def v243; def v244; def v245; def v246; def v247;
-def v248; def v249; def v250; def v251; def v252; def v253; def v254; def v255;
+def v248; def v249; def v250; def v251; def v252; def v253; def v254;
 v0 = true;
-print v0;
-print v255;
+print(v0);
+print(v254);

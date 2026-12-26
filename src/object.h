@@ -9,7 +9,8 @@
 
 typedef enum {
     OBJ_STRING,
-    OBJ_FUNCTION
+    OBJ_FUNCTION,
+    OBJ_NATIVE
 } ObjType;
 
 struct Obj {
@@ -35,6 +36,16 @@ typedef struct {
     ByteCode   bytecode;
 } ObjFunction;
 
+/* A function written in C. `args` holds exactly `arity` values. */
+typedef Value (*NativeFn)(const Value* args);
+
+typedef struct {
+    struct Obj obj;
+    int        arity;
+    ObjString* name;
+    NativeFn   function;
+} ObjNative;
+
 #define OBJ_TYPE(value)   (AS_OBJ(value)->type)
 #define IS_STRING(value)  is_obj_type(value, OBJ_STRING)
 #define AS_STRING(value)  ((ObjString*)AS_OBJ(value))
@@ -42,6 +53,9 @@ typedef struct {
 
 #define IS_FUNCTION(value) is_obj_type(value, OBJ_FUNCTION)
 #define AS_FUNCTION(value) ((ObjFunction*)AS_OBJ(value))
+
+#define IS_NATIVE(value) is_obj_type(value, OBJ_NATIVE)
+#define AS_NATIVE(value) ((ObjNative*)AS_OBJ(value))
 
 static inline bool is_obj_type(Value value, ObjType type) {
     return IS_OBJ(value) && AS_OBJ(value)->type == type;
@@ -56,11 +70,12 @@ typedef struct {
 void heap_init(Heap* heap);
 void heap_free(Heap* heap);
 
-void       obj_print(Value value);
+void       obj_print(FILE* out, Value value);
 u32        hash_string(const char* key, int length);
 ObjString* copy_string(Heap* heap, const char* chars, int length);
 ObjString* take_string(Heap* heap, char* chars, int length);
 
 ObjFunction* new_function(Heap* heap);
+ObjNative*   new_native(Heap* heap, ObjString* name, int arity, NativeFn function);
 
 #endif /* SOLV_OBJECT_H */

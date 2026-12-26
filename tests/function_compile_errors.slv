@@ -12,3 +12,4 @@ def no_body(x);
 def unclosed(x = x;
 f(1, 2;
 f(1) = 2;
+{ def shadow = if true { def shadow = 1; shadow } else { shadow }; }
