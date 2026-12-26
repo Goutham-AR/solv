@@ -12,6 +12,7 @@ set(
         memory.c
         table.c
         map.c
+        equal.c
         debug.c
         utils.c
         repl.c
@@ -32,6 +33,7 @@ set(
         memory.h
         table.h
         map.h
+        equal.h
         debug.h
         utils.h
         repl.h

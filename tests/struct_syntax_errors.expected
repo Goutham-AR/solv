@@ -1,0 +1,29 @@
+--- stdout
+--- stderr
+[line 1] Error at '{': Expect struct name
+[line 2] Error at 'a': This struct already has a field with this name
+[line 3] Error at '1': Expect field name
+[line 4] Error at 'b': Expect ',' or '}' after field
+[line 5] Error at '}': Expect expression
+[line 6] Error at '}': Expect ':' after field name
+[line 7] Error at '}': Expect expression
+[line 8] Error at '"a"': Expect field name
+[line 9] Error at 'b': Expect ',' or '}' after field value
+[line 10] Error at ';': Expect a field or method name after '.'
+[line 11] Error at '1': Expect a field or method name after '.'
+[line 12] Error at '"a"': Expect a field or method name after '.'
+[line 13] Error at '=': Expect '(' before parameters
+[line 14] Error at '(': Expect method name after '.'
+[line 15] Error at '=': Invalid assignment target.
+[line 16] Error at '=': Invalid assignment target.
+[line 17] Error at ':': Expect ';' after expression, or brackets around a map or struct here
+[line 18] Error at ':': Expect '=>' after pattern
+[line 18] Error at '=>': Expect ';' after expression
+[line 19] Error at ':': Expect ';' after expression, or brackets around a map or struct here
+[line 20] Error at '=': Expect struct name
+[line 21] Error at 'struct': Expect variable name.
+[line 21] Error at '=': Expect struct name
+[line 23] Error at 'F': Already variable with this name in this scope
+[line 24] Error at '{': Expect ';' after expression
+[line 25] Error at 'return': Expect expression
+--- exit 65

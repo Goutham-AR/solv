@@ -32,5 +32,10 @@ only
 taken
 [Nil]
 temporary
+<struct Thing>
+[Thing {a: "aa!", b: "default!", c: ["default"]}, "arg", "default"]
+Thing {a: "b!", b: "default!", c: "c!"}
+[Thing {a: "b!", b: "default!", c: "c!"}, 1, "default"]
+[Thing {a: "temp", b: "default!", c: ["default"]}, "last", "default"]
 --- stderr
 --- exit 0

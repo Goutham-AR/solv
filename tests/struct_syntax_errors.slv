@@ -1,0 +1,27 @@
+struct { a }
+struct A { a, a }
+struct B { 1 }
+struct C { a b }
+struct D { a = }
+def x = A { a };
+def y = A { a: };
+def z = A { "a": 1 };
+def w = A { a: 1 b: 2 };
+x.;
+x.1;
+x."a";
+def A.b = 1;
+def A.(self) = 1;
+1 + x.a = 2;
+x.a() = 2;
+if x == A { a: 1 } { print(1); }
+match A { a: 1 } { _ => 1 }
+{ "a": 1 }
+struct = 1;
+def struct = 1;
+struct E { a };
+{ struct F { a } struct F { b } }
+F = 5 { };
+def g(a, self) = 1; struct G { a = return }
+}
+def fine = F { };

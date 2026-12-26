@@ -1,0 +1,40 @@
+struct Dog { name, age = 0 }
+def Dog.speak(self) { print(self.name); }
+def Dog.new(name) = Dog { name: name };
+def rex = Dog { name: "Rex" };
+Dog {};
+Dog { age: 1 };
+Dog { name: "a", size: 2 };
+Dog { name: "a", name: "b" };
+Dog { name: "a", speak: 1 };
+rex.size;
+rex.size = 1;
+rex.size();
+rex.speak = 1;
+rex.speak;
+rex.speak(1);
+rex.new("a");
+rex.name();
+Dog.speak();
+Dog.speak(rex);
+Dog.name;
+Dog.age = 1;
+Dog.nothing();
+Dog.new();
+Dog("Rex");
+def five = 5; five { name: 1 };
+five.name;
+five.name = 1;
+nil.speak();
+({"a": 1}).a;
+def Dog.name(self) = 1;
+def five.speak(self) = 1;
+def Dog.fail(self) { self.age + nil } rex.fail();
+def Dog.old(self) needs self.age > 9 = 1; rex.old();
+struct Bad { x = 1 + nil } Bad {};
+struct Loop { x = Loop {} } Loop {};
+def Dog.forever(self) = self.forever(); rex.forever();
+({rex: 1});
+for x in rex { x }
+len(rex);
+print(rex); print(Dog.new("still works"));

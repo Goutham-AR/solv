@@ -29,6 +29,7 @@ typedef struct ObjString ObjString;
 typedef struct {
     struct Obj obj;
     int        arity;
+    bool       has_self;      /* whether the first parameter is `self` */
     int        upvalue_count; /* how many variables of enclosing functions it captures */
     ObjString* name; /* NULL for the top-level script and for functions without a name */
     ByteCode   bytecode;
@@ -82,6 +83,31 @@ typedef struct {
     bool       printing;
 } ObjMap;
 
+typedef struct {
+    ObjString* name;
+    bool       has_default;
+} StructField;
+
+/* What `struct Name { ... }` creates. */
+typedef struct {
+    struct Obj   obj;
+    ObjString*   name;
+    int          field_count;
+    int          field_capacity;
+    StructField* fields;
+    Table        members;  /* names to the position of a field, or to the closure of a method */
+    ObjClosure*  defaults; /* takes a new value and sets the fields that have none yet */
+} ObjStruct;
+
+/* A value of a struct. */
+typedef struct {
+    struct Obj obj;
+    ObjStruct* type;
+    bool       printing;
+    int        field_count;
+    Value      fields[];
+} ObjInstance;
+
 #define OBJ_TYPE(value)   (AS_OBJ(value)->type)
 #define IS_STRING(value)  is_obj_type(value, OBJ_STRING)
 #define AS_STRING(value)  ((ObjString*)AS_OBJ(value))
@@ -102,6 +128,12 @@ typedef struct {
 #define IS_MAP(value) is_obj_type(value, OBJ_MAP)
 #define AS_MAP(value) ((ObjMap*)AS_OBJ(value))
 
+#define IS_STRUCT(value) is_obj_type(value, OBJ_STRUCT)
+#define AS_STRUCT(value) ((ObjStruct*)AS_OBJ(value))
+
+#define IS_INSTANCE(value) is_obj_type(value, OBJ_INSTANCE)
+#define AS_INSTANCE(value) ((ObjInstance*)AS_OBJ(value))
+
 static inline bool is_obj_type(Value value, ObjType type) {
     return IS_OBJ(value) && AS_OBJ(value)->type == type;
 }
@@ -118,5 +150,9 @@ ObjClosure*  new_closure(Heap* heap, ObjFunction* function); /* its upvalues sta
 ObjUpvalue*  new_upvalue(Heap* heap, Value* location);
 ObjList*     new_list(Heap* heap);
 ObjMap*      new_map(Heap* heap);
+ObjStruct*   new_struct(Heap* heap, ObjString* name, ObjClosure* defaults);
+void         struct_add_field(Heap* heap, ObjStruct* type, ObjString* name, bool has_default);
+size_t       instance_size(int field_count);
+ObjInstance* new_instance(Heap* heap, ObjStruct* type); /* its fields are unset */
 
 #endif /* SOLV_OBJECT_H */

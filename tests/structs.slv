@@ -1,0 +1,66 @@
+struct Dog { name, age = 0 }
+def Dog.new(name) = Dog { name: name };
+def Dog.speak(self) { print(self.name); }
+def Dog.birthday(self, years) { self.age = self.age + years; self }
+
+// Fields in any order, defaults, reading and changing
+def rex = Dog { name: "Rex" };
+print(rex); rex.age = 3; print(rex.age); rex.speak(); print(Dog { age: 7, name: "Old", });
+print(rex.age = rex.age + 1); print(Dog.new("Ada")); print(rex.birthday(1).birthday(2).age);
+print(Dog); print(Dog.new); print(Dog.new("x").birthday(1));
+
+// Each value gets defaults of its own, worked out when it is created
+def made = 0;
+struct Box { items = [], id = (made = made + 1), get = def() = made, last = if made > 1 { "many" } else { "few" } }
+def a = Box {}; def b = Box {}; push(a.items, 1); print(a.items); print(b.items); print(b.id); print(a.last); print(b.last);
+print(Box { id: 0 }.id); print(made); print(b.get());
+
+// A field can hold a function, a list, another struct, or the value itself
+struct Node { value, next = nil }
+def list = Node { value: 1, next: Node { value: 2 } }; list.next.next = Node { value: 3 };
+print(list); print(list.next.next.value); list.next.value = list.next.value * 10; print(list.next.value);
+list.next.next.next = list; print(list);
+def button = Node { value: def(x) = x * 2 }; print(button.value(21));
+struct Empty {} print(Empty {}); print([Empty {}, {"e": Empty {}}]);
+def dogs = [rex, Dog { name: "Bo" }]; dogs[1].age = 9; print(dogs[1].age); print(dogs);
+
+// Without brackets, a '{' after the value of if, while, for, match and needs starts the block
+def yes = true; if yes { print("block"); }
+def n = 2; while n > 0 { n = n - 1; } print(n);
+if (Dog { name: "a" }).name == "a" { print("brackets"); }
+if len([Dog { name: "a" }]) == 1 { print("inside a list"); }
+if if yes { Dog { name: "deep" }.name == "deep" } else { false } { print("inside a block"); }
+for (d in [rex]) { print(d.name); } for d in dogs { print(Dog { name: d.name }.age); }
+for (def d = Dog { name: "loop" }; d.age < 2; d.age = d.age + 1) { print(d.age); }
+print(match (Dog { name: "m", age: 1 }).age { 1 => Dog { name: "arm" }, _ => nil });
+def check(d) needs d.age > 0 { Dog { name: "checked" } } print(check(rex));
+def twice(d) needs d.age > 0 = Dog { name: d.name, age: d.age * 2 }; print(twice(rex));
+
+// Methods with closures, conditions, recursion, and more arguments
+struct Counter { n = 0 }
+def Counter.adder(self) = def(x) { self.n = self.n + x; self.n };
+def Counter.down(self) = if self.n == 0 { "done" } else { self.n = self.n - 1; self.down() };
+def Counter.sum(self, a, b, c) = self.n + a * 100 + b * 10 + c;
+def Counter.pick(self, x) needs x > 0 = x;
+def c = Counter {}; def add = c.adder(); add(2); print(add(3)); print(c.sum(1, 2, 3)); print(c.down()); print(c.pick(1));
+print(1 + c.sum(0, 0, 1) * 2); print(-c.sum(1, 0, 0));
+
+// Inside a function: a struct of its own, whose defaults and methods use its variables
+def make(start) {
+    def before = 1;
+    struct Local { from = start, both = [start, before] }
+    def Local.show(self) = self.from + start + before;
+    def x = Local {};
+    before = 5;
+    print(Local {}); print(x.show());
+    Local
+}
+def First = make(10); def Second = make(20); print((First {}).show()); print(Second {}.from);
+{ struct Tree { name = "leaf", grow = def() = Tree { name: "new" } } print(Tree {}.grow().name); }
+{ struct Inner { v = 1 } def Inner.up(self) { self.v = self.v + 1; self.v } def i = Inner {}; i.up(); print(i.up()); }
+
+// A method can be replaced, and names are free elsewhere: also self, new, and words that used to be reserved
+def Dog.speak(self) = "Woof, " + self.name; print(rex.speak());
+def self = 1; def new = 2; def class = 3; def this = 4; def parent = 5; print(self + new + class + this + parent);
+def structure = "not a keyword"; print(structure);
+print(match rex { d if d.age > 100 => "old", d => d.name });

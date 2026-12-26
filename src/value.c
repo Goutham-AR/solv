@@ -38,6 +38,7 @@ void value_print(FILE* out, Value value) {
             break;
         }
     case VAL_OBJ:    obj_print(out, value);                                 break;
+    case VAL_UNSET:  fprintf(out, "<unset>");                               break;
     }
 }
 

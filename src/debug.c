@@ -27,6 +27,19 @@ static int jump_instr(const char* name, int sign, ByteCode* bc, int offset) {
     return offset + 3;
 }
 
+static int field_instr(const char* name, ByteCode* bc, int offset) {
+    int next = constant_instr(name, bc, offset);
+    printf("          %04d   operand %d\n", next, bc->code[next]);
+    return next + 1;
+}
+
+static int default_instr(ByteCode* bc, int offset) {
+    int next = constant_instr("Default", bc, offset);
+    u16 jump = (u16)((bc->code[next] << 8) | bc->code[next + 1]);
+    printf("          %04d   -> %d\n", next, next + 2 + jump);
+    return next + 2;
+}
+
 static int closure_instr(ByteCode* bc, int offset) {
     ObjFunction* function = AS_FUNCTION(bc->constants.values[bc->code[offset + 1]]);
     offset = constant_instr("Closure", bc, offset);
@@ -83,6 +96,16 @@ int debug_disassemble_instruction(ByteCode* bc, int offset) {
     case OP_GET_INDEX:     return simple_instr("GetIndex",      offset);
     case OP_SET_INDEX:     return simple_instr("SetIndex",      offset);
     case OP_FOR_NEXT:      return jump_instr("ForNext",       1, bc, offset);
+    case OP_STRUCT:        return constant_instr("Struct",      bc, offset);
+    case OP_FIELD:         return field_instr("Field",          bc, offset);
+    case OP_METHOD:        return constant_instr("Method",      bc, offset);
+    case OP_NEW:           return simple_instr("New",           offset);
+    case OP_INIT_FIELD:    return constant_instr("InitField",   bc, offset);
+    case OP_DEFAULT:       return default_instr(bc, offset);
+    case OP_NEW_DONE:      return simple_instr("NewDone",       offset);
+    case OP_GET_FIELD:     return constant_instr("GetField",    bc, offset);
+    case OP_SET_FIELD:     return constant_instr("SetField",    bc, offset);
+    case OP_INVOKE:        return field_instr("Invoke",         bc, offset);
     case OP_JMP:           return jump_instr("Jmp",           1, bc, offset);
     case OP_JMP_IF_FALSE:  return jump_instr("JmpIfFalse",    1, bc, offset);
     case OP_LOOP:          return jump_instr("Loop",         -1, bc, offset);

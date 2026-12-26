@@ -67,10 +67,23 @@ int main(void) {
         "for def i = 0; i < 100000; i = i + 1 { def l = [i, {i: [i]}]; push(l, l); for x in l { x } }",
         1, RESULT_OK);
 
+    check_garbage("structs and their values",
+        "for def i = 0; i < 50000; i = i + 1 { struct S { me = nil, i = i } def S.get(self) = self.i;"
+        "  def s = S {}; s.me = s; s.get(); }", 1, RESULT_OK);
+    check_garbage("comparisons",
+        "def a = [[1], [2]]; def b = [[1], [2]]; for def i = 0; i < 100000; i = i + 1 { a == b; }",
+        1, RESULT_OK);
+
     /* Marking this one by recursion would overflow the C stack. */
     check_garbage("a list 300000 deep, then dropped",
         "def deep = []; for def i = 0; i < 300000; i = i + 1 { deep = [deep]; } deep = nil;"
         "for def i = 0; i < 600000; i = i + 1 { [i]; }", 1, RESULT_OK);
+
+    /* So would comparing these. The script fails if they aren't equal. */
+    check_garbage("comparing lists 100000 deep",
+        "def deep() { def l = []; for def i = 0; i < 100000; i = i + 1 { l = [l]; } l }"
+        "{ def a = deep(); def b = deep(); if a != b or a == [b] { nil() } } for def i = 0; i < 600000; i = i + 1 { [i]; }",
+        1, RESULT_OK);
 
     check_garbage("finished scripts",
         "def f(a) { def g() = a; g } f(1)();", 40000, RESULT_OK);

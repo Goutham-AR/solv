@@ -2,6 +2,7 @@
 #include "compiler.h"
 #include "debug.h"
 #include "object.h"
+#include "equal.h"
 #include "memory.h"
 #include <math.h>
 #include <stdio.h>
@@ -111,6 +112,11 @@ static bool call_value(VM* vm, Value callee, int arg_count) {
         vm->stack_top -= arg_count + 1;
         return vm_push(vm, result);
     }
+    if (IS_STRUCT(callee)) {
+        const char* name = AS_STRUCT(callee)->name->chars;
+        runtime_error(vm, "%s is a struct, so it is created with its fields: %s { ... }", name, name);
+        return false;
+    }
     if (!IS_CLOSURE(callee)) {
         runtime_error(vm, "Can only call functions");
         return false;
@@ -202,6 +208,119 @@ static bool set_element(VM* vm, Value collection, Value index, Value value) {
     if (element == NULL) return false;
     *element = value;
     return true;
+}
+
+/* ── Structs ── */
+
+static bool struct_error(VM* vm, const char* format, const ObjStruct* type, const ObjString* name) {
+    runtime_error(vm, format, type->name->chars, name->chars);
+    return false;
+}
+
+/* Returns the place of a field, or NULL after reporting an error. */
+static Value* find_field(VM* vm, ObjInstance* instance, ObjString* name) {
+    Value member;
+    if (!table_get(&instance->type->members, name, &member)) {
+        struct_error(vm, "%s has no field called %s", instance->type, name);
+        return NULL;
+    }
+    if (!IS_NUMBER(member)) {
+        struct_error(vm, "%s.%s is a method, not a field", instance->type, name);
+        return NULL;
+    }
+    return &instance->fields[(int)AS_NUMBER(member)];
+}
+
+static bool init_field(VM* vm, ObjInstance* instance, ObjString* name, Value value) {
+    Value* field = find_field(vm, instance, name);
+    if (field == NULL) return false;
+    if (!IS_UNSET(*field)) return struct_error(vm, "This %s gets the field %s twice", instance->type, name);
+    *field = value;
+    return true;
+}
+
+/* Finds what `value.name` stands for, unless it is a method with `self`. */
+static bool get_member(VM* vm, Value value, ObjString* name, Value* result) {
+    if (!IS_INSTANCE(value) && !IS_STRUCT(value)) {
+        runtime_error(vm, "Only structs have fields and methods");
+        return false;
+    }
+    ObjStruct* type = IS_STRUCT(value) ? AS_STRUCT(value) : AS_INSTANCE(value)->type;
+    Value      member;
+    if (!table_get(&type->members, name, &member))
+        return struct_error(vm, "%s has no field or method called %s", type, name);
+
+    if (IS_NUMBER(member)) {
+        if (IS_STRUCT(value))
+            return struct_error(vm, "%s is the struct itself, only its values have the field %s", type, name);
+        *result = AS_INSTANCE(value)->fields[(int)AS_NUMBER(member)];
+        return true;
+    }
+    bool has_self = AS_CLOSURE(member)->function->has_self;
+    if (IS_STRUCT(value) && has_self)
+        return struct_error(vm, "%s.%s has self, so it is called on a value and not on the struct", type, name);
+    if (IS_INSTANCE(value) && has_self)
+        return struct_error(vm, "%s.%s is a method, so it can only be called", type, name);
+    if (IS_INSTANCE(value))
+        return struct_error(vm, "%s.%s has no self, so it is called on the struct and not on a value", type, name);
+    *result = member;
+    return true;
+}
+
+/* Calls `value.name(...)`, with the value and the arguments on the stack. */
+static bool invoke(VM* vm, ObjString* name, int arg_count) {
+    Value* receiver = vm->stack_top - arg_count - 1;
+    Value  member;
+    if (IS_INSTANCE(*receiver) && table_get(&AS_INSTANCE(*receiver)->type->members, name, &member) &&
+        IS_CLOSURE(member) && AS_CLOSURE(member)->function->has_self) {
+        /* Before counting `self`, which isn't written as an argument. */
+        if (!check_arity(vm, AS_CLOSURE(member)->function->arity - 1, arg_count)) return false;
+        /* The function goes below its arguments, the first of which is the value. */
+        if (!vm_push(vm, NIL_VAL)) return false;
+        memmove(receiver + 1, receiver, sizeof(Value) * (size_t)(arg_count + 1));
+        *receiver = member;
+        return call_value(vm, member, arg_count + 1);
+    }
+    if (!get_member(vm, *receiver, name, &member)) return false;
+    *receiver = member;
+    return call_value(vm, member, arg_count);
+}
+
+static bool add_method(VM* vm, Value type, ObjString* name, Value closure) {
+    if (!IS_STRUCT(type)) {
+        runtime_error(vm, "Only structs can have methods");
+        return false;
+    }
+    Table* members = &AS_STRUCT(type)->members;
+    Value  member;
+    if (table_get(members, name, &member) && IS_NUMBER(member))
+        return struct_error(vm, "%s already has a field called %s", AS_STRUCT(type), name);
+    table_set(&vm->heap, members, name, closure);
+    return true;
+}
+
+/*
+ * Finishes [struct, new value]. If fields are missing, this calls the closure that
+ * sets the defaults and returns the value. Otherwise it leaves the value itself.
+ */
+static bool finish_new(VM* vm) {
+    Value              value    = vm_peek(vm, 0);
+    const ObjInstance* instance = AS_INSTANCE(value);
+    const ObjStruct*   type     = instance->type;
+    bool               complete = true;
+    for (int i = 0; i < instance->field_count; i++) {
+        if (!IS_UNSET(instance->fields[i])) continue;
+        if (!type->fields[i].has_default)
+            return struct_error(vm, "This %s needs a value for %s", type, type->fields[i].name);
+        complete = false;
+    }
+    if (complete) {
+        vm_pop(vm);
+        vm->stack_top[-1] = value;
+        return true;
+    }
+    vm->stack_top[-2] = OBJ_VAL(type->defaults);
+    return call_value(vm, vm->stack_top[-2], 1);
 }
 
 #define READ_BYTE()     (*frame->ip++)
@@ -318,7 +437,7 @@ static Result vm_run(VM* vm) {
 
         case OP_EQUAL: {
             Value b = vm_pop(vm), a = vm_pop(vm);
-            PUSH(BOOL_VAL(values_equal(a, b)));
+            PUSH(BOOL_VAL(contents_equal(&vm->heap, a, b)));
             break;
         }
 
@@ -431,6 +550,77 @@ static Result vm_run(VM* vm) {
             vm->stack_top[-1] = NUMBER_VAL(position + 1);
             PUSH(IS_LIST(collection) ? AS_LIST(collection)->items.values[position]
                                      : AS_MAP(collection)->map.entries[position].key);
+            break;
+        }
+
+        case OP_STRUCT: {
+            ObjStruct* type   = new_struct(&vm->heap, READ_STRING(), AS_CLOSURE(vm_peek(vm, 0)));
+            vm->stack_top[-1] = OBJ_VAL(type);
+            break;
+        }
+
+        case OP_FIELD: {
+            ObjString* name = READ_STRING();
+            struct_add_field(&vm->heap, AS_STRUCT(vm_peek(vm, 0)), name, READ_BYTE());
+            break;
+        }
+
+        case OP_METHOD:
+            if (!add_method(vm, vm_peek(vm, 1), READ_STRING(), vm_peek(vm, 0))) return RESULT_RUNTIME_ERROR;
+            vm->stack_top -= 2;
+            break;
+
+        case OP_NEW:
+            if (!IS_STRUCT(vm_peek(vm, 0))) {
+                runtime_error(vm, "Only a struct can be created with { }");
+                return RESULT_RUNTIME_ERROR;
+            }
+            PUSH(OBJ_VAL(new_instance(&vm->heap, AS_STRUCT(vm_peek(vm, 0)))));
+            break;
+
+        case OP_INIT_FIELD:
+            if (!init_field(vm, AS_INSTANCE(vm_peek(vm, 1)), READ_STRING(), vm_peek(vm, 0)))
+                return RESULT_RUNTIME_ERROR;
+            vm_pop(vm);
+            break;
+
+        case OP_DEFAULT: {
+            const Value* field  = find_field(vm, AS_INSTANCE(vm_peek(vm, 0)), READ_STRING());
+            u16          offset = READ_SHORT();
+            if (!IS_UNSET(*field)) frame->ip += offset;
+            break;
+        }
+
+        case OP_NEW_DONE:
+            if (!finish_new(vm)) return RESULT_RUNTIME_ERROR;
+            frame = &vm->frames[vm->frame_count - 1];
+            break;
+
+        case OP_GET_FIELD: {
+            Value field;
+            if (!get_member(vm, vm_peek(vm, 0), READ_STRING(), &field)) return RESULT_RUNTIME_ERROR;
+            vm->stack_top[-1] = field;
+            break;
+        }
+
+        case OP_SET_FIELD: {
+            ObjString* name = READ_STRING();
+            if (!IS_INSTANCE(vm_peek(vm, 1))) {
+                runtime_error(vm, "Only the fields of a struct's values can be changed");
+                return RESULT_RUNTIME_ERROR;
+            }
+            Value* field = find_field(vm, AS_INSTANCE(vm_peek(vm, 1)), name);
+            if (field == NULL) return RESULT_RUNTIME_ERROR;
+            Value value       = vm_pop(vm);
+            *field            = value;
+            vm->stack_top[-1] = value;
+            break;
+        }
+
+        case OP_INVOKE: {
+            ObjString* name = READ_STRING();
+            if (!invoke(vm, name, READ_BYTE())) return RESULT_RUNTIME_ERROR;
+            frame = &vm->frames[vm->frame_count - 1];
             break;
         }
 

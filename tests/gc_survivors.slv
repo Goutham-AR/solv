@@ -62,3 +62,15 @@ for x in ["fi" + "rst", "sec" + "ond"] { churn(); print(x); }
 for k in {"on" + "ly": 1} { churn(); print(k); }
 def queue = ["ta" + "ken"]; for x in queue { queue[0] = nil; churn(); print(x); } print(queue);
 print(["tem" + "porary"][(if true { churn(); 0 })]);
+
+// Structs: their names, defaults and methods, and values that are only half created
+def make_type() {
+    def word = "de" + "fault";
+    struct Thing { a, b = slow(word), c = [word] }
+    def Thing.show(self, x) { churn(); [self, x, word] }
+    def Thing.make(a) = Thing { a: slow(a) };
+    Thing
+}
+def Thing = make_type(); churn(); print(Thing); print(Thing.make("a" + "a").show("ar" + "g"));
+def only = Thing { a: slow("b"), c: slow("c") }; Thing = nil; churn(); print(only); print(only.show(1));
+{ def T = make_type(); print(T { a: "te" + "mp" }.show("la" + "st")); }

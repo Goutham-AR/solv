@@ -15,14 +15,17 @@ typedef enum {
     OBJ_CLOSURE,
     OBJ_UPVALUE,
     OBJ_LIST,
-    OBJ_MAP
+    OBJ_MAP,
+    OBJ_STRUCT,
+    OBJ_INSTANCE
 } ObjType;
 
 typedef enum {
     VAL_BOOL,
     VAL_NIL,
     VAL_NUMBER,
-    VAL_OBJ
+    VAL_OBJ,
+    VAL_UNSET /* a struct's field that has no value yet, which no program can see */
 } ValueType;
 
 typedef struct {
@@ -38,6 +41,7 @@ typedef struct {
 #define BOOL_VAL(v)   ((Value){ VAL_BOOL,   { .as_bool   = (v)         } })
 #define NIL_VAL       ((Value){ VAL_NIL,    { .as_number = 0.0         } })
 #define NUMBER_VAL(v) ((Value){ VAL_NUMBER, { .as_number = (v)         } })
+#define UNSET_VAL     ((Value){ VAL_UNSET,  { .as_number = 0.0         } })
 #define OBJ_VAL(obj)  ((Value){ VAL_OBJ,   { .as_obj    = (Obj*)(obj)  } })
 
 /* Value accessors */
@@ -50,6 +54,7 @@ typedef struct {
 #define IS_NIL(v)     ((v).type == VAL_NIL)
 #define IS_NUMBER(v)  ((v).type == VAL_NUMBER)
 #define IS_OBJ(v)     ((v).type == VAL_OBJ)
+#define IS_UNSET(v)   ((v).type == VAL_UNSET)
 
 /* Dynamic array of Values (replaces std::vector<Value>) */
 typedef struct {
@@ -65,6 +70,7 @@ void value_array_free(Heap* heap, ValueArray* array);
 void value_print(FILE* out, Value value);
 /* Puts strings in quotes, which tells "9" from the number 9. */
 void value_print_quoted(FILE* out, Value value);
+/* Lists, maps and structs are only equal to themselves here, see equal.h. */
 bool values_equal(Value a, Value b);
 
 #endif /* SOLV_VALUE_H */

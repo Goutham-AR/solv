@@ -47,6 +47,16 @@ static void free_object(Heap* heap, Obj* object) {
         map_free(heap, &((ObjMap*)object)->map);
         reallocate(heap, object, sizeof(ObjMap), 0);
         break;
+    case OBJ_STRUCT: {
+        ObjStruct* type = (ObjStruct*)object;
+        FREE_ARRAY(heap, StructField, type->fields, type->field_capacity);
+        table_free(heap, &type->members);
+        reallocate(heap, type, sizeof(ObjStruct), 0);
+        break;
+    }
+    case OBJ_INSTANCE: /* its type may be gone already */
+        reallocate(heap, object, instance_size(((ObjInstance*)object)->field_count), 0);
+        break;
     }
 }
 
@@ -138,6 +148,19 @@ static void mark_references(Heap* heap, Obj* object) {
             heap_mark_value(heap, map->entries[i].key);
             heap_mark_value(heap, map->entries[i].value);
         }
+        break;
+    }
+    case OBJ_STRUCT: {
+        const ObjStruct* type = (ObjStruct*)object;
+        heap_mark_object(heap, (Obj*)type->name);
+        heap_mark_object(heap, (Obj*)type->defaults);
+        heap_mark_table(heap, &type->members); /* this includes the names of all fields */
+        break;
+    }
+    case OBJ_INSTANCE: {
+        const ObjInstance* instance = (ObjInstance*)object;
+        heap_mark_object(heap, (Obj*)instance->type);
+        for (int i = 0; i < instance->field_count; i++) heap_mark_value(heap, instance->fields[i]);
         break;
     }
     }

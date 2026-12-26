@@ -1,0 +1,49 @@
+// =============================================
+//  Structs and their methods in solv
+// =============================================
+
+// A field with a default can be left out when creating a value
+struct Dog { name, age = 0, tricks = [] }
+
+// A method that starts with `self` is called on a value
+def Dog.speak(self) { print(self.name + " says woof"); }
+def Dog.learn(self, trick) { push(self.tricks, trick); self }
+def Dog.is_adult(self) = self.age >= 2;
+
+// One without `self` is called on the struct itself, like this common one
+def Dog.new(name) = Dog { name: name };
+
+def rex = Dog { age: 3, name: "Rex" };   // fields in any order
+rex.speak();                             // Rex says woof
+rex.age = rex.age + 1;
+rex.learn("sit").learn("roll");
+print(rex);              // Dog {name: "Rex", age: 4, tricks: ["sit", "roll"]}
+print(Dog.new("Bo"));    // Dog {name: "Bo", age: 0, tricks: []}
+
+// Structs, lists and maps are equal if what they hold is
+print(Dog.new("Bo") == Dog { name: "Bo" });   // True
+print([1, [2, 3]] == [1, [2, 3]]);            // True
+
+// Right after if, while, for, match and needs, a struct value needs brackets
+if rex == (Dog { name: "Rex" }) { print("the same"); } else { print("not the same"); }
+
+// Structs can hold each other
+struct Node { value, next = nil }
+struct Stack { top = nil, size = 0 }
+
+def Stack.push(self, value) {
+  self.top = Node { value: value, next: self.top };
+  self.size = self.size + 1;
+}
+def Stack.pop(self) needs self.size > 0 {
+  def value = self.top.value;
+  self.top = self.top.next;
+  self.size = self.size - 1;
+  value
+}
+
+def stack = Stack {};
+for word in ["one", "two", "three"] { stack.push(word); }
+print(stack.pop());   // three
+print(stack.pop());   // two
+print(stack.size);    // 1

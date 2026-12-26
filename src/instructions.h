@@ -37,6 +37,16 @@ typedef enum {
     OP_GET_INDEX, /* [list or map, index or key] -> [value] */
     OP_SET_INDEX, /* [list or map, index or key, value] -> [value] */
     OP_FOR_NEXT,  /* offset: [list or map, position] -> [same, position + 1, element], or jump at the end */
+    OP_STRUCT,     /* name: [closure that sets defaults] -> [struct] */
+    OP_FIELD,      /* name, whether it has a default: add a field to the struct on top */
+    OP_METHOD,     /* name: [struct, closure] -> [] */
+    OP_NEW,        /* [struct] -> [struct, value of it without fields] */
+    OP_INIT_FIELD, /* name: [new value, field] -> [new value] */
+    OP_DEFAULT,    /* name, offset: jump if the new value on top has that field already */
+    OP_NEW_DONE,   /* [struct, new value] -> [value], after setting defaults */
+    OP_GET_FIELD,  /* name: [value] -> [field], or a function of a struct */
+    OP_SET_FIELD,  /* name: [value, field] -> [field] */
+    OP_INVOKE,     /* name, argument count: like OP_GET_FIELD and OP_CALL, but passes `self` */
     OP_JMP_IF_FALSE,
     OP_JMP,
     OP_LOOP,

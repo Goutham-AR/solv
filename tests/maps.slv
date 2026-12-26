@@ -38,6 +38,6 @@ def count = counts(); count("a"); count("b"); print(count("a"));
 def squares = {}; for def i = 0; i < 5000; i = i + 1 { squares[i] = i * i; squares[-i / 2] = i; }
 print(len(squares)); print(squares[4999]); print(squares[-2499.5]); print(has(squares, 5000));
 
-// A map that contains itself, and identity
+// A map that contains itself, and equality
 def me = {}; me["me"] = me; print(me); print(me["me"]["me"] == me); print({} == {});
 print(len("")); print(len("four")); print(len("héé"));

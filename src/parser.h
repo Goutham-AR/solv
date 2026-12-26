@@ -39,6 +39,13 @@ struct Parser {
     bool      had_error;
     bool      panic_mode;
     int       brace_depth; /* '{' read so far without their '}' */
+    int       nesting;     /* the same for brackets of any kind */
+    /*
+     * Where a '{' starts the block after a condition and not a struct value: the
+     * nesting that the innermost `if`, `while`, `for`, `match` or `needs` around
+     * this point began at, or -1. Inside brackets, structs are allowed again.
+     */
+    int       header_nesting;
 };
 
 void parser_init(Parser* parser, Scanner* scanner, Heap* heap);

@@ -1,0 +1,47 @@
+--- stdout
+True
+False
+False
+True
+False
+True
+False
+False
+True
+False
+False
+False
+False
+False
+False
+False
+True
+False
+False
+True
+True
+False
+True
+True
+False
+False
+True
+True
+True
+False
+True
+False
+True
+False
+True
+True
+False
+True
+False
+True
+False
+100
+False
+in a condition
+--- stderr
+--- exit 0

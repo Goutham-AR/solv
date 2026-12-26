@@ -50,6 +50,7 @@ ObjString* take_string(Heap* heap, char* chars, int length) {
 ObjFunction* new_function(Heap* heap) {
     ObjFunction* function   = (ObjFunction*)heap_allocate_object(heap, sizeof(ObjFunction), OBJ_FUNCTION);
     function->arity         = 0;
+    function->has_self      = false;
     function->upvalue_count = 0;
     function->name          = NULL;
     bytecode_init(&function->bytecode);
@@ -95,6 +96,41 @@ ObjMap* new_map(Heap* heap) {
     return map;
 }
 
+ObjStruct* new_struct(Heap* heap, ObjString* name, ObjClosure* defaults) {
+    ObjStruct* type      = (ObjStruct*)heap_allocate_object(heap, sizeof(ObjStruct), OBJ_STRUCT);
+    type->name           = name;
+    type->field_count    = 0;
+    type->field_capacity = 0;
+    type->fields         = NULL;
+    type->defaults       = defaults;
+    table_init(&type->members);
+    return type;
+}
+
+void struct_add_field(Heap* heap, ObjStruct* type, ObjString* name, bool has_default) {
+    if (type->field_count == type->field_capacity) {
+        int old              = type->field_capacity;
+        type->field_capacity = GROW_CAPACITY(old);
+        type->fields         = GROW_ARRAY(heap, StructField, type->fields, old, type->field_capacity);
+    }
+    table_set(heap, &type->members, name, NUMBER_VAL(type->field_count));
+    type->fields[type->field_count++] = (StructField){.name = name, .has_default = has_default};
+}
+
+size_t instance_size(int field_count) {
+    return sizeof(ObjInstance) + sizeof(Value) * (size_t)field_count;
+}
+
+ObjInstance* new_instance(Heap* heap, ObjStruct* type) {
+    int          count    = type->field_count;
+    ObjInstance* instance = (ObjInstance*)heap_allocate_object(heap, instance_size(count), OBJ_INSTANCE);
+    instance->type        = type;
+    instance->printing    = false;
+    instance->field_count = count;
+    for (int i = 0; i < count; i++) instance->fields[i] = UNSET_VAL;
+    return instance;
+}
+
 static void print_function(FILE* out, const ObjFunction* function) {
     if (function->name != NULL) fprintf(out, "<fn %s>", function->name->chars);
     else                        fprintf(out, "<fn>");
@@ -105,11 +141,13 @@ static void print_function(FILE* out, const ObjFunction* function) {
 
 static void print_list(FILE* out, ObjList* list, int depth);
 static void print_map(FILE* out, ObjMap* map, int depth);
+static void print_instance(FILE* out, ObjInstance* instance, int depth);
 
 static void print_element(FILE* out, Value value, int depth) {
-    if      (IS_LIST(value)) print_list(out, AS_LIST(value), depth);
-    else if (IS_MAP(value))  print_map(out, AS_MAP(value), depth);
-    else                     value_print_quoted(out, value);
+    if      (IS_LIST(value))     print_list(out, AS_LIST(value), depth);
+    else if (IS_MAP(value))      print_map(out, AS_MAP(value), depth);
+    else if (IS_INSTANCE(value)) print_instance(out, AS_INSTANCE(value), depth);
+    else                         value_print_quoted(out, value);
 }
 
 static void print_list(FILE* out, ObjList* list, int depth) {
@@ -144,6 +182,22 @@ static void print_map(FILE* out, ObjMap* map, int depth) {
     map->printing = false;
 }
 
+static void print_instance(FILE* out, ObjInstance* instance, int depth) {
+    const ObjStruct* type = instance->type;
+    if (instance->printing || depth == PRINT_DEPTH_MAX) {
+        fprintf(out, "%s {...}", type->name->chars);
+        return;
+    }
+    instance->printing = true;
+    fprintf(out, "%s {", type->name->chars);
+    for (int i = 0; i < instance->field_count; i++) {
+        fprintf(out, "%s%s: ", i > 0 ? ", " : "", type->fields[i].name->chars);
+        print_element(out, instance->fields[i], depth + 1);
+    }
+    fprintf(out, "}");
+    instance->printing = false;
+}
+
 void obj_print(FILE* out, Value value) {
     switch (OBJ_TYPE(value)) {
     case OBJ_STRING:
@@ -166,6 +220,12 @@ void obj_print(FILE* out, Value value) {
         break;
     case OBJ_MAP:
         print_map(out, AS_MAP(value), 0);
+        break;
+    case OBJ_STRUCT:
+        fprintf(out, "<struct %s>", AS_STRUCT(value)->name->chars);
+        break;
+    case OBJ_INSTANCE:
+        print_instance(out, AS_INSTANCE(value), 0);
         break;
     }
 }
