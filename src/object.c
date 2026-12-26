@@ -81,9 +81,67 @@ ObjUpvalue* new_upvalue(Heap* heap, Value* location) {
     return upvalue;
 }
 
+ObjList* new_list(Heap* heap) {
+    ObjList* list = (ObjList*)heap_allocate_object(heap, sizeof(ObjList), OBJ_LIST);
+    list->printing = false;
+    value_array_init(&list->items);
+    return list;
+}
+
+ObjMap* new_map(Heap* heap) {
+    ObjMap* map = (ObjMap*)heap_allocate_object(heap, sizeof(ObjMap), OBJ_MAP);
+    map->printing = false;
+    map_init(&map->map);
+    return map;
+}
+
 static void print_function(FILE* out, const ObjFunction* function) {
     if (function->name != NULL) fprintf(out, "<fn %s>", function->name->chars);
     else                        fprintf(out, "<fn>");
+}
+
+/* Deeper than this, only "..." is printed, because each level uses some of the C stack. */
+#define PRINT_DEPTH_MAX 100
+
+static void print_list(FILE* out, ObjList* list, int depth);
+static void print_map(FILE* out, ObjMap* map, int depth);
+
+static void print_element(FILE* out, Value value, int depth) {
+    if      (IS_LIST(value)) print_list(out, AS_LIST(value), depth);
+    else if (IS_MAP(value))  print_map(out, AS_MAP(value), depth);
+    else                     value_print_quoted(out, value);
+}
+
+static void print_list(FILE* out, ObjList* list, int depth) {
+    if (list->printing || depth == PRINT_DEPTH_MAX) {
+        fprintf(out, "[...]");
+        return;
+    }
+    list->printing = true;
+    fprintf(out, "[");
+    for (int i = 0; i < list->items.count; i++) {
+        if (i > 0) fprintf(out, ", ");
+        print_element(out, list->items.values[i], depth + 1);
+    }
+    fprintf(out, "]");
+    list->printing = false;
+}
+
+static void print_map(FILE* out, ObjMap* map, int depth) {
+    if (map->printing || depth == PRINT_DEPTH_MAX) {
+        fprintf(out, "{...}");
+        return;
+    }
+    map->printing = true;
+    fprintf(out, "{");
+    for (int i = 0; i < map->map.count; i++) {
+        if (i > 0) fprintf(out, ", ");
+        value_print_quoted(out, map->map.entries[i].key);
+        fprintf(out, ": ");
+        print_element(out, map->map.entries[i].value, depth + 1);
+    }
+    fprintf(out, "}");
+    map->printing = false;
 }
 
 void obj_print(FILE* out, Value value) {
@@ -102,6 +160,12 @@ void obj_print(FILE* out, Value value) {
         break;
     case OBJ_UPVALUE: /* never a value that a program can reach */
         fprintf(out, "<upvalue>");
+        break;
+    case OBJ_LIST:
+        print_list(out, AS_LIST(value), 0);
+        break;
+    case OBJ_MAP:
+        print_map(out, AS_MAP(value), 0);
         break;
     }
 }

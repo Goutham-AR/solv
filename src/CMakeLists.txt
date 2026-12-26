@@ -11,6 +11,7 @@ set(
         heap.c
         memory.c
         table.c
+        map.c
         debug.c
         utils.c
         repl.c
@@ -30,6 +31,7 @@ set(
         heap.h
         memory.h
         table.h
+        map.h
         debug.h
         utils.h
         repl.h

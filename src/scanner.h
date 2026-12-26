@@ -7,7 +7,8 @@ typedef enum {
     /* single character tokens */
     TokenLeftParen, TokenRightParen,
     TokenLeftBrace, TokenRightBrace,
-    TokenComma, TokenDot,
+    TokenLeftBracket, TokenRightBracket,
+    TokenComma, TokenDot, TokenColon,
     TokenMinus, TokenPlus,
     TokenSemiColon, TokenSlash, TokenStar,
     TokenPipe,
@@ -22,7 +23,7 @@ typedef enum {
     TokenIdentifier, TokenString, TokenNumber,
     /* keywords */
     TokenAnd, TokenClass, TokenElse, TokenFalse,
-    TokenFor, TokenIf, TokenMatch, TokenNeeds, TokenNil,
+    TokenFor, TokenIf, TokenIn, TokenMatch, TokenNeeds, TokenNil,
     TokenOr, TokenReturn,
     TokenParent, TokenThis, TokenTrue,
     TokenDef, TokenWhile,

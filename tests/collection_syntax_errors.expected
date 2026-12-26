@@ -1,0 +1,18 @@
+--- stdout
+--- stderr
+[line 1] Error at ';': Expect ',' or ']' after list element
+[line 2] Error at '2': Expect ',' or ']' after list element
+[line 3] Error at ',': Expect expression
+[line 4] Error at ']': Expect expression
+[line 5] Error at ';': Expect ']' after list position or map key
+[line 6] Error at '}': Expect ':' after map key
+[line 7] Error at '}': Expect expression
+[line 8] Error at '1': Expect ':' after map key
+[line 9] Error at ';': Expect ',' or '}' after map value
+[line 11] Error at '=': Invalid assignment target.
+[line 12] Error at ';': Expect ':' after map key
+[line 13] Error at 'print': Expect '{' after for clauses
+[line 14] Error at 'in': Expect expression
+[line 15] Error at 'in': Expect variable name.
+[line 16] Error at '"c"': Expect ',' or '}' after map value
+--- exit 65

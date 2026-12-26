@@ -1,0 +1,53 @@
+// =============================================
+//  Lists and maps in solv
+// =============================================
+
+// A list keeps values in order. Counting starts at 0.
+def marks = [90, 72, 85];
+push(marks, 60);
+marks[1] = 75;
+print(marks);        // [90, 75, 85, 60]
+print(marks[0]);     // 90
+print(len(marks));   // 4
+
+// A `for` can go over the elements
+def sum(list) {
+  def total = 0;
+  for x in list { total = total + x; }
+  total
+}
+print(sum(marks) / len(marks));   // 77.5
+
+// A map finds a value by its key: a string, a number or a boolean
+def ages = {"Asha": 30, "Ravi": 28};
+ages["Mia"] = 31;
+print(ages["Asha"]);        // 30
+print(has(ages, "Tom"));    // False
+
+// Going over a map gives its keys, in the order they were added
+for name in ages { print(name); print(ages[name]); }
+
+// They can hold anything, also functions and each other
+def map(list, f) {
+  def result = [];
+  for x in list { push(result, f(x)); }
+  result
+}
+print(map([1, 2, 3], def(x) = x * x));   // [1, 4, 9]
+
+def count(words) {
+  def counts = {};
+  for word in words {
+    counts[word] = if has(counts, word) { counts[word] + 1 } else { 1 };
+  }
+  counts
+}
+print(count(["to", "be", "or", "not", "to", "be"]));   // {"to": 2, "be": 2, "or": 1, "not": 1}
+
+def people = [
+  {"name": "Asha", "langs": ["solv", "c"]},
+  {"name": "Ravi", "langs": ["lua"]},
+];
+for person in people {
+  if len(person["langs"]) > 1 { print(person["name"]); }   // Asha
+}

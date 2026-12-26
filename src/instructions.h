@@ -30,6 +30,13 @@ typedef enum {
     OP_SET_UPVALUE,
     OP_CLOSE_UPVALUES, /* slot: captured variables from this slot up get their own storage */
     OP_CLOSURE,  /* function, then an UpvalueSource per captured variable: push a closure */
+    OP_LIST,      /* push an empty list */
+    OP_LIST_ADD,  /* [list, value] -> [list] */
+    OP_MAP,       /* push an empty map */
+    OP_MAP_ADD,   /* [map, key, value] -> [map] */
+    OP_GET_INDEX, /* [list or map, index or key] -> [value] */
+    OP_SET_INDEX, /* [list or map, index or key, value] -> [value] */
+    OP_FOR_NEXT,  /* offset: [list or map, position] -> [same, position + 1, element], or jump at the end */
     OP_JMP_IF_FALSE,
     OP_JMP,
     OP_LOOP,

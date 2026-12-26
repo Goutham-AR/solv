@@ -16,7 +16,7 @@ typedef struct {
     Value*      slots; /* slot 0 is the closure itself, then arguments and locals */
 } CallFrame;
 
-typedef struct {
+typedef struct VM {
     CallFrame   frames[FRAMES_MAX];
     int         frame_count;
     Value       stack[STACK_MAX];

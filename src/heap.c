@@ -39,6 +39,14 @@ static void free_object(Heap* heap, Obj* object) {
     case OBJ_UPVALUE:
         reallocate(heap, object, sizeof(ObjUpvalue), 0);
         break;
+    case OBJ_LIST:
+        value_array_free(heap, &((ObjList*)object)->items);
+        reallocate(heap, object, sizeof(ObjList), 0);
+        break;
+    case OBJ_MAP:
+        map_free(heap, &((ObjMap*)object)->map);
+        reallocate(heap, object, sizeof(ObjMap), 0);
+        break;
     }
 }
 
@@ -92,15 +100,18 @@ void heap_mark_table(Heap* heap, const Table* table) {
     }
 }
 
+static void mark_values(Heap* heap, const ValueArray* array) {
+    for (int i = 0; i < array->count; i++) heap_mark_value(heap, array->values[i]);
+}
+
 static void mark_references(Heap* heap, Obj* object) {
     switch (object->type) {
     case OBJ_STRING:
         break;
     case OBJ_FUNCTION: {
-        const ObjFunction* function  = (ObjFunction*)object;
-        const ValueArray*  constants = &function->bytecode.constants;
+        const ObjFunction* function = (ObjFunction*)object;
         heap_mark_object(heap, (Obj*)function->name);
-        for (int i = 0; i < constants->count; i++) heap_mark_value(heap, constants->values[i]);
+        mark_values(heap, &function->bytecode.constants);
         break;
     }
     case OBJ_NATIVE:
@@ -118,6 +129,17 @@ static void mark_references(Heap* heap, Obj* object) {
         /* While it is open, the value is on the stack, which is marked anyway. */
         heap_mark_value(heap, ((ObjUpvalue*)object)->closed);
         break;
+    case OBJ_LIST:
+        mark_values(heap, &((ObjList*)object)->items);
+        break;
+    case OBJ_MAP: {
+        const Map* map = &((ObjMap*)object)->map;
+        for (int i = 0; i < map->count; i++) {
+            heap_mark_value(heap, map->entries[i].key);
+            heap_mark_value(heap, map->entries[i].value);
+        }
+        break;
+    }
     }
 }
 

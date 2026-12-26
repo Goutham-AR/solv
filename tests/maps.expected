@@ -1,0 +1,46 @@
+--- stdout
+30
+{"Asha": 30, "Ravi": 28}
+2
+{"Asha": 31, "Ravi": 28, "Mia": 31}
+True
+False
+5
+number
+string
+boolean
+fraction
+negative
+False
+False
+{1: "number", "1": "string", True: "boolean", 1.5: "fraction", -2: "negative"}
+zero
+zero
+{"Zoe": 1, "ab": 2}
+1
+2
+{"a": 2}
+{}
+0
+{"x": {"y": [1]}}
+er
+2
+block
+{"r": 1}
+{"arm": 1}
+block
+Nil
+42
+{"a": 2, "b": 1}
+9999
+24990001
+4999
+False
+{"me": {...}}
+True
+False
+0
+4
+3
+--- stderr
+--- exit 0

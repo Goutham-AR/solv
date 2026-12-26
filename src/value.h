@@ -13,7 +13,9 @@ typedef enum {
     OBJ_FUNCTION,
     OBJ_NATIVE,
     OBJ_CLOSURE,
-    OBJ_UPVALUE
+    OBJ_UPVALUE,
+    OBJ_LIST,
+    OBJ_MAP
 } ObjType;
 
 typedef enum {
@@ -61,6 +63,8 @@ int  value_array_write(Heap* heap, ValueArray* array, Value value);
 void value_array_free(Heap* heap, ValueArray* array);
 
 void value_print(FILE* out, Value value);
+/* Puts strings in quotes, which tells "9" from the number 9. */
+void value_print_quoted(FILE* out, Value value);
 bool values_equal(Value a, Value b);
 
 #endif /* SOLV_VALUE_H */

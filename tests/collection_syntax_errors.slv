@@ -1,0 +1,17 @@
+[1, 2;
+[1 2];
+[,];
+l[];
+l[1;
+def m = {1};
+def n = {"a": };
+def o = {"a" 1};
+def p = {"a": 1;
+};
+1 + l[0] = 2;
+for x in { print(1); }
+for x in [1] print(x);
+for in [1] {}
+def in = 1;
+def q = {"a": 1, "b": 2 "c": 3};
+{ for x in [1] { x } x = 1; }

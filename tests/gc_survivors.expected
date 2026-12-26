@@ -21,5 +21,16 @@ bottom
 True
 True
 True
+["element", ["nested"], {"key": "value"}]
+value
+["a!", ["b!"], {"c!": "d!", "e!": "f!"}]
+newnew
+["nested", "late"]
+first
+second
+only
+taken
+[Nil]
+temporary
 --- stderr
 --- exit 0

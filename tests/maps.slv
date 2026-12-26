@@ -1,0 +1,43 @@
+def ages = {"Asha": 30, "Ravi": 28};
+print(ages["Asha"]); print(ages); print(len(ages));
+
+// Adding and replacing: a key keeps its place
+ages["Mia"] = 31; ages["Asha"] = ages["Asha"] + 1;
+print(ages); print(has(ages, "Mia")); print(has(ages, "Tom"));
+print(ages["Tom"] = 5);
+
+// Strings, numbers and booleans are keys, and none equals another
+def keys = {1: "number", "1": "string", true: "boolean", 1.5: "fraction", -2: "negative"};
+print(keys[1]); print(keys["1"]); print(keys[true]); print(keys[3 / 2]); print(keys[-2]);
+print(has(keys, false)); print(has(keys, 0)); print(keys);
+def zero = {0: "zero"}; print(zero[-0]); print(zero[0 * -1]);
+
+// A key is an expression, so a name without quotes is a variable
+def name = "Zoe"; def m = {name: 1, "a" + "b": 2,}; print(m); print(m["Zoe"]); print(m["ab"]);
+print({"a": 1, "a": 2});
+
+// Empty, nested, and where an expression is expected
+print({}); print(len({})); def empty = {}; empty["x"] = {}; empty["x"]["y"] = [1]; print(empty);
+print({"list": [1, {"deep": "er"}]}["list"][1]["deep"]);
+def point(x, y) = {"x": x, "y": y};
+print(point(1, 2)["y"]); print((if true { ({"a": "block"}) })["a"]);
+def r() { return {"r": 1}; } print(r());
+print(match 1 { 1 => ({"arm": 1}), _ => nil });
+
+// At the start of a statement, '{' is still a block
+{ print("block"); }
+{}
+print(if true {});
+
+// Functions as values, and a map shared by closures
+def ops = {"+": def(a, b) = a + b, "*": def(a, b) = a * b}; print(ops["*"](6, 7));
+def counts() { def c = {}; def(k) { c[k] = if has(c, k) { c[k] + 1 } else { 1 }; c } }
+def count = counts(); count("a"); count("b"); print(count("a"));
+
+// Large enough to grow many times
+def squares = {}; for def i = 0; i < 5000; i = i + 1 { squares[i] = i * i; squares[-i / 2] = i; }
+print(len(squares)); print(squares[4999]); print(squares[-2499.5]); print(has(squares, 5000));
+
+// A map that contains itself, and identity
+def me = {}; me["me"] = me; print(me); print(me["me"]["me"] == me); print({} == {});
+print(len("")); print(len("four")); print(len("héé"));

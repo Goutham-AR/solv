@@ -76,6 +76,13 @@ int debug_disassemble_instruction(ByteCode* bc, int offset) {
     case OP_SET_UPVALUE:   return byte_instr("SetUpvalue",      bc, offset);
     case OP_CLOSE_UPVALUES:return byte_instr("CloseUpvalues",   bc, offset);
     case OP_CLOSURE:       return closure_instr(bc, offset);
+    case OP_LIST:          return simple_instr("List",          offset);
+    case OP_LIST_ADD:      return simple_instr("ListAdd",       offset);
+    case OP_MAP:           return simple_instr("Map",           offset);
+    case OP_MAP_ADD:       return simple_instr("MapAdd",        offset);
+    case OP_GET_INDEX:     return simple_instr("GetIndex",      offset);
+    case OP_SET_INDEX:     return simple_instr("SetIndex",      offset);
+    case OP_FOR_NEXT:      return jump_instr("ForNext",       1, bc, offset);
     case OP_JMP:           return jump_instr("Jmp",           1, bc, offset);
     case OP_JMP_IF_FALSE:  return jump_instr("JmpIfFalse",    1, bc, offset);
     case OP_LOOP:          return jump_instr("Loop",         -1, bc, offset);

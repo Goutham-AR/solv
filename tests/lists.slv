@@ -1,0 +1,37 @@
+def marks = [90, 72, 85];
+push(marks, 60);
+print(marks[0]); print(marks[3]); print(len(marks)); print(marks);
+
+// Changing an element is an expression, like any assignment
+marks[1] = 75; print(marks[1] = marks[1] + 1); print(marks);
+def i = 0; marks[(i = i + 1)] = marks[i] * 2; print(marks[1]); print(i);
+
+// What a list prints as
+print([]); print([1.5, "two", true, nil, [3, ["four"]], print, def() = 1]);
+
+// Any expression, a comma after the last one, and any number of elements
+def add(a, b) = a + b;
+print([add(1, 2), if true { def x = 4; x + 1 } else { 0 }, "a" + "b",]);
+print(1 + [10, 20][1] * 2); print([[1, 2], [3, 4]][1][0]); print(-[5][0]);
+def table = [[0, 0], [0, 0]]; table[1][0] = 7; print(table);
+def functions = [def(x) = x + 1, def(x) = x * 2]; print(functions[1](21));
+def make() = [1, 2, 3]; make()[0] = 9; print(make()[0]);
+
+// A list is one object, whoever holds it
+def same = marks; push(same, "end"); print(len(marks)); print(same == marks);
+print([1] == [1]);
+def fill(list, n) { if n > 0 { push(list, n); fill(list, n - 1) } else { list } }
+print(fill([], 5));
+
+// Captured by a function, and as a local in the middle of an expression
+def stack() { def items = []; def(x) { push(items, x); len(items) } }
+def s = stack(); s("a"); print(s("b"));
+print(1 + if true { def l = [1, 2]; l[0] = 5; l[0] + l[1] });
+
+// Large enough to grow many times
+def big = []; for def n = 0; n < 5000; n = n + 1 { push(big, n * n); }
+print(len(big)); print(big[4999]);
+
+// A list that contains itself
+def loop = [1]; push(loop, loop); print(loop); print(loop[1][1][0]);
+print(match [1, 2] { l if len(l) == 2 => l[1], _ => 0 });

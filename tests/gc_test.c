@@ -63,6 +63,15 @@ int main(void) {
         "for def i = 0; i < 100000; i = i + 1 { def f(n) = if n > 0 { f(n - 1) } else { n }; f(1); }",
         1, RESULT_OK);
 
+    check_garbage("lists and maps",
+        "for def i = 0; i < 100000; i = i + 1 { def l = [i, {i: [i]}]; push(l, l); for x in l { x } }",
+        1, RESULT_OK);
+
+    /* Marking this one by recursion would overflow the C stack. */
+    check_garbage("a list 300000 deep, then dropped",
+        "def deep = []; for def i = 0; i < 300000; i = i + 1 { deep = [deep]; } deep = nil;"
+        "for def i = 0; i < 600000; i = i + 1 { [i]; }", 1, RESULT_OK);
+
     check_garbage("finished scripts",
         "def f(a) { def g() = a; g } f(1)();", 40000, RESULT_OK);
     check_garbage("scripts that didn't compile",

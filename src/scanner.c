@@ -105,7 +105,14 @@ static TokenType identifier_type(Scanner* s) {
             }
         }
         break;
-    case 'i': return check_keyword(s, 1, 1, "f",     TokenIf);
+    case 'i':
+        if (s->current - s->start > 1) {
+            switch (s->start[1]) {
+            case 'f': return check_keyword(s, 2, 0, "", TokenIf);
+            case 'n': return check_keyword(s, 2, 0, "", TokenIn);
+            }
+        }
+        break;
     case 'm': return check_keyword(s, 1, 4, "atch",  TokenMatch);
     case 'n':
         if (s->current - s->start > 1) {
@@ -150,6 +157,9 @@ Token scanner_scan_token(Scanner* s) {
     case ')': return make_token(s, TokenRightParen);
     case '{': return make_token(s, TokenLeftBrace);
     case '}': return make_token(s, TokenRightBrace);
+    case '[': return make_token(s, TokenLeftBracket);
+    case ']': return make_token(s, TokenRightBracket);
+    case ':': return make_token(s, TokenColon);
     case ';': return make_token(s, TokenSemiColon);
     case ',': return make_token(s, TokenComma);
     case '|': return make_token(s, TokenPipe);

@@ -41,6 +41,13 @@ void value_print(FILE* out, Value value) {
     }
 }
 
+void value_print_quoted(FILE* out, Value value) {
+    const char* quote = IS_STRING(value) ? "\"" : "";
+    fprintf(out, "%s", quote);
+    value_print(out, value);
+    fprintf(out, "%s", quote);
+}
+
 bool values_equal(Value a, Value b) {
     if (a.type != b.type) return false;
     switch (a.type) {

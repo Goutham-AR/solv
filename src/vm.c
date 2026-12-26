@@ -3,6 +3,7 @@
 #include "debug.h"
 #include "object.h"
 #include "memory.h"
+#include <math.h>
 #include <stdio.h>
 #include <string.h>
 #include <stdarg.h>
@@ -105,7 +106,8 @@ static bool call_value(VM* vm, Value callee, int arg_count) {
     if (IS_NATIVE(callee)) {
         ObjNative* native = AS_NATIVE(callee);
         if (!check_arity(vm, native->arity, arg_count)) return false;
-        Value result   = native->function(vm->stack_top - arg_count);
+        Value result;
+        if (!native->function(vm, vm->stack_top - arg_count, &result)) return false;
         vm->stack_top -= arg_count + 1;
         return vm_push(vm, result);
     }
@@ -128,11 +130,9 @@ static bool call_value(VM* vm, Value callee, int arg_count) {
 }
 
 static void no_match_error(VM* vm, Value value) {
-    /* Quotes tell the string "9" from the number 9, a likely reason for no match. */
-    const char* quote = IS_STRING(value) ? "\"" : "";
-    fprintf(stderr, "nothing in this match fits %s", quote);
-    value_print(stderr, value);
-    fprintf(stderr, "%s\n", quote);
+    fprintf(stderr, "nothing in this match fits ");
+    value_print_quoted(stderr, value); /* a likely reason is "9" instead of 9 */
+    fprintf(stderr, "\n");
     print_stack_trace(vm);
 }
 
@@ -150,6 +150,58 @@ static bool in_range(Value value, Value low, Value high, bool inclusive) {
     if (!IS_NIL(low) && n < AS_NUMBER(low)) return false;
     if (IS_NIL(high)) return true;
     return inclusive ? n <= AS_NUMBER(high) : n < AS_NUMBER(high);
+}
+
+static bool check_key(VM* vm, Value key) {
+    if (map_is_key(key)) return true;
+    if (IS_NUMBER(key)) runtime_error(vm, "The result of 0 / 0 can't be a map key, because it equals nothing");
+    else                runtime_error(vm, "A map key must be a string, a number or a boolean");
+    return false;
+}
+
+/*
+ * Returns where a list or map keeps the element for `index`, or NULL after
+ * reporting an error. The place moves when an element is added.
+ */
+static Value* find_element(VM* vm, Value collection, Value index) {
+    if (IS_MAP(collection)) {
+        if (!check_key(vm, index)) return NULL;
+        Value* value = map_find(&AS_MAP(collection)->map, index);
+        if (value == NULL) {
+            fprintf(stderr, "This map has no key ");
+            value_print_quoted(stderr, index);
+            fprintf(stderr, "\n");
+            print_stack_trace(vm);
+        }
+        return value;
+    }
+    if (!IS_LIST(collection)) {
+        runtime_error(vm, "Only lists and maps have elements");
+        return NULL;
+    }
+    ValueArray* items = &AS_LIST(collection)->items;
+    if (!IS_NUMBER(index) || AS_NUMBER(index) != floor(AS_NUMBER(index))) {
+        runtime_error(vm, "The position in a list must be a whole number");
+        return NULL;
+    }
+    double position = AS_NUMBER(index);
+    if (position < 0 || position >= items->count) {
+        runtime_error(vm, "There is no position %.15g in a list of length %d", position, items->count);
+        return NULL;
+    }
+    return &items->values[(int)position];
+}
+
+static bool set_element(VM* vm, Value collection, Value index, Value value) {
+    if (IS_MAP(collection)) {
+        if (!check_key(vm, index)) return false;
+        map_set(&vm->heap, &AS_MAP(collection)->map, index, value);
+        return true;
+    }
+    Value* element = find_element(vm, collection, index);
+    if (element == NULL) return false;
+    *element = value;
+    return true;
 }
 
 #define READ_BYTE()     (*frame->ip++)
@@ -333,6 +385,55 @@ static Result vm_run(VM* vm) {
             break;
         }
 
+        case OP_LIST: PUSH(OBJ_VAL(new_list(&vm->heap))); break;
+        case OP_MAP:  PUSH(OBJ_VAL(new_map(&vm->heap)));  break;
+
+        case OP_LIST_ADD:
+            value_array_write(&vm->heap, &AS_LIST(vm_peek(vm, 1))->items, vm_peek(vm, 0));
+            vm_pop(vm);
+            break;
+
+        case OP_MAP_ADD:
+            if (!set_element(vm, vm_peek(vm, 2), vm_peek(vm, 1), vm_peek(vm, 0))) return RESULT_RUNTIME_ERROR;
+            vm->stack_top -= 2;
+            break;
+
+        case OP_GET_INDEX: {
+            const Value* element = find_element(vm, vm_peek(vm, 1), vm_peek(vm, 0));
+            if (element == NULL) return RESULT_RUNTIME_ERROR;
+            vm->stack_top -= 2;
+            PUSH(*element);
+            break;
+        }
+
+        case OP_SET_INDEX: {
+            Value value = vm_peek(vm, 0);
+            if (!set_element(vm, vm_peek(vm, 2), vm_peek(vm, 1), value)) return RESULT_RUNTIME_ERROR;
+            vm->stack_top -= 3;
+            PUSH(value);
+            break;
+        }
+
+        case OP_FOR_NEXT: {
+            u16   offset     = READ_SHORT();
+            Value collection = vm_peek(vm, 1);
+            int   position   = (int)AS_NUMBER(vm_peek(vm, 0));
+            if (!IS_LIST(collection) && !IS_MAP(collection)) {
+                runtime_error(vm, "Can only loop over lists and maps");
+                return RESULT_RUNTIME_ERROR;
+            }
+            /* Read again for each pass, because the body can add elements. */
+            int count = IS_LIST(collection) ? AS_LIST(collection)->items.count : AS_MAP(collection)->map.count;
+            if (position == count) {
+                frame->ip += offset;
+                break;
+            }
+            vm->stack_top[-1] = NUMBER_VAL(position + 1);
+            PUSH(IS_LIST(collection) ? AS_LIST(collection)->items.values[position]
+                                     : AS_MAP(collection)->map.entries[position].key);
+            break;
+        }
+
         case OP_JMP_IF_FALSE: {
             u16 offset = READ_SHORT();
             if (is_falsey(vm_peek(vm, 0))) frame->ip += offset;
@@ -351,10 +452,50 @@ static Result vm_run(VM* vm) {
 #undef READ_STRING
 #undef BINARY_OP
 
-static Value native_print(const Value* args) {
+static bool native_print(VM* vm, const Value* args, Value* result) {
+    (void)vm;
     value_print(stdout, args[0]);
     printf("\n");
-    return NIL_VAL;
+    *result = NIL_VAL;
+    return true;
+}
+
+static bool native_push(VM* vm, const Value* args, Value* result) {
+    if (!IS_LIST(args[0])) {
+        runtime_error(vm, "push needs a list to add to");
+        return false;
+    }
+    value_array_write(&vm->heap, &AS_LIST(args[0])->items, args[1]);
+    *result = NIL_VAL;
+    return true;
+}
+
+static int count_characters(const ObjString* string) {
+    int count = 0;
+    /* In UTF-8, every byte of a character but the first looks like 10xxxxxx. */
+    for (int i = 0; i < string->length; i++) count += ((u8)string->chars[i] & 0xC0) != 0x80;
+    return count;
+}
+
+static bool native_len(VM* vm, const Value* args, Value* result) {
+    if      (IS_LIST(args[0]))   *result = NUMBER_VAL(AS_LIST(args[0])->items.count);
+    else if (IS_MAP(args[0]))    *result = NUMBER_VAL(AS_MAP(args[0])->map.count);
+    else if (IS_STRING(args[0])) *result = NUMBER_VAL(count_characters(AS_STRING(args[0])));
+    else {
+        runtime_error(vm, "len needs a list, a map or a string");
+        return false;
+    }
+    return true;
+}
+
+static bool native_has(VM* vm, const Value* args, Value* result) {
+    if (!IS_MAP(args[0])) {
+        runtime_error(vm, "has needs a map to look in");
+        return false;
+    }
+    if (!check_key(vm, args[1])) return false;
+    *result = BOOL_VAL(map_find(&AS_MAP(args[0])->map, args[1]) != NULL);
+    return true;
 }
 
 static void define_native(VM* vm, const char* name, int arity, NativeFn function) {
@@ -380,6 +521,9 @@ void vm_init(VM* vm) {
     vm->roots = (RootSource){.mark = mark_vm_roots, .owner = vm};
     heap_add_roots(&vm->heap, &vm->roots);
     define_native(vm, "print", 1, native_print);
+    define_native(vm, "push",  2, native_push);
+    define_native(vm, "len",   1, native_len);
+    define_native(vm, "has",   2, native_has);
 }
 
 void vm_free(VM* vm) {

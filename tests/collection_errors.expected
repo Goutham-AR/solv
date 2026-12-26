@@ -1,0 +1,63 @@
+--- stdout
+>>> >>> >>> >>> >>> >>> >>> >>> >>> >>> >>> >>> >>> >>> >>> >>> >>> >>> >>> >>> >>> >>> >>> >>> >>> >>> >>> >>> >>> [1, 2, 3]
+{"a": 1}
+>>> >>> 1
+[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[...]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]
+>>> 
+--- stderr
+There is no position 3 in a list of length 3
+[line 1] in script
+There is no position -1 in a list of length 3
+[line 1] in script
+The position in a list must be a whole number
+[line 1] in script
+The position in a list must be a whole number
+[line 1] in script
+There is no position 1000000 in a list of length 3
+[line 1] in script
+The position in a list must be a whole number
+[line 1] in script
+There is no position 0 in a list of length 0
+[line 1] in script
+There is no position 3 in a list of length 3
+[line 1] in script
+This map has no key "b"
+[line 1] in script
+This map has no key 7
+[line 1] in script
+A map key must be a string, a number or a boolean
+[line 1] in script
+A map key must be a string, a number or a boolean
+[line 1] in script
+The result of 0 / 0 can't be a map key, because it equals nothing
+[line 1] in script
+A map key must be a string, a number or a boolean
+[line 1] in script
+A map key must be a string, a number or a boolean
+[line 1] in script
+Only lists and maps have elements
+[line 1] in script
+Only lists and maps have elements
+[line 1] in script
+Only lists and maps have elements
+[line 1] in script
+push needs a list to add to
+[line 1] in script
+Expected 2 arguments but got 1
+[line 1] in script
+len needs a list, a map or a string
+[line 1] in script
+has needs a map to look in
+[line 1] in script
+A map key must be a string, a number or a boolean
+[line 1] in script
+Can only loop over lists and maps
+[line 1] in script
+Can only loop over lists and maps
+[line 1] in script
+Operands must be two numbers or two strings
+[line 1] in f()
+[line 1] in script
+nothing in this match fits [1, "a"]
+[line 1] in script
+--- exit 0

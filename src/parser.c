@@ -22,6 +22,9 @@ static void parse_function(Parser* p, bool can_assign);
 static void parse_call(Parser* p, bool can_assign);
 static void parse_if(Parser* p, bool can_assign);
 static void parse_match(Parser* p, bool can_assign);
+static void parse_list(Parser* p, bool can_assign);
+static void parse_map(Parser* p, bool can_assign);
+static void parse_index(Parser* p, bool can_assign);
 
 /* ── Forward declarations for blocks, which expressions can contain ── */
 static void block_body(Parser* p, bool want_value);
@@ -32,10 +35,13 @@ static void required_block(Parser* p, bool want_value, const char* error_msg);
 static const ParseRule rules[] = {
     [TokenLeftParen]    = {parse_grouping, parse_call,   PREC_CALL},
     [TokenRightParen]   = {NULL,           NULL,         PREC_NONE},
-    [TokenLeftBrace]    = {NULL,           NULL,         PREC_NONE},
+    [TokenLeftBrace]    = {parse_map,      NULL,         PREC_NONE},
     [TokenRightBrace]   = {NULL,           NULL,         PREC_NONE},
+    [TokenLeftBracket]  = {parse_list,     parse_index,  PREC_CALL},
+    [TokenRightBracket] = {NULL,           NULL,         PREC_NONE},
     [TokenComma]        = {NULL,           NULL,         PREC_NONE},
     [TokenDot]          = {NULL,           NULL,         PREC_NONE},
+    [TokenColon]        = {NULL,           NULL,         PREC_NONE},
     [TokenMinus]        = {parse_unary,    parse_binary, PREC_TERM},
     [TokenPlus]         = {NULL,           parse_binary, PREC_TERM},
     [TokenSemiColon]    = {NULL,           NULL,         PREC_NONE},
@@ -62,6 +68,7 @@ static const ParseRule rules[] = {
     [TokenFalse]        = {parse_literal,  NULL,         PREC_NONE},
     [TokenFor]          = {NULL,           NULL,         PREC_NONE},
     [TokenIf]           = {parse_if,       NULL,         PREC_NONE},
+    [TokenIn]           = {NULL,           NULL,         PREC_NONE},
     [TokenMatch]        = {parse_match,    NULL,         PREC_NONE},
     [TokenNeeds]        = {NULL,           NULL,         PREC_NONE},
     [TokenNil]          = {parse_literal,  NULL,         PREC_NONE},
@@ -75,6 +82,9 @@ static const ParseRule rules[] = {
     [TokenError]        = {NULL,           NULL,         PREC_NONE},
     [TokenEof]          = {NULL,           NULL,         PREC_NONE},
 };
+
+/* For locals that a program can't use, because no identifier matches it. */
+static const Token NO_NAME = {.type = TokenIdentifier, .start = "", .length = 0, .line = 0};
 
 static const ParseRule* get_rule(TokenType type) { return &rules[type]; }
 
@@ -141,8 +151,8 @@ void parser_begin_function(Parser* p, Compiler* compiler, ObjFunction* function)
     compiler->function    = function;
     compiler->scope_depth = 0;
 
-    /* The VM keeps the called function in slot 0. No identifier matches an empty name. */
-    compiler->locals[0].name        = (Token){.type = TokenIdentifier, .start = "", .length = 0, .line = 0};
+    /* The VM keeps the called function in slot 0. */
+    compiler->locals[0].name        = NO_NAME;
     compiler->locals[0].depth       = 0;
     compiler->locals[0].slot        = 0;
     compiler->locals[0].initialized = true;
@@ -176,13 +186,16 @@ static int stack_effect(OpCode code) {
     switch (code) {
     case OP_CONSTANT: case OP_NIL: case OP_TRUE: case OP_FALSE:
     case OP_GET_GLOBAL: case OP_GET_LOCAL: case OP_GET_UPVALUE:
-    case OP_CLOSURE: case OP_DUP:
+    case OP_CLOSURE: case OP_DUP: case OP_LIST: case OP_MAP:
+    case OP_FOR_NEXT: /* unless it jumps */
         return 1;
     case OP_ADD: case OP_SUBTRACT: case OP_MULTIPLY: case OP_DIVIDE:
     case OP_EQUAL: case OP_GREATER: case OP_LESS:
     case OP_POP: case OP_DEFINE_GLOBAL: case OP_RETURN:
-    case OP_IN_RANGE: case OP_NEEDS:
+    case OP_IN_RANGE: case OP_NEEDS: case OP_LIST_ADD: case OP_GET_INDEX:
         return -1;
+    case OP_MAP_ADD: case OP_SET_INDEX:
+        return -2;
     case OP_NEGATE: case OP_NOT: case OP_SET_GLOBAL: case OP_SET_LOCAL:
     case OP_SET_UPVALUE: case OP_CLOSE_UPVALUES:
     case OP_JMP_IF_FALSE: case OP_JMP: case OP_LOOP:
@@ -320,6 +333,20 @@ static void define_variable(Parser* p, u8 global) {
 }
 
 /* Adds a local whose value will be the next one pushed. */
+static void add_local(Parser* p, Token name) {
+    if (p->compiler->local_count == LOCALS_MAX || p->compiler->stack_height > UINT8_MAX) {
+        error(p, "Too many local variables in function");
+        return;
+    }
+    Local* local = &p->compiler->locals[p->compiler->local_count++];
+    local->name        = name;
+    local->depth       = p->compiler->scope_depth;
+    local->slot        = p->compiler->stack_height;
+    local->initialized = false;
+    local->captured    = false;
+}
+
+/* Adds a local called like the last token, unless this is the top level. */
 static void declare_variable(Parser* p) {
     if (p->compiler->scope_depth == 0) return;
     Token* name = &p->previous;
@@ -329,16 +356,7 @@ static void declare_variable(Parser* p) {
         if (identifiers_equal(name, &local->name))
             error(p, "Already variable with this name in this scope");
     }
-    if (p->compiler->local_count == LOCALS_MAX || p->compiler->stack_height > UINT8_MAX) {
-        error(p, "Too many local variables in function");
-        return;
-    }
-    Local* local = &p->compiler->locals[p->compiler->local_count++];
-    local->name        = *name;
-    local->depth       = p->compiler->scope_depth;
-    local->slot        = p->compiler->stack_height;
-    local->initialized = false;
-    local->captured    = false;
+    add_local(p, *name);
 }
 
 static u8 parse_variable_name(Parser* p, const char* error_msg) {
@@ -497,6 +515,44 @@ static void parse_call(Parser* p, bool can_assign) {
     }
     parser_consume(p, TokenRightParen, "Expect ')' after arguments");
     parser_emit_opcode_and_operand(p, OP_CALL, (u8)arg_count);
+}
+
+/* ── Lists and maps ── */
+
+/* The elements are added one by one, so their number isn't limited by an operand. */
+static void parse_list(Parser* p, bool can_assign) {
+    (void)can_assign;
+    parser_emit_opcode(p, OP_LIST);
+    while (p->current.type != TokenRightBracket) {
+        parser_expression(p);
+        parser_emit_opcode(p, OP_LIST_ADD);
+        if (!parser_match(p, TokenComma)) break;
+    }
+    parser_consume(p, TokenRightBracket, "Expect ',' or ']' after list element");
+}
+
+static void parse_map(Parser* p, bool can_assign) {
+    (void)can_assign;
+    parser_emit_opcode(p, OP_MAP);
+    while (p->current.type != TokenRightBrace) {
+        parser_expression(p);
+        parser_consume(p, TokenColon, "Expect ':' after map key");
+        parser_expression(p);
+        parser_emit_opcode(p, OP_MAP_ADD);
+        if (!parser_match(p, TokenComma)) break;
+    }
+    parser_consume(p, TokenRightBrace, "Expect ',' or '}' after map value");
+}
+
+static void parse_index(Parser* p, bool can_assign) {
+    parser_expression(p);
+    parser_consume(p, TokenRightBracket, "Expect ']' after list position or map key");
+    if (can_assign && parser_match(p, TokenEqual)) {
+        parser_expression(p);
+        parser_emit_opcode(p, OP_SET_INDEX);
+    } else {
+        parser_emit_opcode(p, OP_GET_INDEX);
+    }
 }
 
 /* ── Scope helpers ── */
@@ -897,9 +953,40 @@ static void def_declaration(Parser* p) {
         variable_declaration(p, global);
 }
 
+static void hidden_local(Parser* p) {
+    add_local(p, NO_NAME);
+    mark_initialized(p);
+}
+
+/* The rest of `for name in list { ... }`, from 'in'. The caller has begun a scope. */
+static void for_in_loop(Parser* p, bool brackets) {
+    Token name = p->previous;
+    parser_advance(p);
+
+    hidden_local(p); /* the list or map */
+    parser_expression(p);
+    hidden_local(p); /* the position in it */
+    parser_emit_constant(p, NUMBER_VAL(0));
+    if (brackets) parser_consume(p, TokenRightParen, "Expect ')' after for clauses.");
+
+    int loop_start = current_bytecode(p)->count;
+    int height     = p->compiler->stack_height;
+    begin_scope(p); /* for each pass, so that each has its own variable */
+    add_local(p, name);
+    int exit_jump = parser_emit_jump(p, OP_FOR_NEXT);
+    mark_initialized(p);
+    required_block(p, false, "Expect '{' after for clauses");
+    end_scope(p, false);
+    parser_emit_loop(p, loop_start);
+
+    parser_patch_jump(p, exit_jump);
+    p->compiler->stack_height = height;
+}
+
 /*
- * `for start; condition; step { ... }`, where each of the three can be empty.
- * An opening '(' always counts as brackets around all three.
+ * `for name in list { ... }` or `for start; condition; step { ... }`, where each
+ * of the three can be empty. An opening '(' always counts as brackets around all
+ * of it.
  */
 static void for_statement(Parser* p) {
     int first = p->compiler->local_count;
@@ -911,7 +998,16 @@ static void for_statement(Parser* p) {
     } else if (parser_match(p, TokenDef)) {
         variable_declaration(p, parse_variable_name(p, "Expect variable name."));
     } else {
-        parser_expression(p);
+        if (parser_match(p, TokenIdentifier)) {
+            if (p->current.type == TokenIn) {
+                for_in_loop(p, brackets);
+                end_scope(p, false);
+                return;
+            }
+            continue_expression(p, PREC_ASSIGNMENT);
+        } else {
+            parser_expression(p);
+        }
         parser_consume(p, TokenSemiColon, "Expect ';' after loop initializer");
         parser_emit_opcode(p, OP_POP);
     }

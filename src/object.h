@@ -7,6 +7,7 @@
 #include "table.h"
 #include "bytecode.h"
 #include "heap.h"
+#include "map.h"
 
 struct Obj {
     ObjType type;
@@ -54,8 +55,13 @@ typedef struct {
     ObjUpvalue*  upvalues[];
 } ObjClosure;
 
-/* A function written in C. `args` holds exactly `arity` values. */
-typedef Value (*NativeFn)(const Value* args);
+struct VM;
+
+/*
+ * A function written in C. `args` holds exactly `arity` values, which stay on
+ * the stack during the call. Returns false after reporting a runtime error.
+ */
+typedef bool (*NativeFn)(struct VM* vm, const Value* args, Value* result);
 
 typedef struct {
     struct Obj obj;
@@ -63,6 +69,18 @@ typedef struct {
     ObjString* name;
     NativeFn   function;
 } ObjNative;
+
+typedef struct {
+    struct Obj obj;
+    ValueArray items;
+    bool       printing; /* so that printing a list that contains itself ends */
+} ObjList;
+
+typedef struct {
+    struct Obj obj;
+    Map        map;
+    bool       printing;
+} ObjMap;
 
 #define OBJ_TYPE(value)   (AS_OBJ(value)->type)
 #define IS_STRING(value)  is_obj_type(value, OBJ_STRING)
@@ -78,6 +96,12 @@ typedef struct {
 #define IS_CLOSURE(value) is_obj_type(value, OBJ_CLOSURE)
 #define AS_CLOSURE(value) ((ObjClosure*)AS_OBJ(value))
 
+#define IS_LIST(value) is_obj_type(value, OBJ_LIST)
+#define AS_LIST(value) ((ObjList*)AS_OBJ(value))
+
+#define IS_MAP(value) is_obj_type(value, OBJ_MAP)
+#define AS_MAP(value) ((ObjMap*)AS_OBJ(value))
+
 static inline bool is_obj_type(Value value, ObjType type) {
     return IS_OBJ(value) && AS_OBJ(value)->type == type;
 }
@@ -92,5 +116,7 @@ ObjNative*   new_native(Heap* heap, ObjString* name, int arity, NativeFn functio
 size_t       closure_size(int upvalue_count);
 ObjClosure*  new_closure(Heap* heap, ObjFunction* function); /* its upvalues start as NULL */
 ObjUpvalue*  new_upvalue(Heap* heap, Value* location);
+ObjList*     new_list(Heap* heap);
+ObjMap*      new_map(Heap* heap);
 
 #endif /* SOLV_OBJECT_H */

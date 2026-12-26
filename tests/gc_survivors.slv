@@ -48,3 +48,17 @@ def kept = "same" + "ness";
 churn(); print(kept == "same" + "ness"); print(word == "glob" + "al");
 def lost = "gone" + "again"; lost = nil;
 churn(); lost = "gone" + "again"; churn(); print(lost == "go" + "neagain");
+
+// Lists and maps, what they hold, and while they are being built
+def list = ["el" + "ement", ["nes" + "ted"], {"k" + "ey": "val" + "ue"}];
+churn(); print(list); print(list[2]["key"]);
+def slow(x) { churn(); x + "!" }
+print([slow("a"), [slow("b")], {slow("c"): slow("d"), slow("e"): slow("f")}]);
+def grown = {}; for def i = 0; i < 20; i = i + 1 { grown[i] = "n" + "ew"; if i / 5 == 2 { churn(); } }
+churn(); print(grown[0] + grown[19]); push(list[1], "la" + "te"); churn(); print(list[1]);
+
+// A list that only the loop over it holds, and an element that only its variable does
+for x in ["fi" + "rst", "sec" + "ond"] { churn(); print(x); }
+for k in {"on" + "ly": 1} { churn(); print(k); }
+def queue = ["ta" + "ken"]; for x in queue { queue[0] = nil; churn(); print(x); } print(queue);
+print(["tem" + "porary"][(if true { churn(); 0 })]);
