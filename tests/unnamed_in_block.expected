@@ -1,0 +1,13 @@
+--- stdout
+2
+5
+123
+2
+4
+6
+called
+dropped
+7
+Nil
+--- stderr
+--- exit 0

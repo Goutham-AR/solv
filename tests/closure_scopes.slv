@@ -43,7 +43,7 @@ def i = 0;
 while i < 2 { def x = i * 10; def g() { x = x + 1; x } if i == 0 { f1 = g; } else { f2 = g; } i = i + 1; }
 print(f1()); print(f1()); print(f2());
 
-// ...but the variable of a `for` belongs to the whole loop
+// ...and so does each time through a `for`, for its own variable too
 for def j = 0; j < 2; j = j + 1 { def x = j; if j == 0 { f1 = def() = j * 10 + x; } else { f2 = def() = j * 10 + x; } }
 clobber(1, 2, 3); print(f1()); print(f2());
 

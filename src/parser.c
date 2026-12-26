@@ -374,13 +374,8 @@ static void named_variable(Parser* p, Token name, bool can_assign) {
 
 /* ── Expression parse functions ── */
 
-void parser_parse_precedence(Parser* p, Precedence precedence) {
-    if (p->current.type == TokenRightBrace) {
-        /* Not consumed, because it still closes the block around this. */
-        error_at_current(p, "Expect expression");
-        return;
-    }
-    parser_advance(p);
+/* Parses an expression whose first token has already been consumed. */
+static void continue_expression(Parser* p, Precedence precedence) {
     ParseFn prefix = get_rule(p->previous.type)->prefix;
     if (prefix == NULL) { error(p, "Expect expression"); return; }
 
@@ -394,6 +389,16 @@ void parser_parse_precedence(Parser* p, Precedence precedence) {
     }
     if (can_assign && parser_match(p, TokenEqual))
         error(p, "Invalid assignment target.");
+}
+
+void parser_parse_precedence(Parser* p, Precedence precedence) {
+    if (p->current.type == TokenRightBrace) {
+        /* Not consumed, because it still closes the block around this. */
+        error_at_current(p, "Expect expression");
+        return;
+    }
+    parser_advance(p);
+    continue_expression(p, precedence);
 }
 
 void parser_expression(Parser* p) {
@@ -498,15 +503,21 @@ static void parse_call(Parser* p, bool can_assign) {
 
 static void begin_scope(Parser* p) { p->compiler->scope_depth++; }
 
-/*
- * Whether a function captured any local from index `first` on. A function that
- * outlives the local needs an OP_CLOSE_UPVALUES before the slot is dropped.
- */
+/* Whether a function captured any local from index `first` on. */
 static bool any_captured(const Compiler* compiler, int first) {
     for (int i = first; i < compiler->local_count; i++) {
         if (compiler->locals[i].captured) return true;
     }
     return false;
+}
+
+/*
+ * Gives captured locals from index `first` on their own storage, so that the
+ * functions that captured them keep them when their slots are dropped or reused.
+ */
+static void close_captured(Parser* p, int first) {
+    if (any_captured(p->compiler, first))
+        parser_emit_opcode_and_operand(p, OP_CLOSE_UPVALUES, (u8)p->compiler->locals[first].slot);
 }
 
 /* Drops the scope's locals. With `keep_top`, the value above them stays. */
@@ -518,8 +529,7 @@ static void end_scope(Parser* p, bool keep_top) {
 
     int count = compiler->local_count - first;
     if (count == 0) return;
-    if (any_captured(compiler, first))
-        parser_emit_opcode_and_operand(p, OP_CLOSE_UPVALUES, (u8)compiler->locals[first].slot);
+    close_captured(p, first);
     compiler->local_count = first;
     if (keep_top) {
         parser_emit_opcode_and_operand(p, OP_SLIDE, (u8)count);
@@ -892,6 +902,7 @@ static void def_declaration(Parser* p) {
  * An opening '(' always counts as brackets around all three.
  */
 static void for_statement(Parser* p) {
+    int first = p->compiler->local_count;
     begin_scope(p);
     bool brackets = parser_match(p, TokenLeftParen);
 
@@ -928,6 +939,11 @@ static void for_statement(Parser* p) {
     if (brackets) parser_consume(p, TokenRightParen, "Expect ')' after for clauses.");
 
     required_block(p, false, "Expect '{' after for clauses");
+    /*
+     * Functions keep this pass's loop variable. The slot still has its value, so
+     * from here on it serves as a new variable for the step and the next pass.
+     */
+    close_captured(p, first);
     parser_emit_loop(p, loop_start);
 
     if (exit_jump != -1) {
@@ -979,7 +995,13 @@ static bool statement(Parser* p) {
     bool has_value   = false;
 
     if (parser_match(p, TokenDef)) {
-        def_declaration(p);
+        if (p->current.type == TokenLeftParen) { /* a function without a name is a value */
+            continue_expression(p, PREC_ASSIGNMENT);
+            end_statement(p, "Expect ';' after expression");
+            has_value = true;
+        } else {
+            def_declaration(p);
+        }
     } else if (parser_match(p, TokenReturn)) {
         return_statement(p);
     } else if (parser_match(p, TokenWhile)) {

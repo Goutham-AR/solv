@@ -7,3 +7,5 @@ def unclosed(x = x;
 f(1, 2;
 f(1) = 2;
 { def shadow = if true { def shadow = 1; shadow } else { shadow }; }
+def (1) = 2;
+{ def() = 1 def y = 2; }

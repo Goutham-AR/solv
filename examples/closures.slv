@@ -5,8 +5,7 @@
 // A function keeps the variables around it, even after they go out of scope
 def make_counter() {
   def count = 0;
-  def next() { count = count + 1; count }
-  next
+  def() { count = count + 1; count }
 }
 def a = make_counter();
 def b = make_counter();
@@ -33,3 +32,13 @@ def balance;
 }
 deposit(50);
 print(balance());   // 150
+
+// Each pass of a `for` has its own loop variable
+def first;
+def last;
+for def i = 1; i <= 3; i = i + 1 {
+  if i == 1 { first = def() = i; }
+  last = def() = i;
+}
+print(first());   // 1
+print(last());    // 3
