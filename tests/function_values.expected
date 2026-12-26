@@ -1,0 +1,14 @@
+--- stdout
+25
+9
+5
+8
+2
+7
+15
+<fn apply>
+<fn>
+True
+False
+--- stderr
+--- exit 0

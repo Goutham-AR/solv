@@ -3,7 +3,6 @@
 
 #include "common.h"
 #include "scanner.h"
-#include "bytecode.h"
 #include "object.h"
 
 #define LOCALS_MAX (UINT8_MAX + 1)
@@ -13,12 +12,16 @@ typedef struct {
     int   depth;
 } Local;
 
-typedef struct {
-    Local locals[LOCALS_MAX];
-    int   local_count;
-    int   scope_depth;
+/* State of one function being compiled. Nested functions link to the one around them. */
+typedef struct Compiler {
+    struct Compiler* enclosing;
+    ObjFunction*     function;
+    Local            locals[LOCALS_MAX]; /* same order as the function's stack slots */
+    int              local_count;
+    int              scope_depth;
 } Compiler;
 
-bool compile(Heap* heap, const char* source, ByteCode* bytecode);
+/* Returns the top-level script as a function owned by `heap`, or NULL on error. */
+ObjFunction* compile(Heap* heap, const char* source);
 
 #endif /* SOLV_COMPILER_H */

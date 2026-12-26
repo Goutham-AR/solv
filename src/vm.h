@@ -2,15 +2,22 @@
 #define SOLV_VM_H
 
 #include "common.h"
-#include "bytecode.h"
 #include "object.h"
 #include "table.h"
 
-#define STACK_MAX 256
+#define FRAMES_MAX 1024
+#define STACK_MAX  (16 * FRAMES_MAX)
+
+/* One active function call. */
+typedef struct {
+    ObjFunction* function;
+    u8*          ip;
+    Value*       slots; /* slot 0 is the function itself, then arguments and locals */
+} CallFrame;
 
 typedef struct {
-    ByteCode* bytecode;
-    u8*       ip;
+    CallFrame frames[FRAMES_MAX];
+    int       frame_count;
     Value     stack[STACK_MAX];
     Value*    stack_top;
     Table     globals;

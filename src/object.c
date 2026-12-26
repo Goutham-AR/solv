@@ -17,6 +17,12 @@ static void free_object(Obj* object) {
         reallocate(string, sizeof(ObjString), 0);
         break;
     }
+    case OBJ_FUNCTION: {
+        ObjFunction* function = (ObjFunction*)object;
+        bytecode_free(&function->bytecode);
+        reallocate(function, sizeof(ObjFunction), 0);
+        break;
+    }
     }
 }
 
@@ -78,10 +84,24 @@ ObjString* take_string(Heap* heap, char* chars, int length) {
     return allocate_string(heap, chars, length, hash);
 }
 
+ObjFunction* new_function(Heap* heap) {
+    ObjFunction* function = (ObjFunction*)allocate_object(heap, sizeof(ObjFunction), OBJ_FUNCTION);
+    function->arity       = 0;
+    function->name        = NULL;
+    bytecode_init(&function->bytecode);
+    return function;
+}
+
 void obj_print(Value value) {
     switch (OBJ_TYPE(value)) {
     case OBJ_STRING:
         printf("%s", AS_CSTRING(value));
         break;
+    case OBJ_FUNCTION: {
+        ObjString* name = AS_FUNCTION(value)->name;
+        if (name != NULL) printf("<fn %s>", name->chars);
+        else              printf("<fn>");
+        break;
+    }
     }
 }

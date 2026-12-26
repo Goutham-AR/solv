@@ -1,0 +1,39 @@
+// Expression body
+def area(w, h) = w * h;
+print area(3, 4);
+print area(area(1, 2), 5) + 1;
+def zero() = 0;
+print zero();
+
+// Block body
+def abs(n) {
+    if (n < 0) { return -n; }
+    return n;
+}
+print abs(-5);
+print abs(5);
+
+// Without a value, the result is nil
+def greet(name) { print "hi " + name; }
+print greet("solv");
+def early() { return; print "unreachable"; }
+print early();
+
+// Each call has its own locals
+def sum_to(n) {
+    def total = 0;
+    for (def i = 1; i <= n; i = i + 1) { total = total + i; }
+    return total;
+}
+{
+    def total = 100;
+    print sum_to(4) + total;
+    print total;
+}
+
+// Globals are shared
+def count = 0;
+def bump() { count = count + 1; return count; }
+bump();
+bump();
+print count;

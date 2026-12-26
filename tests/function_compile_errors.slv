@@ -1,0 +1,14 @@
+return 1;
+def outer(a) {
+    def b = 1;
+    def uses_param() = a;
+    def sets_local() { b = 2; }
+    def deeper() { return def() = b; }
+}
+{ def f() { f = 1; } }
+{ def g() { return def() = g(); } }
+def twice(x, x) = x;
+def no_body(x);
+def unclosed(x = x;
+f(1, 2;
+f(1) = 2;
