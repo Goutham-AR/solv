@@ -1,0 +1,9 @@
+--- stdout
+>>> >>> 5
+>>> >>> 6
+>>> >>> 6
+>>> 
+--- stderr
+Undefined variable 'missing'.
+[line 1] in script
+--- exit 0

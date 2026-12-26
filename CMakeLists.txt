@@ -19,3 +19,9 @@ endif()
 
 
 add_subdirectory(src)
+
+enable_testing()
+add_test(
+    NAME golden
+    COMMAND ${CMAKE_CURRENT_SOURCE_DIR}/tests/run_tests.sh $<TARGET_FILE:solv>
+)
