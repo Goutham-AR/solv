@@ -52,7 +52,7 @@ void value_array_init(ValueArray* array);
 int  value_array_write(ValueArray* array, Value value);
 void value_array_free(ValueArray* array);
 
-void value_print(Value value);
+void value_print(FILE* out, Value value);
 bool values_equal(Value a, Value b);
 
 #endif /* SOLV_VALUE_H */

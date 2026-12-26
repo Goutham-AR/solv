@@ -38,6 +38,7 @@ struct Parser {
     Token     previous;
     bool      had_error;
     bool      panic_mode;
+    int       brace_depth; /* '{' read so far without their '}' */
 };
 
 void parser_init(Parser* parser, Scanner* scanner, Heap* heap);
@@ -63,6 +64,5 @@ void parser_patch_jump(Parser* parser, int offset);
 void parser_expression(Parser* parser);
 void parser_parse_precedence(Parser* parser, Precedence precedence);
 void parser_declaration(Parser* parser);
-void parser_statement(Parser* parser);
 
 #endif /* SOLV_PARSER_H */

@@ -4,22 +4,22 @@
 
 // A body can be a single expression...
 def area(w, h) = w * h;
-print area(3, 4);   // 12
+print(area(3, 4));   // 12
 
 // ...or a block. Without a return, the result is nil.
 def abs(n) {
   if (n < 0) { return -n; }
   return n;
 }
-print abs(-5);   // 5
+print(abs(-5));   // 5
 
 // Functions are values, and can be written without a name
 def apply_twice(f, x) = f(f(x));
-print apply_twice(def(n) = n * n, 3);   // 81
+print(apply_twice(def(n) = n * n, 3));   // 81
 
 // Recursion
 def fib(n) {
   if (n < 2) { return n; }
   return fib(n - 1) + fib(n - 2);
 }
-print fib(20);   // 6765
+print(fib(20));   // 6765

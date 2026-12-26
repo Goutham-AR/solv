@@ -1,0 +1,16 @@
+print(match 9 { 1 => "one", 2 | 3 => "few" });
+print(match "9" { 9 => "nine" });
+print(match 9 {});
+def withdraw(balance, amount) needs amount > 0 and amount <= balance { balance - amount }
+withdraw(100, 500);
+(def(n) needs n > 0 { n })(0);
+def bad(n) needs n > 0 { n }
+bad("text");
+1 + if true { def x = 1; def y = 2; x + nil } else { 0 };
+print(1 + if true { def x = 1; x } else { 0 });
+print(1, 2);
+print;
+def say = print;
+say("hi");
+print(print);
+print(print("nil"));

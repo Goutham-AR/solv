@@ -1,0 +1,48 @@
+// =============================================
+//  if, match and blocks as values, and needs
+// =============================================
+
+// The last value of a block is its result
+def hypotenuse_squared(a, b) {
+  def a2 = a * a;
+  def b2 = b * b;
+  a2 + b2
+}
+print(hypotenuse_squared(3, 4));   // 25
+
+// if gives a value
+def score = 85;
+def label = if score > 50 { "pass" } else { "fail" };
+print(label);   // pass
+
+// match takes the first pattern that fits
+def grade(score) = match score {
+  90..   => "A",
+  80..90 => "B",
+  70..80 => "C",
+  _      => "F",
+};
+print(grade(score));   // B
+
+def describe(value) = match value {
+  0              => "zero",
+  1 | 2 | 3      => "a few",
+  ..0            => "negative",
+  "hi" | "hello" => "a greeting",
+  nil            => "nothing",
+  n if n == 42   => "the answer",
+  other          => other,
+};
+print(describe(2));         // a few
+print(describe("hello"));   // a greeting
+print(describe(42));        // the answer
+
+// needs is checked on every call
+def withdraw(balance, amount)
+  needs amount > 0 and amount <= balance {
+  balance - amount
+}
+print(withdraw(100, 30));   // 70
+
+// withdraw(100, 500) would stop with:
+//   withdraw needs amount > 0 and amount <= balance

@@ -1,18 +1,18 @@
 def square = def(n) = n * n;
-print square(5);
+print(square(5));
 
 def apply(f, x) = f(x);
-print apply(square, 3);
-print apply(def(n) = n + 1, 4);
-print apply(def(n) { return n * 2; }, 4);
+print(apply(square, 3));
+print(apply(def(n) = n + 1, 4));
+print(apply(def(n) { return n * 2; }, 4));
 
-print (def(a, b) = a - b)(5, 3);
-print def(a) { return a; }(7);
+print((def(a, b) = a - b)(5, 3));
+print(def(a) { return a; }(7));
 
 def make() = def(n) = n + 10;
-print make()(5);
+print(make()(5));
 
-print apply;
-print square;
-print square == square;
-print square == apply;
+print(apply);
+print(square);
+print(square == square);
+print(square == apply);

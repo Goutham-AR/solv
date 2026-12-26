@@ -23,6 +23,9 @@ static void free_object(Obj* object) {
         reallocate(function, sizeof(ObjFunction), 0);
         break;
     }
+    case OBJ_NATIVE:
+        reallocate(object, sizeof(ObjNative), 0);
+        break;
     }
 }
 
@@ -92,16 +95,27 @@ ObjFunction* new_function(Heap* heap) {
     return function;
 }
 
-void obj_print(Value value) {
+ObjNative* new_native(Heap* heap, ObjString* name, int arity, NativeFn function) {
+    ObjNative* native = (ObjNative*)allocate_object(heap, sizeof(ObjNative), OBJ_NATIVE);
+    native->arity     = arity;
+    native->name      = name;
+    native->function  = function;
+    return native;
+}
+
+void obj_print(FILE* out, Value value) {
     switch (OBJ_TYPE(value)) {
     case OBJ_STRING:
-        printf("%s", AS_CSTRING(value));
+        fprintf(out, "%s", AS_CSTRING(value));
         break;
     case OBJ_FUNCTION: {
         ObjString* name = AS_FUNCTION(value)->name;
-        if (name != NULL) printf("<fn %s>", name->chars);
-        else              printf("<fn>");
+        if (name != NULL) fprintf(out, "<fn %s>", name->chars);
+        else              fprintf(out, "<fn>");
         break;
     }
+    case OBJ_NATIVE:
+        fprintf(out, "<fn %s>", AS_NATIVE(value)->name->chars);
+        break;
     }
 }

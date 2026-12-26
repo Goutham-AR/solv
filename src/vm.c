@@ -67,18 +67,30 @@ static void concatenate(VM* vm) {
     vm_push(vm, OBJ_VAL(take_string(&vm->heap, chars, length))); /* fits: two were popped */
 }
 
-/* Starts a call: the function and its arguments are already on the stack. */
+static bool check_arity(VM* vm, int arity, int arg_count) {
+    if (arg_count == arity) return true;
+    runtime_error(vm, "Expected %d argument%s but got %d", arity, arity == 1 ? "" : "s", arg_count);
+    return false;
+}
+
+/*
+ * Calls a function whose arguments are already on the stack. A native one runs
+ * right away and leaves its result there. Otherwise this only adds the frame.
+ */
 static bool call_value(VM* vm, Value callee, int arg_count) {
+    if (IS_NATIVE(callee)) {
+        ObjNative* native = AS_NATIVE(callee);
+        if (!check_arity(vm, native->arity, arg_count)) return false;
+        Value result   = native->function(vm->stack_top - arg_count);
+        vm->stack_top -= arg_count + 1;
+        return vm_push(vm, result);
+    }
     if (!IS_FUNCTION(callee)) {
         runtime_error(vm, "Can only call functions");
         return false;
     }
     ObjFunction* function = AS_FUNCTION(callee);
-    if (arg_count != function->arity) {
-        runtime_error(vm, "Expected %d argument%s but got %d",
-                      function->arity, function->arity == 1 ? "" : "s", arg_count);
-        return false;
-    }
+    if (!check_arity(vm, function->arity, arg_count)) return false;
     if (vm->frame_count == FRAMES_MAX) {
         runtime_error(vm, "Stack overflow");
         return false;
@@ -88,6 +100,31 @@ static bool call_value(VM* vm, Value callee, int arg_count) {
     frame->ip        = function->bytecode.code;
     frame->slots     = vm->stack_top - arg_count - 1;
     return true;
+}
+
+static void no_match_error(VM* vm, Value value) {
+    /* Quotes tell the string "9" from the number 9, a likely reason for no match. */
+    const char* quote = IS_STRING(value) ? "\"" : "";
+    fprintf(stderr, "nothing in this match fits %s", quote);
+    value_print(stderr, value);
+    fprintf(stderr, "%s\n", quote);
+    print_stack_trace(vm);
+}
+
+static void needs_error(VM* vm, const char* condition) {
+    const ObjString* name = vm->frames[vm->frame_count - 1].function->name;
+    /* The mistake is in the call, so the trace starts at the caller's line. */
+    vm->frame_count--;
+    runtime_error(vm, "%s needs %s", name != NULL ? name->chars : "anonymous function", condition);
+}
+
+static bool in_range(Value value, Value low, Value high, bool inclusive) {
+    if (!IS_NUMBER(value)) return false;
+    double n = AS_NUMBER(value);
+    if (n != n) return false; /* NaN, as from 0 / 0, is in no range */
+    if (!IS_NIL(low) && n < AS_NUMBER(low)) return false;
+    if (IS_NIL(high)) return true;
+    return inclusive ? n <= AS_NUMBER(high) : n < AS_NUMBER(high);
 }
 
 #define READ_BYTE()     (*frame->ip++)
@@ -120,7 +157,7 @@ static Result vm_run(VM* vm) {
 #ifdef TRACE_VM_EXECUTION
         printf("Stack: [");
         for (Value* slot = vm->stack; slot < vm->stack_top; slot++) {
-            printf(" "); value_print(*slot); printf(" ");
+            printf(" "); value_print(stdout, *slot); printf(" ");
         }
         printf("]\n");
         debug_disassemble_instruction(&frame->function->bytecode,
@@ -135,8 +172,31 @@ static Result vm_run(VM* vm) {
             break;
         }
 
+        case OP_IN_RANGE: {
+            bool  inclusive = READ_BYTE();
+            Value high      = vm_pop(vm);
+            Value low       = vm_pop(vm);
+            PUSH(BOOL_VAL(in_range(vm_peek(vm, 0), low, high, inclusive)));
+            break;
+        }
+
+        case OP_NO_MATCH:
+            no_match_error(vm, vm_peek(vm, 0));
+            return RESULT_RUNTIME_ERROR;
+
+        case OP_NEEDS: {
+            ObjString* condition = READ_STRING();
+            if (is_falsey(vm_pop(vm))) {
+                needs_error(vm, condition->chars);
+                return RESULT_RUNTIME_ERROR;
+            }
+            break;
+        }
+
         case OP_RETURN: {
             Value result = vm_pop(vm);
+            /* The script ends with only itself on the stack, or the compiler miscounted. */
+            assert(vm->frame_count > 1 || vm->stack_top == frame->slots + 1);
             /* Drop the function, its arguments and its locals. */
             vm->stack_top = frame->slots;
             vm->frame_count--;
@@ -187,12 +247,16 @@ static Result vm_run(VM* vm) {
         case OP_GREATER: BINARY_OP(BOOL_VAL, >); break;
         case OP_LESS:    BINARY_OP(BOOL_VAL, <); break;
 
-        case OP_PRINT:
-            value_print(vm_pop(vm));
-            printf("\n");
-            break;
-
         case OP_POP: vm_pop(vm); break;
+        case OP_DUP: PUSH(vm_peek(vm, 0)); break;
+
+        case OP_SLIDE: {
+            u8    count   = READ_BYTE();
+            Value result  = vm_pop(vm);
+            vm->stack_top -= count;
+            PUSH(result);
+            break;
+        }
 
         case OP_DEFINE_GLOBAL: {
             ObjString* name = READ_STRING();
@@ -244,10 +308,22 @@ static Result vm_run(VM* vm) {
 #undef READ_STRING
 #undef BINARY_OP
 
+static Value native_print(const Value* args) {
+    value_print(stdout, args[0]);
+    printf("\n");
+    return NIL_VAL;
+}
+
+static void define_native(VM* vm, const char* name, int arity, NativeFn function) {
+    ObjString* string = copy_string(&vm->heap, name, (int)strlen(name));
+    table_set(&vm->globals, string, OBJ_VAL(new_native(&vm->heap, string, arity, function)));
+}
+
 void vm_init(VM* vm) {
     vm_reset_stack(vm);
     table_init(&vm->globals);
     heap_init(&vm->heap);
+    define_native(vm, "print", 1, native_print);
 }
 
 void vm_free(VM* vm) {

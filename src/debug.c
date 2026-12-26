@@ -11,7 +11,7 @@ static int constant_instr(const char* name, ByteCode* bc, int offset) {
     u8    idx      = bc->code[offset + 1];
     Value constant = bc->constants.values[idx];
     printf("%s %d [", name, idx);
-    value_print(constant);
+    value_print(stdout, constant);
     printf("]\n");
     return offset + 2;
 }
@@ -30,7 +30,7 @@ static int jump_instr(const char* name, int sign, ByteCode* bc, int offset) {
 void debug_disassemble_function(ObjFunction* function) {
     ByteCode* bc = &function->bytecode;
     printf("== disassembly ");
-    value_print(OBJ_VAL(function));
+    value_print(stdout, OBJ_VAL(function));
     printf(" ==\n");
     for (int offset = 0; offset < bc->count; )
         offset = debug_disassemble_instruction(bc, offset);
@@ -54,8 +54,9 @@ int debug_disassemble_instruction(ByteCode* bc, int offset) {
     case OP_EQUAL:         return simple_instr("Equal",         offset);
     case OP_GREATER:       return simple_instr("Greater",       offset);
     case OP_LESS:          return simple_instr("Less",          offset);
-    case OP_PRINT:         return simple_instr("Print",         offset);
     case OP_POP:           return simple_instr("Pop",           offset);
+    case OP_DUP:           return simple_instr("Dup",           offset);
+    case OP_SLIDE:         return byte_instr("Slide",           bc, offset);
     case OP_DEFINE_GLOBAL: return constant_instr("DefineGlobal",bc, offset);
     case OP_GET_GLOBAL:    return constant_instr("GetGlobal",   bc, offset);
     case OP_SET_GLOBAL:    return constant_instr("SetGlobal",   bc, offset);
@@ -65,6 +66,9 @@ int debug_disassemble_instruction(ByteCode* bc, int offset) {
     case OP_JMP_IF_FALSE:  return jump_instr("JmpIfFalse",    1, bc, offset);
     case OP_LOOP:          return jump_instr("Loop",         -1, bc, offset);
     case OP_CALL:          return byte_instr("Call",            bc, offset);
+    case OP_IN_RANGE:      return byte_instr("InRange",         bc, offset);
+    case OP_NO_MATCH:      return simple_instr("NoMatch",       offset);
+    case OP_NEEDS:         return constant_instr("Needs",       bc, offset);
     default:
         printf("unknown opcode %d\n", (int)instr);
         return offset + 1;

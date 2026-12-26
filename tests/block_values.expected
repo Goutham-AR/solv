@@ -1,0 +1,21 @@
+--- stdout
+8
+8
+early
+late
+7
+7
+Nil
+Nil
+Nil
+Nil
+Nil
+5
+2
+yes
+no
+one
+yes
+2
+--- stderr
+--- exit 0

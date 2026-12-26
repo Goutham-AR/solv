@@ -18,8 +18,9 @@ typedef enum {
     OP_EQUAL,
     OP_GREATER,
     OP_LESS,
-    OP_PRINT,
     OP_POP,
+    OP_DUP,      /* push a copy of the top value */
+    OP_SLIDE,    /* n: drop the n values below the top one */
     OP_DEFINE_GLOBAL,
     OP_GET_GLOBAL,
     OP_SET_GLOBAL,
@@ -28,7 +29,10 @@ typedef enum {
     OP_JMP_IF_FALSE,
     OP_JMP,
     OP_LOOP,
-    OP_CALL
+    OP_CALL,
+    OP_IN_RANGE, /* inclusive: [value, low, high] -> [value, bool], nil is an open end */
+    OP_NO_MATCH, /* stop with an error about the value on top */
+    OP_NEEDS     /* text: pop a condition, and stop with an error if it is false */
 } OpCode;
 
 static inline u8     to_u8(OpCode code) { return (u8)code;    }

@@ -20,10 +20,13 @@ static void parse_and(Parser* p, bool can_assign);
 static void parse_or(Parser* p, bool can_assign);
 static void parse_function(Parser* p, bool can_assign);
 static void parse_call(Parser* p, bool can_assign);
+static void parse_if(Parser* p, bool can_assign);
+static void parse_match(Parser* p, bool can_assign);
 
-/* ── Forward declarations for statements called before their definition ── */
-static void block(Parser* p);
-static void expression_statement(Parser* p);
+/* ── Forward declarations for blocks, which expressions can contain ── */
+static void block_body(Parser* p, bool want_value);
+static void block(Parser* p, bool want_value);
+static void required_block(Parser* p, bool want_value, const char* error_msg);
 
 /* ── Pratt parser rules table (indexed by TokenType) ── */
 static const ParseRule rules[] = {
@@ -46,6 +49,10 @@ static const ParseRule rules[] = {
     [TokenGreaterEqual] = {NULL,           parse_binary, PREC_COMPARISON},
     [TokenLess]         = {NULL,           parse_binary, PREC_COMPARISON},
     [TokenLessEqual]    = {NULL,           parse_binary, PREC_COMPARISON},
+    [TokenPipe]         = {NULL,           NULL,         PREC_NONE},
+    [TokenFatArrow]     = {NULL,           NULL,         PREC_NONE},
+    [TokenDotDot]       = {NULL,           NULL,         PREC_NONE},
+    [TokenDotDotEqual]  = {NULL,           NULL,         PREC_NONE},
     [TokenIdentifier]   = {parse_variable, NULL,         PREC_NONE},
     [TokenString]       = {parse_string,   NULL,         PREC_NONE},
     [TokenNumber]       = {parse_number,   NULL,         PREC_NONE},
@@ -54,11 +61,11 @@ static const ParseRule rules[] = {
     [TokenElse]         = {NULL,           NULL,         PREC_NONE},
     [TokenFalse]        = {parse_literal,  NULL,         PREC_NONE},
     [TokenFor]          = {NULL,           NULL,         PREC_NONE},
-    [TokenFun]          = {NULL,           NULL,         PREC_NONE},
-    [TokenIf]           = {NULL,           NULL,         PREC_NONE},
+    [TokenIf]           = {parse_if,       NULL,         PREC_NONE},
+    [TokenMatch]        = {parse_match,    NULL,         PREC_NONE},
+    [TokenNeeds]        = {NULL,           NULL,         PREC_NONE},
     [TokenNil]          = {parse_literal,  NULL,         PREC_NONE},
     [TokenOr]           = {NULL,           parse_or,     PREC_OR},
-    [TokenPrint]        = {NULL,           NULL,         PREC_NONE},
     [TokenReturn]       = {NULL,           NULL,         PREC_NONE},
     [TokenParent]       = {NULL,           NULL,         PREC_NONE},
     [TokenThis]         = {NULL,           NULL,         PREC_NONE},
@@ -100,10 +107,13 @@ void parser_init(Parser* p, Scanner* scanner, Heap* heap) {
     p->previous   = p->current;
     p->had_error  = false;
     p->panic_mode = false;
+    p->brace_depth = 0;
 }
 
 void parser_advance(Parser* p) {
     p->previous = p->current;
+    if (p->previous.type == TokenLeftBrace) p->brace_depth++;
+    if (p->previous.type == TokenRightBrace && p->brace_depth > 0) p->brace_depth--;
     while (true) {
         p->current = scanner_scan_token(p->scanner);
         if (p->current.type != TokenError) break;
@@ -132,9 +142,12 @@ void parser_begin_function(Parser* p, Compiler* compiler, ObjFunction* function)
     compiler->scope_depth = 0;
 
     /* The VM keeps the called function in slot 0. No identifier matches an empty name. */
-    compiler->locals[0].name  = (Token){.type = TokenIdentifier, .start = "", .length = 0, .line = 0};
-    compiler->locals[0].depth = 0;
-    compiler->local_count     = 1;
+    compiler->locals[0].name        = (Token){.type = TokenIdentifier, .start = "", .length = 0, .line = 0};
+    compiler->locals[0].depth       = 0;
+    compiler->locals[0].slot        = 0;
+    compiler->locals[0].initialized = true;
+    compiler->local_count           = 1;
+    compiler->stack_height          = 1;
 
     p->compiler = compiler;
 }
@@ -153,8 +166,32 @@ ObjFunction* parser_end_function(Parser* p) {
 void parser_emit_byte(Parser* p, u8 byte) {
     bytecode_write_byte(current_bytecode(p), byte, p->previous.line);
 }
+
+/*
+ * How an instruction changes the number of values on the stack. OP_CALL and
+ * OP_SLIDE also drop as many values as their operand says.
+ */
+static int stack_effect(OpCode code) {
+    switch (code) {
+    case OP_CONSTANT: case OP_NIL: case OP_TRUE: case OP_FALSE:
+    case OP_GET_GLOBAL: case OP_GET_LOCAL: case OP_DUP:
+        return 1;
+    case OP_ADD: case OP_SUBTRACT: case OP_MULTIPLY: case OP_DIVIDE:
+    case OP_EQUAL: case OP_GREATER: case OP_LESS:
+    case OP_POP: case OP_DEFINE_GLOBAL: case OP_RETURN:
+    case OP_IN_RANGE: case OP_NEEDS:
+        return -1;
+    case OP_NEGATE: case OP_NOT: case OP_SET_GLOBAL: case OP_SET_LOCAL:
+    case OP_JMP_IF_FALSE: case OP_JMP: case OP_LOOP:
+    case OP_CALL: case OP_SLIDE: case OP_NO_MATCH:
+        return 0;
+    }
+    return 0;
+}
+
 void parser_emit_opcode(Parser* p, OpCode code) {
     bytecode_write_opcode(current_bytecode(p), code, p->previous.line);
+    p->compiler->stack_height += stack_effect(code);
 }
 void parser_emit_opcodes(Parser* p, OpCode c1, OpCode c2) {
     parser_emit_opcode(p, c1);
@@ -166,6 +203,7 @@ void parser_emit_return(Parser* p) { parser_emit_opcodes(p, OP_NIL, OP_RETURN); 
 void parser_emit_opcode_and_operand(Parser* p, OpCode code, u8 operand) {
     parser_emit_opcode(p, code);
     parser_emit_byte(p, operand);
+    if (code == OP_CALL || code == OP_SLIDE) p->compiler->stack_height -= operand;
 }
 
 /*
@@ -223,27 +261,26 @@ static bool identifiers_equal(Token* a, Token* b) {
     return memcmp(a->start, b->start, (size_t)a->length) == 0;
 }
 
-static int find_local(Compiler* compiler, Token* name) {
+static Local* find_local(Compiler* compiler, Token* name) {
     for (int i = compiler->local_count - 1; i >= 0; i--) {
-        if (identifiers_equal(name, &compiler->locals[i].name)) return i;
+        if (identifiers_equal(name, &compiler->locals[i].name)) return &compiler->locals[i];
     }
-    return -1;
+    return NULL;
 }
 
 /* Returns the slot of the local called `name`, or -1 if the name is a global. */
 static int resolve_local(Parser* p, Token* name) {
-    int slot = find_local(p->compiler, name);
-    if (slot != -1) {
-        if (p->compiler->locals[slot].depth == -1)
-            error(p, "Can't read local variable in its own initializer.");
-        return slot;
+    const Local* local = find_local(p->compiler, name);
+    if (local != NULL) {
+        if (!local->initialized) error(p, "Can't read local variable in its own initializer.");
+        return local->slot;
     }
     /*
      * That variable's stack slot may be gone when this function runs, and
      * falling back to a global would silently mean a different variable.
      */
     for (Compiler* outer = p->compiler->enclosing; outer != NULL; outer = outer->enclosing) {
-        if (find_local(outer, name) != -1) {
+        if (find_local(outer, name) != NULL) {
             error(p, "Can't use a local variable of an enclosing function");
             break;
         }
@@ -252,7 +289,7 @@ static int resolve_local(Parser* p, Token* name) {
 }
 
 static void mark_initialized(Parser* p) {
-    p->compiler->locals[p->compiler->local_count - 1].depth = p->compiler->scope_depth;
+    p->compiler->locals[p->compiler->local_count - 1].initialized = true;
 }
 
 static void define_variable(Parser* p, u8 global) {
@@ -260,22 +297,25 @@ static void define_variable(Parser* p, u8 global) {
     parser_emit_opcode_and_operand(p, OP_DEFINE_GLOBAL, global);
 }
 
+/* Adds a local whose value will be the next one pushed. */
 static void declare_variable(Parser* p) {
     if (p->compiler->scope_depth == 0) return;
     Token* name = &p->previous;
     for (int i = p->compiler->local_count - 1; i >= 0; i--) {
         Local* local = &p->compiler->locals[i];
-        if (local->depth != -1 && local->depth < p->compiler->scope_depth) break;
+        if (local->depth < p->compiler->scope_depth) break;
         if (identifiers_equal(name, &local->name))
             error(p, "Already variable with this name in this scope");
     }
-    if (p->compiler->local_count == LOCALS_MAX) {
+    if (p->compiler->local_count == LOCALS_MAX || p->compiler->stack_height > UINT8_MAX) {
         error(p, "Too many local variables in function");
         return;
     }
     Local* local = &p->compiler->locals[p->compiler->local_count++];
-    local->name  = *name;
-    local->depth = -1;
+    local->name        = *name;
+    local->depth       = p->compiler->scope_depth;
+    local->slot        = p->compiler->stack_height;
+    local->initialized = false;
 }
 
 static u8 parse_variable_name(Parser* p, const char* error_msg) {
@@ -309,6 +349,11 @@ static void named_variable(Parser* p, Token name, bool can_assign) {
 /* ── Expression parse functions ── */
 
 void parser_parse_precedence(Parser* p, Precedence precedence) {
+    if (p->current.type == TokenRightBrace) {
+        /* Not consumed, because it still closes the block around this. */
+        error_at_current(p, "Expect expression");
+        return;
+    }
     parser_advance(p);
     ParseFn prefix = get_rule(p->previous.type)->prefix;
     if (prefix == NULL) { error(p, "Expect expression"); return; }
@@ -427,19 +472,243 @@ static void parse_call(Parser* p, bool can_assign) {
 
 static void begin_scope(Parser* p) { p->compiler->scope_depth++; }
 
-static void end_scope(Parser* p) {
-    p->compiler->scope_depth--;
-    while (p->compiler->local_count > 0 &&
-           p->compiler->locals[p->compiler->local_count - 1].depth > p->compiler->scope_depth) {
-        parser_emit_opcode(p, OP_POP);
-        p->compiler->local_count--;
+/* Drops the scope's locals. With `keep_top`, the value above them stays. */
+static void end_scope(Parser* p, bool keep_top) {
+    Compiler* compiler = p->compiler;
+    int       count    = 0;
+    compiler->scope_depth--;
+    while (compiler->locals[compiler->local_count - 1].depth > compiler->scope_depth) {
+        compiler->local_count--;
+        count++;
+    }
+    if (count == 0) return;
+    if (keep_top) {
+        parser_emit_opcode_and_operand(p, OP_SLIDE, (u8)count);
+    } else {
+        while (count-- > 0) parser_emit_opcode(p, OP_POP);
     }
 }
 
-static void block(Parser* p) {
-    while (p->current.type != TokenRightBrace && p->current.type != TokenEof)
-        parser_declaration(p);
-    parser_consume(p, TokenRightBrace, "Expect '}' after block");
+/* ── if ── */
+
+/* Everything after 'if'. Leaves one value: that of the branch taken, or nil. */
+static void if_expression(Parser* p) {
+    parser_expression(p);
+    int then_jump = parser_emit_jump(p, OP_JMP_IF_FALSE);
+    int height    = p->compiler->stack_height; /* with the condition on top, in both branches */
+    parser_emit_opcode(p, OP_POP);
+    required_block(p, true, "Expect '{' after condition");
+    int else_jump = parser_emit_jump(p, OP_JMP);
+
+    parser_patch_jump(p, then_jump);
+    p->compiler->stack_height = height;
+    parser_emit_opcode(p, OP_POP);
+    if (!parser_match(p, TokenElse)) {
+        parser_emit_opcode(p, OP_NIL);
+    } else if (parser_match(p, TokenIf)) {
+        if_expression(p);
+    } else {
+        required_block(p, true, "Expect '{' after else");
+    }
+    parser_patch_jump(p, else_jump);
+}
+
+static void parse_if(Parser* p, bool can_assign) {
+    (void)can_assign;
+    if_expression(p);
+}
+
+/* ── match ── */
+
+/* Jumps that all lead to the same place, which isn't known yet. */
+typedef struct {
+    int* offsets;
+    int  count;
+    int  capacity;
+} JumpList;
+
+static void jump_list_add(JumpList* list, int offset) {
+    if (list->count == list->capacity) {
+        int old        = list->capacity;
+        list->capacity = GROW_CAPACITY(old);
+        list->offsets  = GROW_ARRAY(int, list->offsets, old, list->capacity);
+    }
+    list->offsets[list->count++] = offset;
+}
+
+/* Points every jump at the current position, and empties the list. */
+static void jump_list_patch(Parser* p, JumpList* list) {
+    for (int i = 0; i < list->count; i++) parser_patch_jump(p, list->offsets[i]);
+    FREE_ARRAY(int, list->offsets, list->capacity);
+    *list = (JumpList){0};
+}
+
+static bool at_number(Parser* p) {
+    return p->current.type == TokenNumber || p->current.type == TokenMinus;
+}
+
+static Value number_pattern(Parser* p) {
+    bool negative = parser_match(p, TokenMinus);
+    parser_consume(p, TokenNumber, "Expect a number");
+    double number = strtod(p->previous.start, NULL);
+    return NUMBER_VAL(negative ? 0 - number : number); /* 0 - 0 avoids a negative zero */
+}
+
+/* The rest of a range, from '..' or '..='. `low` is nil for an open start. */
+static void range_pattern(Parser* p, Value low) {
+    bool inclusive = p->current.type == TokenDotDotEqual;
+    parser_advance(p);
+    Value high = NIL_VAL;
+    if (at_number(p)) {
+        high = number_pattern(p);
+    } else if (inclusive || IS_NIL(low)) {
+        error_at_current(p, inclusive ? "Expect a number after '..='" : "Expect a number after '..'");
+    }
+    parser_emit_constant(p, low);
+    parser_emit_constant(p, high);
+    parser_emit_opcode_and_operand(p, OP_IN_RANGE, inclusive);
+}
+
+static bool at_range(Parser* p) {
+    return p->current.type == TokenDotDot || p->current.type == TokenDotDotEqual;
+}
+
+/* Compiles one pattern without a name: [subject] -> [subject, bool]. */
+static void simple_pattern(Parser* p) {
+    if (at_range(p)) {
+        range_pattern(p, NIL_VAL);
+        return;
+    }
+    if (at_number(p)) {
+        Value number = number_pattern(p);
+        if (at_range(p)) {
+            range_pattern(p, number);
+            return;
+        }
+        parser_emit_opcode(p, OP_DUP);
+        parser_emit_constant(p, number);
+        parser_emit_opcode(p, OP_EQUAL);
+        return;
+    }
+    switch (p->current.type) {
+    case TokenString: case TokenTrue: case TokenFalse: case TokenNil:
+        parser_emit_opcode(p, OP_DUP);
+        parser_parse_precedence(p, PREC_PRIMARY);
+        parser_emit_opcode(p, OP_EQUAL);
+        if (at_range(p)) error_at_current(p, "Ranges fit only numbers");
+        break;
+    default:
+        error_at_current(p, "Expect a pattern");
+    }
+}
+
+#define NAME_WITH_PIPE "A name fits anything, so it can't be combined with '|'"
+
+/* One or more patterns separated by '|': [subject] -> [subject, bool]. */
+static void pattern(Parser* p) {
+    JumpList fits = {0};
+    simple_pattern(p);
+    while (parser_match(p, TokenPipe)) {
+        if (p->current.type == TokenIdentifier) error_at_current(p, NAME_WITH_PIPE);
+        int next = parser_emit_jump(p, OP_JMP_IF_FALSE);
+        jump_list_add(&fits, parser_emit_jump(p, OP_JMP));
+        parser_patch_jump(p, next);
+        parser_emit_opcode(p, OP_POP);
+        simple_pattern(p);
+    }
+    jump_list_patch(p, &fits);
+}
+
+/*
+ * Compiles `pattern => value` or `pattern if condition => value`, with the
+ * subject on top of the stack. If the arm fits, its value replaces the subject
+ * and a jump is added to `ends`. If not, the subject is left for the next arm.
+ * Returns whether the arm fits anything, so that no other arm can follow.
+ */
+static bool match_arm(Parser* p, JumpList* ends) {
+    Compiler* compiler = p->compiler;
+    int       height   = compiler->stack_height;
+    bool      tested   = false; /* whether a bool that decides the arm is on the stack */
+
+    begin_scope(p);
+    if (parser_match(p, TokenIdentifier)) {
+        if (p->previous.length != 1 || p->previous.start[0] != '_') {
+            /* A copy, so that changing the name leaves the subject alone. */
+            declare_variable(p);
+            parser_emit_opcode(p, OP_DUP);
+            mark_initialized(p);
+        }
+        if (p->current.type == TokenPipe) error_at_current(p, NAME_WITH_PIPE);
+    } else {
+        pattern(p);
+        tested = true;
+    }
+    int names = compiler->stack_height - height - (tested ? 1 : 0);
+
+    if (parser_match(p, TokenIf)) {
+        /* Like `and`: the condition is only worked out if the pattern fits. */
+        int skip = -1;
+        if (tested) {
+            skip = parser_emit_jump(p, OP_JMP_IF_FALSE);
+            parser_emit_opcode(p, OP_POP);
+        }
+        parser_expression(p);
+        if (tested) parser_patch_jump(p, skip);
+        tested = true;
+    }
+
+    int fail_jump = -1;
+    if (tested) {
+        fail_jump = parser_emit_jump(p, OP_JMP_IF_FALSE);
+        parser_emit_opcode(p, OP_POP);
+    }
+
+    parser_consume(p, TokenFatArrow, "Expect '=>' after pattern");
+    bool is_block = parser_match(p, TokenLeftBrace);
+    if (is_block) block(p, true);
+    else          parser_expression(p);
+    end_scope(p, true);
+    parser_emit_opcode_and_operand(p, OP_SLIDE, 1); /* the subject */
+    jump_list_add(ends, parser_emit_jump(p, OP_JMP));
+
+    if (tested) {
+        parser_patch_jump(p, fail_jump);
+        compiler->stack_height = height + names + 1;
+        for (int i = 0; i < names + 1; i++) parser_emit_opcode(p, OP_POP);
+    }
+
+    if (!parser_match(p, TokenComma) && !is_block && p->current.type != TokenRightBrace)
+        error_at_current(p, "Expect ',' between match arms");
+    return !tested;
+}
+
+/* Everything after 'match'. Leaves one value: that of the first arm that fits. */
+static void match_expression(Parser* p) {
+    int      line     = p->previous.line;
+    JumpList ends     = {0};
+    bool     fits_all = false;
+
+    parser_expression(p);
+    int height = p->compiler->stack_height;
+    parser_consume(p, TokenLeftBrace, "Expect '{' after match value");
+
+    while (p->current.type != TokenRightBrace && p->current.type != TokenEof && !p->panic_mode) {
+        if (fits_all) {
+            error_at_current(p, "This can't be reached, because the arm above fits anything");
+            break;
+        }
+        fits_all = match_arm(p, &ends);
+    }
+    parser_consume(p, TokenRightBrace, "Expect '}' after match arms");
+
+    if (!fits_all) bytecode_write_opcode(current_bytecode(p), OP_NO_MATCH, line);
+    jump_list_patch(p, &ends);
+    p->compiler->stack_height = height; /* the result took the subject's place */
+}
+
+static void parse_match(Parser* p, bool can_assign) {
+    (void)can_assign;
+    match_expression(p);
 }
 
 /* ── Functions ── */
@@ -451,10 +720,22 @@ static void parameters(Parser* p) {
             if (p->compiler->function->arity == UINT8_MAX)
                 error_at_current(p, "Can't have more than 255 parameters");
             p->compiler->function->arity++;
-            define_variable(p, parse_variable_name(p, "Expect parameter name"));
+            parse_variable_name(p, "Expect parameter name");
+            mark_initialized(p);
+            p->compiler->stack_height++; /* the caller has already pushed the argument */
         } while (parser_match(p, TokenComma));
     }
     parser_consume(p, TokenRightParen, "Expect ')' after parameters");
+}
+
+/* The rest of `needs condition`. The error message quotes the condition as written. */
+static void needs_clause(Parser* p) {
+    const char* start = p->current.start;
+    parser_parse_precedence(p, PREC_OR); /* no assignment: the '=' of a body can follow */
+    if (p->panic_mode) return;
+    int length = (int)(p->previous.start + p->previous.length - start);
+    parser_emit_opcode_and_operand(p, OP_NEEDS,
+                                   make_constant(p, OBJ_VAL(copy_string(p->heap, start, length))));
 }
 
 /*
@@ -474,6 +755,7 @@ static bool function(Parser* p, const Token* name) {
 
     begin_scope(p);
     parameters(p);
+    if (parser_match(p, TokenNeeds)) needs_clause(p);
 
     bool is_block = false;
     if (parser_match(p, TokenEqual)) {
@@ -481,8 +763,8 @@ static bool function(Parser* p, const Token* name) {
         parser_emit_opcode(p, OP_RETURN);
     } else if (parser_match(p, TokenLeftBrace)) {
         is_block = true;
-        block(p);
-        parser_emit_return(p);
+        block_body(p, true);
+        parser_emit_opcode(p, OP_RETURN);
     } else {
         error_at_current(p, "Expect '=' or '{' before function body");
     }
@@ -498,60 +780,36 @@ static void parse_function(Parser* p, bool can_assign) {
     function(p, NULL);
 }
 
-/* ── Statement helpers ── */
+/* ── Statements ── */
 
-static void print_statement(Parser* p) {
-    parser_expression(p);
-    parser_consume(p, TokenSemiColon, "Expect ';' after value.");
-    parser_emit_opcode(p, OP_PRINT);
-}
-
-static void expression_statement(Parser* p) {
-    parser_expression(p);
-    parser_consume(p, TokenSemiColon, "Expect ';' after expression");
-    parser_emit_opcode(p, OP_POP);
+/* A statement ends with ';', which the last one in a block can leave out. */
+static void end_statement(Parser* p, const char* error_msg) {
+    if (p->current.type == TokenRightBrace && p->compiler->scope_depth > 0) return;
+    parser_consume(p, TokenSemiColon, error_msg);
 }
 
 static void return_statement(Parser* p) {
     if (p->compiler->enclosing == NULL) error(p, "Can't return from top-level code");
-    if (parser_match(p, TokenSemiColon)) {
-        parser_emit_return(p);
-        return;
-    }
-    parser_expression(p);
-    parser_consume(p, TokenSemiColon, "Expect ';' after return value");
+    if (p->current.type == TokenSemiColon || p->current.type == TokenRightBrace)
+        parser_emit_opcode(p, OP_NIL);
+    else
+        parser_expression(p);
+    end_statement(p, "Expect ';' after return value");
     parser_emit_opcode(p, OP_RETURN);
-}
-
-static void if_statement(Parser* p) {
-    parser_consume(p, TokenLeftParen,  "Expect '(' after if");
-    parser_expression(p);
-    parser_consume(p, TokenRightParen, "Expect ')' after condition");
-
-    int then_jump = parser_emit_jump(p, OP_JMP_IF_FALSE);
-    parser_emit_opcode(p, OP_POP);
-    parser_statement(p);
-
-    int else_jump = parser_emit_jump(p, OP_JMP);
-    parser_patch_jump(p, then_jump);
-    parser_emit_opcode(p, OP_POP);
-
-    if (parser_match(p, TokenElse)) parser_statement(p);
-    parser_patch_jump(p, else_jump);
 }
 
 static void while_statement(Parser* p) {
     int loop_start = current_bytecode(p)->count;
-    parser_consume(p, TokenLeftParen,  "Expect '(' after while.");
     parser_expression(p);
-    parser_consume(p, TokenRightParen, "Expect ')' after condition.");
-
     int exit_jump = parser_emit_jump(p, OP_JMP_IF_FALSE);
+    int height    = p->compiler->stack_height; /* with the condition on top */
     parser_emit_opcode(p, OP_POP);
-    parser_statement(p);
+
+    required_block(p, false, "Expect '{' after condition");
     parser_emit_loop(p, loop_start);
 
     parser_patch_jump(p, exit_jump);
+    p->compiler->stack_height = height;
     parser_emit_opcode(p, OP_POP);
 }
 
@@ -568,9 +826,11 @@ static void variable_declaration(Parser* p, u8 global) {
 
 /* The rest of `def name(params) = value;` or `def name(params) { ... }`, after the name. */
 static void function_declaration(Parser* p, u8 global) {
-    Token name     = p->previous;
-    bool  is_block = function(p, &name);
-    if (!is_block) parser_consume(p, TokenSemiColon, "Expect ';' after function body");
+    Token name = p->previous;
+    if (function(p, &name))
+        parser_match(p, TokenSemiColon); /* optional after a block */
+    else
+        parser_consume(p, TokenSemiColon, "Expect ';' after function body");
     define_variable(p, global);
 }
 
@@ -582,20 +842,27 @@ static void def_declaration(Parser* p) {
         variable_declaration(p, global);
 }
 
+/*
+ * `for start; condition; step { ... }`, where each of the three can be empty.
+ * An opening '(' always counts as brackets around all three.
+ */
 static void for_statement(Parser* p) {
     begin_scope(p);
-    parser_consume(p, TokenLeftParen, "Expect '(' after for.");
+    bool brackets = parser_match(p, TokenLeftParen);
 
     if (parser_match(p, TokenSemiColon)) {
         /* no initializer */
     } else if (parser_match(p, TokenDef)) {
         variable_declaration(p, parse_variable_name(p, "Expect variable name."));
     } else {
-        expression_statement(p);
+        parser_expression(p);
+        parser_consume(p, TokenSemiColon, "Expect ';' after loop initializer");
+        parser_emit_opcode(p, OP_POP);
     }
 
     int loop_start = current_bytecode(p)->count;
     int exit_jump  = -1;
+    int height     = p->compiler->stack_height;
 
     if (!parser_match(p, TokenSemiColon)) {
         parser_expression(p);
@@ -604,57 +871,139 @@ static void for_statement(Parser* p) {
         parser_emit_opcode(p, OP_POP);
     }
 
-    if (!parser_match(p, TokenRightParen)) {
+    if (p->current.type != (brackets ? TokenRightParen : TokenLeftBrace)) {
         int body_jump       = parser_emit_jump(p, OP_JMP);
         int increment_start = current_bytecode(p)->count;
         parser_expression(p);
         parser_emit_opcode(p, OP_POP);
-        parser_consume(p, TokenRightParen, "Expect ')' after for clauses.");
         parser_emit_loop(p, loop_start);
         loop_start = increment_start;
         parser_patch_jump(p, body_jump);
     }
+    if (brackets) parser_consume(p, TokenRightParen, "Expect ')' after for clauses.");
 
-    parser_statement(p);
+    required_block(p, false, "Expect '{' after for clauses");
     parser_emit_loop(p, loop_start);
 
     if (exit_jump != -1) {
         parser_patch_jump(p, exit_jump);
+        p->compiler->stack_height = height + 1; /* with the condition on top */
         parser_emit_opcode(p, OP_POP);
     }
-    end_scope(p);
+    end_scope(p, false);
 }
 
-static void synchronize(Parser* p) {
-    p->panic_mode = false;
-    while (p->current.type != TokenEof) {
-        if (p->previous.type == TokenSemiColon) return;
-        switch (p->current.type) {
-        case TokenClass: case TokenFun: case TokenDef: case TokenFor:
-        case TokenIf: case TokenWhile: case TokenPrint: case TokenReturn:
-            return;
-        default:;
-        }
-        parser_advance(p);
+static bool starts_statement(TokenType type) {
+    switch (type) {
+    case TokenClass: case TokenDef: case TokenFor: case TokenIf:
+    case TokenMatch: case TokenWhile: case TokenReturn:
+        return true;
+    default:
+        return false;
     }
 }
 
-/* ── Public statement API ── */
-
-void parser_statement(Parser* p) {
-    if      (parser_match(p, TokenPrint))     print_statement(p);
-    else if (parser_match(p, TokenFor))        for_statement(p);
-    else if (parser_match(p, TokenIf))         if_statement(p);
-    else if (parser_match(p, TokenWhile))      while_statement(p);
-    else if (parser_match(p, TokenReturn))     return_statement(p);
-    else if (parser_match(p, TokenLeftBrace)) { begin_scope(p); block(p); end_scope(p); }
-    else                                       expression_statement(p);
+/*
+ * After an error, skips to where the next statement probably starts. `depth` is
+ * the brace depth the failed statement began at: braces opened inside it are
+ * skipped whole, and the one closing the block around it is left alone.
+ */
+static void synchronize(Parser* p, int depth) {
+    bool closed = false; /* whether a '}' that may end the statement was just skipped */
+    while (p->current.type != TokenEof) {
+        if (p->brace_depth <= depth) {
+            if (closed || p->previous.type == TokenSemiColon) break;
+            if (p->current.type == TokenRightBrace && depth > 0) break;
+            if (starts_statement(p->current.type)) break;
+        }
+        parser_advance(p);
+        closed = p->previous.type == TokenRightBrace && p->current.type != TokenElse &&
+                 p->current.type != TokenSemiColon;
+    }
+    p->panic_mode = false;
 }
 
-void parser_declaration(Parser* p) {
-    if (parser_match(p, TokenDef))
+/*
+ * Compiles one statement or declaration. Returns whether it left a value on the
+ * stack, which the caller either pops or uses as the value of the block.
+ */
+static bool statement(Parser* p) {
+    int  depth       = p->brace_depth;
+    int  height      = p->compiler->stack_height;
+    int  local_count = p->compiler->local_count;
+    bool has_value   = false;
+
+    if (parser_match(p, TokenDef)) {
         def_declaration(p);
-    else
-        parser_statement(p);
-    if (p->panic_mode) synchronize(p);
+    } else if (parser_match(p, TokenReturn)) {
+        return_statement(p);
+    } else if (parser_match(p, TokenWhile)) {
+        while_statement(p);
+        parser_match(p, TokenSemiColon);
+    } else if (parser_match(p, TokenFor)) {
+        for_statement(p);
+        parser_match(p, TokenSemiColon);
+    } else if (parser_match(p, TokenIf)) {
+        if_expression(p);
+        parser_match(p, TokenSemiColon);
+        has_value = true;
+    } else if (parser_match(p, TokenMatch)) {
+        match_expression(p);
+        parser_match(p, TokenSemiColon);
+        has_value = true;
+    } else if (parser_match(p, TokenLeftBrace)) {
+        block(p, true);
+        parser_match(p, TokenSemiColon);
+        has_value = true;
+    } else {
+        parser_expression(p);
+        end_statement(p, "Expect ';' after expression");
+        has_value = true;
+    }
+
+    if (p->panic_mode) synchronize(p, depth);
+
+    /* A statement adds only its value and the locals it declares. */
+    height += (p->compiler->local_count - local_count) + has_value;
+    assert(p->had_error || p->compiler->stack_height == height);
+    p->compiler->stack_height = height; /* after an error, the count may be off */
+    return has_value;
+}
+
+/* The statements of a block and its '}', in the current scope. */
+static void block_body(Parser* p, bool want_value) {
+    bool has_value = false;
+    while (p->current.type != TokenRightBrace && p->current.type != TokenEof) {
+        if (has_value) parser_emit_opcode(p, OP_POP);
+        has_value = statement(p);
+    }
+    parser_consume(p, TokenRightBrace, "Expect '}' after block");
+
+    if (want_value && !has_value) parser_emit_opcode(p, OP_NIL);
+    if (!want_value && has_value) parser_emit_opcode(p, OP_POP);
+}
+
+/*
+ * Everything after '{', in a new scope. With `want_value`, it leaves the value
+ * of the last statement, or nil if that has none. Otherwise it leaves nothing.
+ */
+static void block(Parser* p, bool want_value) {
+    begin_scope(p);
+    block_body(p, want_value);
+    end_scope(p, want_value);
+}
+
+static void required_block(Parser* p, bool want_value, const char* error_msg) {
+    if (parser_match(p, TokenLeftBrace)) block(p, want_value);
+    else                                 error_at_current(p, error_msg);
+}
+
+/* Compiles one statement at the top level, where its value is not used. */
+void parser_declaration(Parser* p) {
+    if (parser_match(p, TokenRightBrace)) {
+        error(p, "Unmatched '}'");
+        p->panic_mode = false;
+        return;
+    }
+    if (statement(p)) parser_emit_opcode(p, OP_POP);
 }

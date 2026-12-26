@@ -3,109 +3,109 @@
 // =============================================
 
 // --- Variables & Basic Output ---
-print "=== Welcome to solv! ===";
-print "";
+print("=== Welcome to solv! ===");
+print("");
 
 def language = "solv";
 def version = 1;
-print "Language: " + language;
+print("Language: " + language);
 
 // --- Arithmetic ---
-print "=== Arithmetic ===";
+print("=== Arithmetic ===");
 def a = 15;
 def b = 4;
-print a + b;   // 19
-print a - b;   // 11
-print a * b;   // 60
-print a / b;   // 3.75
+print(a + b);   // 19
+print(a - b);   // 11
+print(a * b);   // 60
+print(a / b);   // 3.75
 
 // --- Booleans & Logic ---
-print "=== Booleans ===";
+print("=== Booleans ===");
 def x = true;
 def y = false;
-print x;
-print !y;
-print x and y;
-print x or y;
+print(x);
+print(!y);
+print(x and y);
+print(x or y);
 
 // --- Comparison ---
-print "=== Comparisons ===";
-print 10 > 5;
-print 10 == 10;
-print 10 != 3;
-print 3 <= 3;
+print("=== Comparisons ===");
+print(10 > 5);
+print(10 == 10);
+print(10 != 3);
+print(3 <= 3);
 
 // --- String Concatenation ---
-print "=== Strings ===";
+print("=== Strings ===");
 def first = "Hello";
 def second = "World";
-print first + ", " + second + "!";
+print(first + ", " + second + "!");
 
 // --- If / Else ---
-print "=== If/Else ===";
+print("=== If/Else ===");
 def score = 85;
 if (score >= 90) {
-  print "Grade: A";
+  print("Grade: A");
 } else {
   if (score >= 80) {
-    print "Grade: B";
+    print("Grade: B");
   } else {
     if (score >= 70) {
-      print "Grade: C";
+      print("Grade: C");
     } else {
-      print "Grade: F";
+      print("Grade: F");
     }
   }
 }
 
 // --- While Loop ---
-print "=== Countdown ===";
+print("=== Countdown ===");
 def count = 5;
 while (count > 0) {
-  print count;
+  print(count);
   count = count - 1;
 }
-print "Liftoff!";
+print("Liftoff!");
 
 // --- For Loop ---
-print "=== Multiplication Table (7) ===";
+print("=== Multiplication Table (7) ===");
 for (def i = 1; i <= 10; i = i + 1) {
-  print 7 * i;
+  print(7 * i);
 }
 
 // --- Factorial ---
-print "=== Factorial of 10 ===";
+print("=== Factorial of 10 ===");
 def n = 10;
 def factorial = 1;
 for (def i = 1; i <= n; i = i + 1) {
   factorial = factorial * i;
 }
-print factorial;
+print(factorial);
 
 // --- Fibonacci Sequence (first 15 terms) ---
-print "=== Fibonacci ===";
+print("=== Fibonacci ===");
 def fib_a = 0;
 def fib_b = 1;
 for (def i = 0; i < 15; i = i + 1) {
-  print fib_a;
+  print(fib_a);
   def temp = fib_b;
   fib_b = fib_a + fib_b;
   fib_a = temp;
 }
 
 // --- Scoping ---
-print "=== Scoping ===";
+print("=== Scoping ===");
 def outer = "outside";
 {
   def inner = "inside";
-  print outer;
-  print inner;
+  print(outer);
+  print(inner);
 }
-print outer;
+print(outer);
 // "inner" is no longer accessible here
 
 // --- FizzBuzz (1 to 20) ---
-print "=== FizzBuzz ===";
+print("=== FizzBuzz ===");
 for (def i = 1; i <= 20; i = i + 1) {
   // solv doesn't have modulo, so we use a counter approach
   def fizz = false;
@@ -128,19 +128,19 @@ for (def i = 1; i <= 20; i = i + 1) {
   }
 
   if (fizz and buzz) {
-    print "FizzBuzz";
+    print("FizzBuzz");
   } else {
     if (fizz) {
-      print "Fizz";
+      print("Fizz");
     } else {
       if (buzz) {
-        print "Buzz";
+        print("Buzz");
       } else {
-        print i;
+        print(i);
       }
     }
   }
 }
 
-print "";
-print "=== Done! ===";
+print("");
+print("=== Done! ===");

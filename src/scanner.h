@@ -10,17 +10,20 @@ typedef enum {
     TokenComma, TokenDot,
     TokenMinus, TokenPlus,
     TokenSemiColon, TokenSlash, TokenStar,
-    /* one or two character tokens */
+    TokenPipe,
+    /* one, two or three character tokens */
     TokenNot, TokenNotEqual,
     TokenEqual, TokenEqualEqual,
     TokenLess, TokenLessEqual,
     TokenGreater, TokenGreaterEqual,
+    TokenFatArrow,
+    TokenDotDot, TokenDotDotEqual,
     /* literals */
     TokenIdentifier, TokenString, TokenNumber,
     /* keywords */
     TokenAnd, TokenClass, TokenElse, TokenFalse,
-    TokenFor, TokenFun, TokenIf, TokenNil,
-    TokenOr, TokenPrint, TokenReturn,
+    TokenFor, TokenIf, TokenMatch, TokenNeeds, TokenNil,
+    TokenOr, TokenReturn,
     TokenParent, TokenThis, TokenTrue,
     TokenDef, TokenWhile,
     TokenEof,
