@@ -10,18 +10,19 @@
 
 /* One active function call. */
 typedef struct {
-    ObjFunction* function;
-    u8*          ip;
-    Value*       slots; /* slot 0 is the function itself, then arguments and locals */
+    ObjClosure* closure;
+    u8*         ip;
+    Value*      slots; /* slot 0 is the closure itself, then arguments and locals */
 } CallFrame;
 
 typedef struct {
-    CallFrame frames[FRAMES_MAX];
-    int       frame_count;
-    Value     stack[STACK_MAX];
-    Value*    stack_top;
-    Table     globals;
-    Heap      heap;
+    CallFrame   frames[FRAMES_MAX];
+    int         frame_count;
+    Value       stack[STACK_MAX];
+    Value*      stack_top;
+    ObjUpvalue* open_upvalues; /* for variables still on the stack, topmost first */
+    Table       globals;
+    Heap        heap;
 } VM;
 
 /* Globals live from vm_init() to vm_free(), across any number of interpret() calls. */

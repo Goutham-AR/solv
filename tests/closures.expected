@@ -1,0 +1,26 @@
+--- stdout
+1
+2
+3
+1
+6
+11
+7
+inside
+changed outside
+after
+123
+3
+317
+120
+0
+ran
+Nil
+bottom
+2
+same
+different
+<fn inc>
+<fn>
+--- stderr
+--- exit 0

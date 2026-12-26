@@ -1,0 +1,18 @@
+--- stdout
+>>> >>> >>> kept
+>>> >>> new
+>>> >>> >>> >>> 11
+>>> 12
+>>> >>> >>> 
+--- stderr
+Operands must be two numbers or two strings
+[line 1] in script
+Operand must be a number
+[line 1] in f()
+[line 1] in script
+Operand must be a number
+[line 1] in f()
+[line 1] in script
+anonymous function needs n <= limit
+[line 1] in script
+--- exit 0

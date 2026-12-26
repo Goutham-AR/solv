@@ -1,0 +1,22 @@
+--- stdout
+block
+value!
+8
+124
+2
+arm
+105
+15
+8
+2234
+3234
+1
+2
+11
+20
+21
+25
+inner
+outer
+--- stderr
+--- exit 0

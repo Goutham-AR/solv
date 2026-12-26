@@ -1,0 +1,4 @@
+--- stdout
+--- stderr
+[line 74] Error at 'b56': Too many captured variables in function
+--- exit 65
