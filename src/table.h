@@ -19,10 +19,12 @@ typedef struct {
 } Table;
 
 void       table_init(Table* table);
-void       table_free(Table* table);
-bool       table_set(Table* table, ObjString* key, Value value);
+void       table_free(Heap* heap, Table* table);
+bool       table_set(Heap* heap, Table* table, ObjString* key, Value value);
 bool       table_get(Table* table, ObjString* key, Value* out_value);
 bool       table_delete(Table* table, ObjString* key);
+/* Removes the keys that a garbage collection hasn't marked. */
+void       table_remove_unmarked(Heap* heap, Table* table);
 ObjString* table_find_string(Table* table, const char* chars, int length, u32 hash);
 
 #endif /* SOLV_TABLE_H */

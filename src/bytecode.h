@@ -14,9 +14,9 @@ typedef struct {
 } ByteCode;
 
 void bytecode_init(ByteCode* bc);
-void bytecode_free(ByteCode* bc);
-void bytecode_write_byte(ByteCode* bc, u8 byte, int line);
-void bytecode_write_opcode(ByteCode* bc, OpCode code, int line);
-int  bytecode_add_constant(ByteCode* bc, Value value);
+void bytecode_free(Heap* heap, ByteCode* bc);
+void bytecode_write_byte(Heap* heap, ByteCode* bc, u8 byte, int line);
+void bytecode_write_opcode(Heap* heap, ByteCode* bc, OpCode code, int line);
+int  bytecode_add_constant(Heap* heap, ByteCode* bc, Value value);
 
 #endif /* SOLV_BYTECODE_H */

@@ -61,7 +61,7 @@ static void concatenate(VM* vm) {
     ObjString* b      = AS_STRING(vm_pop(vm));
     ObjString* a      = AS_STRING(vm_pop(vm));
     int        length = a->length + b->length;
-    char*      chars  = ALLOCATE(char, length + 1);
+    char*      chars  = ALLOCATE(&vm->heap, char, length + 1);
     memcpy(chars,             a->chars, (size_t)a->length);
     memcpy(chars + a->length, b->chars, (size_t)b->length);
     chars[length] = '\0';
@@ -286,7 +286,7 @@ static Result vm_run(VM* vm) {
 
         case OP_DEFINE_GLOBAL: {
             ObjString* name = READ_STRING();
-            table_set(&vm->globals, name, vm_peek(vm, 0));
+            table_set(&vm->heap, &vm->globals, name, vm_peek(vm, 0));
             vm_pop(vm);
             break;
         }
@@ -304,7 +304,7 @@ static Result vm_run(VM* vm) {
 
         case OP_SET_GLOBAL: {
             ObjString* name = READ_STRING();
-            if (table_set(&vm->globals, name, vm_peek(vm, 0))) {
+            if (table_set(&vm->heap, &vm->globals, name, vm_peek(vm, 0))) {
                 /* table_set returned true → new key → variable was not declared */
                 table_delete(&vm->globals, name);
                 runtime_error(vm, "Undefined variable '%s'.", name->chars);
@@ -359,18 +359,31 @@ static Value native_print(const Value* args) {
 
 static void define_native(VM* vm, const char* name, int arity, NativeFn function) {
     ObjString* string = copy_string(&vm->heap, name, (int)strlen(name));
-    table_set(&vm->globals, string, OBJ_VAL(new_native(&vm->heap, string, arity, function)));
+    /* First without a value, so that the string stays while the native is created */
+    table_set(&vm->heap, &vm->globals, string, NIL_VAL);
+    table_set(&vm->heap, &vm->globals, string, OBJ_VAL(new_native(&vm->heap, string, arity, function)));
+}
+
+static void mark_vm_roots(Heap* heap, void* owner) {
+    const VM* vm = owner;
+    /* This includes every function that is running, in slot 0 of its frame. */
+    for (const Value* slot = vm->stack; slot < vm->stack_top; slot++) heap_mark_value(heap, *slot);
+    for (ObjUpvalue* upvalue = vm->open_upvalues; upvalue != NULL; upvalue = upvalue->next_open)
+        heap_mark_object(heap, (Obj*)upvalue);
+    heap_mark_table(heap, &vm->globals);
 }
 
 void vm_init(VM* vm) {
     vm_reset_stack(vm);
     table_init(&vm->globals);
     heap_init(&vm->heap);
+    vm->roots = (RootSource){.mark = mark_vm_roots, .owner = vm};
+    heap_add_roots(&vm->heap, &vm->roots);
     define_native(vm, "print", 1, native_print);
 }
 
 void vm_free(VM* vm) {
-    table_free(&vm->globals);
+    table_free(&vm->heap, &vm->globals);
     heap_free(&vm->heap);
 }
 
@@ -378,19 +391,15 @@ Result interpret(VM* vm, const char* source) {
     ObjFunction* script = compile(&vm->heap, source);
     if (script == NULL) return RESULT_COMPILE_ERROR;
 
-    vm_reset_stack(vm);
+    vm_push(vm, OBJ_VAL(script)); /* so that it stays while the closure is created */
     Value closure = OBJ_VAL(new_closure(&vm->heap, script));
+    vm_pop(vm);
     vm_push(vm, closure);
     call_value(vm, closure, 0);
     Result result = vm_run(vm);
 
     /* After an error, a global can hold a closure whose variables are still on the stack. */
     close_upvalues(vm, vm->stack);
-
-    /*
-     * No code can hold on to the script itself, so free its bytecode now. The
-     * functions it defined are separate objects and live as long as the heap.
-     */
-    bytecode_free(&script->bytecode);
+    vm_reset_stack(vm); /* an error leaves values there */
     return result;
 }

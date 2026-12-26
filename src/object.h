@@ -6,18 +6,12 @@
 #include "memory.h"
 #include "table.h"
 #include "bytecode.h"
-
-typedef enum {
-    OBJ_STRING,
-    OBJ_FUNCTION,
-    OBJ_NATIVE,
-    OBJ_CLOSURE,
-    OBJ_UPVALUE
-} ObjType;
+#include "heap.h"
 
 struct Obj {
     ObjType type;
-    Obj*    next; /* next object owned by the same Heap */
+    bool    marked; /* found to be in use by the garbage collection that is running */
+    Obj*    next;   /* next object owned by the same Heap */
 };
 
 /* Full definition of ObjString — forward-declared in table.h */
@@ -88,15 +82,6 @@ static inline bool is_obj_type(Value value, ObjType type) {
     return IS_OBJ(value) && AS_OBJ(value)->type == type;
 }
 
-/* Owns every object created through it, until heap_free(). */
-typedef struct {
-    Obj*  objects;
-    Table strings; /* interned strings, so equal strings are the same object */
-} Heap;
-
-void heap_init(Heap* heap);
-void heap_free(Heap* heap);
-
 void       obj_print(FILE* out, Value value);
 u32        hash_string(const char* key, int length);
 ObjString* copy_string(Heap* heap, const char* chars, int length);
@@ -104,6 +89,7 @@ ObjString* take_string(Heap* heap, char* chars, int length);
 
 ObjFunction* new_function(Heap* heap);
 ObjNative*   new_native(Heap* heap, ObjString* name, int arity, NativeFn function);
+size_t       closure_size(int upvalue_count);
 ObjClosure*  new_closure(Heap* heap, ObjFunction* function); /* its upvalues start as NULL */
 ObjUpvalue*  new_upvalue(Heap* heap, Value* location);
 

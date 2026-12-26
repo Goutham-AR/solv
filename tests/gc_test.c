@@ -1,0 +1,74 @@
+/*
+ * Checks what a script can't see: that the heap stays small while a program
+ * keeps making garbage. Whether the right objects survive is checked by the
+ * golden tests, above all when they run on the build with DEBUG_STRESS_GC.
+ */
+#include "vm.h"
+#include <stdio.h>
+
+/* Far fewer than any of the programs below makes, far more than any of them keeps. */
+#define OBJECTS_MAX 60000
+#define STRING_CAPACITY_MAX 65536
+
+static VM  vm;
+static int failed = 0;
+
+static int count_objects(void) {
+    int count = 0;
+    for (const Obj* object = vm.heap.objects; object != NULL; object = object->next) count++;
+    return count;
+}
+
+static void check(const char* name, bool ok, int actual) {
+    if (!ok) failed++;
+    printf("%s %s (%d)\n", ok ? "ok  " : "FAIL", name, actual);
+}
+
+/* Runs `source` a number of times, as separate lines in the REPL would. */
+static void check_garbage(const char* name, const char* source, int times, Result expected) {
+    vm_init(&vm);
+    Result result = expected;
+    for (int i = 0; i < times && result == expected; i++) result = interpret(&vm, source);
+    int count = count_objects();
+    check(name, result == expected && count < OBJECTS_MAX, count);
+    vm_free(&vm);
+}
+
+/* Makes the 5^8 strings of eight digits from 0 to 4. */
+#define LOOP(name) "for def " name " = 0; " name " < 5; " name " = " name " + 1 {"
+#define STRINGS_LOOP                                                                           \
+    "def digit(n) = match n { 0 => \"0\", 1 => \"1\", 2 => \"2\", 3 => \"3\", _ => \"4\" };"    \
+    LOOP("a") LOOP("b") LOOP("c") LOOP("d") LOOP("e") LOOP("f") LOOP("g") LOOP("h")            \
+    "digit(h) + digit(g) + digit(f) + digit(e) + digit(d) + digit(c) + digit(b) + digit(a);"   \
+    "} } } } } } } }"
+
+/* Freed strings leave gaps in the table, which must not make it grow with every new string. */
+static void check_string_table(void) {
+    vm_init(&vm);
+    Result result   = interpret(&vm, STRINGS_LOOP);
+    int    capacity = vm.heap.strings.capacity;
+    check("table of strings", result == RESULT_OK && capacity <= STRING_CAPACITY_MAX, capacity);
+    vm_free(&vm);
+}
+
+int main(void) {
+    check_garbage("strings", STRINGS_LOOP, 1, RESULT_OK);
+    check_string_table();
+
+    check_garbage("closures and their variables",
+        "for def i = 0; i < 100000; i = i + 1 { def x = i; def get() = x; get(); }", 1, RESULT_OK);
+
+    /* Each closure is held by the variable it captures, so counting references would keep it. */
+    check_garbage("cycles",
+        "for def i = 0; i < 100000; i = i + 1 { def f(n) = if n > 0 { f(n - 1) } else { n }; f(1); }",
+        1, RESULT_OK);
+
+    check_garbage("finished scripts",
+        "def f(a) { def g() = a; g } f(1)();", 40000, RESULT_OK);
+    check_garbage("scripts that didn't compile",
+        "{ def f(a) { def g() = a; g } ) }", 40000, RESULT_COMPILE_ERROR);
+    check_garbage("scripts that failed",
+        "{ def x = 1; def f() = x; f() + nil; }", 40000, RESULT_RUNTIME_ERROR);
+
+    return failed == 0 ? 0 : 1;
+}

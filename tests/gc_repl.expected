@@ -1,0 +1,17 @@
+--- stdout
+>>> >>> >>> >>> after an error
+>>> >>> after an error
+later
+<fn later>
+>>> >>> >>> after an errors
+>>> 
+--- stderr
+Operands must be two numbers or two strings
+[line 1] in script
+[line 1] Error at ')': Expect expression
+Operands must be two numbers or two strings
+[line 1] in fail()
+[line 1] in fail()
+[line 1] in fail()
+[line 1] in script
+--- exit 0

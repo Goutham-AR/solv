@@ -10,18 +10,18 @@ void value_array_init(ValueArray* array) {
     array->values   = NULL;
 }
 
-int value_array_write(ValueArray* array, Value value) {
+int value_array_write(Heap* heap, ValueArray* array, Value value) {
     if (array->capacity < array->count + 1) {
         int old_cap     = array->capacity;
         array->capacity = GROW_CAPACITY(old_cap);
-        array->values   = GROW_ARRAY(Value, array->values, old_cap, array->capacity);
+        array->values   = GROW_ARRAY(heap, Value, array->values, old_cap, array->capacity);
     }
     array->values[array->count] = value;
     return array->count++;
 }
 
-void value_array_free(ValueArray* array) {
-    FREE_ARRAY(Value, array->values, array->capacity);
+void value_array_free(Heap* heap, ValueArray* array) {
+    FREE_ARRAY(heap, Value, array->values, array->capacity);
     value_array_init(array);
 }
 

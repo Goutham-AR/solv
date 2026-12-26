@@ -9,6 +9,14 @@ struct Obj;
 typedef struct Obj Obj;
 
 typedef enum {
+    OBJ_STRING,
+    OBJ_FUNCTION,
+    OBJ_NATIVE,
+    OBJ_CLOSURE,
+    OBJ_UPVALUE
+} ObjType;
+
+typedef enum {
     VAL_BOOL,
     VAL_NIL,
     VAL_NUMBER,
@@ -49,8 +57,8 @@ typedef struct {
 } ValueArray;
 
 void value_array_init(ValueArray* array);
-int  value_array_write(ValueArray* array, Value value);
-void value_array_free(ValueArray* array);
+int  value_array_write(Heap* heap, ValueArray* array, Value value);
+void value_array_free(Heap* heap, ValueArray* array);
 
 void value_print(FILE* out, Value value);
 bool values_equal(Value a, Value b);

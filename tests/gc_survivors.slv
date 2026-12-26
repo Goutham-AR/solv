@@ -1,0 +1,50 @@
+// What a program can still reach has to survive a garbage collection.
+// Each call makes over 2 MB of strings, which is enough to start one.
+def churn() { def s = ""; for def i = 0; i < 2000; i = i + 1 { s = s + "x"; } nil }
+
+// Globals, and what they hold
+def word = "glo" + "bal";
+def named(n) = n + 1;
+def unnamed = def(s) = s + "!";
+churn(); print(word); print(named(1)); print(named); print(unnamed("un" + "named")); print(print);
+
+// Constants of functions that haven't run yet
+def outer() { def inner() = "con" + "stant"; inner }
+churn(); print(outer()()); print(outer());
+
+// Locals, arguments, and values in the middle of an expression
+def id(x) = x;
+def join(a, b) { def c = a + b; churn(); c + a + b }
+print(join("lo" + "cal", id("-ar" + "gument")));
+print("wai" + "ting" + if true { churn(); id("-va") + "lue" } else { "" });
+print(match "sub" + "ject" { "other" => 0, s if (if true { churn(); s == "subject" }) => s + "-fits" });
+
+// Captured variables: still on the stack, then moved off it, shared and nested
+def make() {
+    def shared = "op" + "en";
+    def get() = shared;
+    def set(v) { shared = v; }
+    churn(); print(get());
+    set("still " + get()); churn(); print(shared);
+    def middle() = def() = shared + "-nested";
+    set("clo" + "sed");
+    def both(v) { if v == nil { middle()() } else { set(v); get() } }
+    both
+}
+def both = make();
+churn(); print(both(nil));
+print(both("chan" + "ged")); churn(); print(both(nil));
+
+// A function that nothing but its own call holds
+print((def(a) { churn(); a + "-once" })("cal" + "led"));
+def forget() { forget = nil; churn(); "for" + "gotten" }
+print(forget()); print(forget);
+
+// Local functions that hold themselves
+{ def down(n) = if n == 0 { churn(); "bot" + "tom" } else { down(n - 1) }; print(down(50)); }
+
+// Equal strings are the same object, whether the first is still there or not
+def kept = "same" + "ness";
+churn(); print(kept == "same" + "ness"); print(word == "glob" + "al");
+def lost = "gone" + "again"; lost = nil;
+churn(); lost = "gone" + "again"; churn(); print(lost == "go" + "neagain");

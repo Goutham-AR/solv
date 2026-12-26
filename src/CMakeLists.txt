@@ -8,6 +8,7 @@ set(
         scanner.c
         parser.c
         object.c
+        heap.c
         memory.c
         table.c
         debug.c
@@ -26,6 +27,7 @@ set(
         scanner.h
         parser.h
         object.h
+        heap.h
         memory.h
         table.h
         debug.h
@@ -40,3 +42,23 @@ add_executable(
 )
 
 target_link_libraries(solv m)
+
+# ── Tests, see also the root CMakeLists.txt ──
+
+# solv that collects garbage before creating any object, so that one it forgets
+# to mark is gone at once and not only in some long-running program
+add_executable(solv_stress_gc ${SRC_FILES} ${HEADER_FILES})
+target_compile_definitions(solv_stress_gc PRIVATE DEBUG_STRESS_GC)
+target_link_libraries(solv_stress_gc m)
+
+set(GC_TEST_FILES ${SRC_FILES})
+list(REMOVE_ITEM GC_TEST_FILES main.c)
+add_executable(gc_test ${CMAKE_SOURCE_DIR}/tests/gc_test.c ${GC_TEST_FILES})
+target_include_directories(gc_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+target_link_libraries(gc_test m)
+
+# Kept out of bin/, which is for solv itself
+set_target_properties(
+    solv_stress_gc gc_test
+    PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}
+)
