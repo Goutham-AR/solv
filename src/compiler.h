@@ -4,6 +4,7 @@
 #include "common.h"
 #include "scanner.h"
 #include "bytecode.h"
+#include "object.h"
 
 #define LOCALS_MAX (UINT8_MAX + 1)
 
@@ -18,8 +19,6 @@ typedef struct {
     int   scope_depth;
 } Compiler;
 
-extern Compiler* g_current;
-
-bool compile(const char* source, ByteCode* bytecode);
+bool compile(Heap* heap, const char* source, ByteCode* bytecode);
 
 #endif /* SOLV_COMPILER_H */

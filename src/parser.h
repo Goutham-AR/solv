@@ -32,6 +32,8 @@ typedef struct {
 
 struct Parser {
     Scanner*  scanner;
+    Compiler* compiler;
+    Heap*     heap; /* owns the objects used as constants */
     ByteCode* bytecode;
     Token     current;
     Token     previous;
@@ -39,7 +41,8 @@ struct Parser {
     bool      panic_mode;
 };
 
-void parser_init(Parser* parser, Scanner* scanner, ByteCode* bytecode);
+void parser_init(Parser* parser, Scanner* scanner, Compiler* compiler, Heap* heap,
+                 ByteCode* bytecode);
 void parser_advance(Parser* parser);
 void parser_consume(Parser* parser, TokenType type, const char* msg);
 bool parser_match(Parser* parser, TokenType type);

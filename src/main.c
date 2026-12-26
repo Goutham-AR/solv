@@ -4,9 +4,9 @@
 #include <stdio.h>
 #include <stdlib.h>
 
-static int run_file(const char* filename) {
+static int run_file(VM* vm, const char* filename) {
     const char* source = read_text_file(filename);
-    Result      result = interpret(source);
+    Result      result = interpret(vm, source);
     free((void*)source);
     if (result == RESULT_COMPILE_ERROR) return 65;
     if (result == RESULT_RUNTIME_ERROR) return 70;
@@ -20,12 +20,13 @@ int main(int argc, char** argv) {
     }
 
     int exit_code = 0;
-    vm_init();
+    VM  vm;
+    vm_init(&vm);
     if (argc == 1) {
-        repl();
+        repl(&vm);
     } else {
-        exit_code = run_file(argv[1]);
+        exit_code = run_file(&vm, argv[1]);
     }
-    vm_free();
+    vm_free(&vm);
     return exit_code;
 }

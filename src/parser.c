@@ -21,7 +21,7 @@ static void variable_declaration(Parser* p);
 static void expression_statement(Parser* p);
 
 /* ── Pratt parser rules table (indexed by TokenType) ── */
-static ParseRule rules[] = {
+static const ParseRule rules[] = {
     [TokenLeftParen]    = {parse_grouping, NULL,         PREC_NONE},
     [TokenRightParen]   = {NULL,           NULL,         PREC_NONE},
     [TokenLeftBrace]    = {NULL,           NULL,         PREC_NONE},
@@ -64,7 +64,7 @@ static ParseRule rules[] = {
     [TokenEof]          = {NULL,           NULL,         PREC_NONE},
 };
 
-static ParseRule* get_rule(TokenType type) { return &rules[type]; }
+static const ParseRule* get_rule(TokenType type) { return &rules[type]; }
 
 /* ── Error helpers ── */
 
@@ -87,9 +87,14 @@ static void error(Parser* p, const char* msg)             { error_at(p, &p->prev
 
 /* ── Public parser API ── */
 
-void parser_init(Parser* p, Scanner* scanner, ByteCode* bytecode) {
+void parser_init(Parser* p, Scanner* scanner, Compiler* compiler, Heap* heap,
+                 ByteCode* bytecode) {
     p->scanner    = scanner;
+    p->compiler   = compiler;
+    p->heap       = heap;
     p->bytecode   = bytecode;
+    p->current    = (Token){.type = TokenEof, .start = "", .length = 0, .line = 1};
+    p->previous   = p->current;
     p->had_error  = false;
     p->panic_mode = false;
 }
@@ -182,7 +187,7 @@ void parser_patch_jump(Parser* p, int offset) {
 /* ── Variable / scope helpers ── */
 
 static u8 identifier_constant(Parser* p, Token* name) {
-    return make_constant(p, OBJ_VAL(copy_string(name->start, name->length)));
+    return make_constant(p, OBJ_VAL(copy_string(p->heap, name->start, name->length)));
 }
 
 static bool identifiers_equal(Token* a, Token* b) {
@@ -202,29 +207,29 @@ static int resolve_local(Parser* p, Compiler* compiler, Token* name) {
     return -1;
 }
 
-static void mark_initialized(void) {
-    g_current->locals[g_current->local_count - 1].depth = g_current->scope_depth;
+static void mark_initialized(Parser* p) {
+    p->compiler->locals[p->compiler->local_count - 1].depth = p->compiler->scope_depth;
 }
 
 static void define_variable(Parser* p, u8 global) {
-    if (g_current->scope_depth > 0) { mark_initialized(); return; }
+    if (p->compiler->scope_depth > 0) { mark_initialized(p); return; }
     parser_emit_opcode_and_operand(p, OP_DEFINE_GLOBAL, global);
 }
 
 static void declare_variable(Parser* p) {
-    if (g_current->scope_depth == 0) return;
+    if (p->compiler->scope_depth == 0) return;
     Token* name = &p->previous;
-    for (int i = g_current->local_count - 1; i >= 0; i--) {
-        Local* local = &g_current->locals[i];
-        if (local->depth != -1 && local->depth < g_current->scope_depth) break;
+    for (int i = p->compiler->local_count - 1; i >= 0; i--) {
+        Local* local = &p->compiler->locals[i];
+        if (local->depth != -1 && local->depth < p->compiler->scope_depth) break;
         if (identifiers_equal(name, &local->name))
             error(p, "Already variable with this name in this scope");
     }
-    if (g_current->local_count == LOCALS_MAX) {
+    if (p->compiler->local_count == LOCALS_MAX) {
         error(p, "Too many local variables in function");
         return;
     }
-    Local* local = &g_current->locals[g_current->local_count++];
+    Local* local = &p->compiler->locals[p->compiler->local_count++];
     local->name  = *name;
     local->depth = -1;
 }
@@ -232,13 +237,13 @@ static void declare_variable(Parser* p) {
 static u8 parse_variable_name(Parser* p, const char* error_msg) {
     parser_consume(p, TokenIdentifier, error_msg);
     declare_variable(p);
-    if (g_current->scope_depth > 0) return 0;
+    if (p->compiler->scope_depth > 0) return 0;
     return identifier_constant(p, &p->previous);
 }
 
 static void named_variable(Parser* p, Token name, bool can_assign) {
     OpCode get_op, set_op;
-    int    arg = resolve_local(p, g_current, &name);
+    int    arg = resolve_local(p, p->compiler, &name);
     if (arg != -1) {
         get_op = OP_GET_LOCAL;
         set_op = OP_SET_LOCAL;
@@ -302,8 +307,8 @@ static void parse_unary(Parser* p, bool can_assign) {
 
 static void parse_binary(Parser* p, bool can_assign) {
     (void)can_assign;
-    TokenType  op   = p->previous.type;
-    ParseRule* rule = get_rule(op);
+    TokenType        op   = p->previous.type;
+    const ParseRule* rule = get_rule(op);
     parser_parse_precedence(p, (Precedence)(rule->precedence + 1));
     switch (op) {
     case TokenPlus:         parser_emit_opcode(p, OP_ADD);                      break;
@@ -333,7 +338,7 @@ static void parse_literal(Parser* p, bool can_assign) {
 static void parse_string(Parser* p, bool can_assign) {
     (void)can_assign;
     parser_emit_constant(p,
-        OBJ_VAL(copy_string(p->previous.start + 1, p->previous.length - 2)));
+        OBJ_VAL(copy_string(p->heap, p->previous.start + 1, p->previous.length - 2)));
 }
 
 static void parse_variable(Parser* p, bool can_assign) {
@@ -360,14 +365,14 @@ static void parse_or(Parser* p, bool can_assign) {
 
 /* ── Scope helpers ── */
 
-static void begin_scope(void) { g_current->scope_depth++; }
+static void begin_scope(Parser* p) { p->compiler->scope_depth++; }
 
 static void end_scope(Parser* p) {
-    g_current->scope_depth--;
-    while (g_current->local_count > 0 &&
-           g_current->locals[g_current->local_count - 1].depth > g_current->scope_depth) {
+    p->compiler->scope_depth--;
+    while (p->compiler->local_count > 0 &&
+           p->compiler->locals[p->compiler->local_count - 1].depth > p->compiler->scope_depth) {
         parser_emit_opcode(p, OP_POP);
-        g_current->local_count--;
+        p->compiler->local_count--;
     }
 }
 
@@ -435,7 +440,7 @@ static void variable_declaration(Parser* p) {
 }
 
 static void for_statement(Parser* p) {
-    begin_scope();
+    begin_scope(p);
     parser_consume(p, TokenLeftParen, "Expect '(' after for.");
 
     if (parser_match(p, TokenSemiColon)) {
@@ -498,7 +503,7 @@ void parser_statement(Parser* p) {
     else if (parser_match(p, TokenFor))        for_statement(p);
     else if (parser_match(p, TokenIf))         if_statement(p);
     else if (parser_match(p, TokenWhile))      while_statement(p);
-    else if (parser_match(p, TokenLeftBrace)) { begin_scope(); block(p); end_scope(p); }
+    else if (parser_match(p, TokenLeftBrace)) { begin_scope(p); block(p); end_scope(p); }
     else                                       expression_statement(p);
 }
 

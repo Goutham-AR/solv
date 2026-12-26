@@ -5,19 +5,16 @@
 #include "debug.h"
 #endif
 
-Compiler* g_current = NULL;
-
-bool compile(const char* source, ByteCode* bytecode) {
+bool compile(Heap* heap, const char* source, ByteCode* bytecode) {
     Scanner scanner;
     scanner_init(&scanner, source);
-
-    Parser parser;
-    parser_init(&parser, &scanner, bytecode);
 
     Compiler compiler;
     compiler.local_count = 0;
     compiler.scope_depth = 0;
-    g_current = &compiler;
+
+    Parser parser;
+    parser_init(&parser, &scanner, &compiler, heap, bytecode);
 
     parser_advance(&parser);
     while (!parser_match(&parser, TokenEof))
