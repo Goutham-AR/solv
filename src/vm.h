@@ -15,6 +15,9 @@ typedef struct {
     Table     globals;
 } VM;
 
+/* Globals live from vm_init() to vm_free(), across any number of interpret() calls. */
+void   vm_init(void);
+void   vm_free(void);
 Result interpret(const char* source);
 
 #endif /* SOLV_VM_H */

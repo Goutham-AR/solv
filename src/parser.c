@@ -135,10 +135,26 @@ void parser_emit_opcode_and_operand(Parser* p, OpCode code, u8 operand) {
     parser_emit_byte(p, operand);
 }
 
+/*
+ * Returns the index of `value` in the constant table, adding it if needed.
+ * Constant operands are a single byte, so equal constants share one slot and
+ * running out of slots is a compile error. Every constant index must come from
+ * here: casting an unchecked index to u8 would silently select another constant.
+ */
+static u8 make_constant(Parser* p, Value value) {
+    const ValueArray* constants = &p->bytecode->constants;
+    for (int i = 0; i < constants->count; i++) {
+        if (values_equal(constants->values[i], value)) return (u8)i;
+    }
+    if (constants->count > UINT8_MAX) {
+        error(p, "Too many constants in one chunk");
+        return 0;
+    }
+    return (u8)bytecode_add_constant(p->bytecode, value);
+}
+
 void parser_emit_constant(Parser* p, Value value) {
-    int operand = bytecode_add_constant(p->bytecode, value);
-    if (operand > UINT8_MAX) { error(p, "Too many constants in one chunk"); return; }
-    parser_emit_opcode_and_operand(p, OP_CONSTANT, (u8)operand);
+    parser_emit_opcode_and_operand(p, OP_CONSTANT, make_constant(p, value));
 }
 
 int parser_emit_jump(Parser* p, OpCode opcode) {
@@ -166,8 +182,7 @@ void parser_patch_jump(Parser* p, int offset) {
 /* ── Variable / scope helpers ── */
 
 static u8 identifier_constant(Parser* p, Token* name) {
-    return (u8)bytecode_add_constant(p->bytecode,
-                                     OBJ_VAL(copy_string(name->start, name->length)));
+    return make_constant(p, OBJ_VAL(copy_string(name->start, name->length)));
 }
 
 static bool identifiers_equal(Token* a, Token* b) {

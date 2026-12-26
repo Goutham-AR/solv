@@ -171,6 +171,17 @@ static Result vm_run(void) {
 #undef READ_STRING
 #undef BINARY_OP
 
+void vm_init(void) {
+    vm.bytecode = NULL;
+    vm.ip       = NULL;
+    vm_reset_stack();
+    table_init(&vm.globals);
+}
+
+void vm_free(void) {
+    table_free(&vm.globals);
+}
+
 Result interpret(const char* source) {
     ByteCode bytecode;
     bytecode_init(&bytecode);
@@ -183,11 +194,9 @@ Result interpret(const char* source) {
     vm.bytecode = &bytecode;
     vm.ip       = bytecode.code;
     vm_reset_stack();
-    table_init(&vm.globals);
 
     Result result = vm_run();
 
-    table_free(&vm.globals);
     bytecode_free(&bytecode);
     return result;
 }

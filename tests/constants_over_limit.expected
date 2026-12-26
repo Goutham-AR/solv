@@ -1,0 +1,4 @@
+--- stdout
+--- stderr
+[line 34] Error at 'v256': Too many constants in one chunk
+--- exit 65

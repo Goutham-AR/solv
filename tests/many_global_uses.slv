@@ -1,0 +1,35 @@
+// Every use of a global used to take a new constant slot, so the 257th wrapped
+// round to another name.
+def a = "a";
+def b = "b";
+a; a; a; a; a; a; a; a; a; a;
+a; a; a; a; a; a; a; a; a; a;
+a; a; a; a; a; a; a; a; a; a;
+a; a; a; a; a; a; a; a; a; a;
+a; a; a; a; a; a; a; a; a; a;
+a; a; a; a; a; a; a; a; a; a;
+a; a; a; a; a; a; a; a; a; a;
+a; a; a; a; a; a; a; a; a; a;
+a; a; a; a; a; a; a; a; a; a;
+a; a; a; a; a; a; a; a; a; a;
+a; a; a; a; a; a; a; a; a; a;
+a; a; a; a; a; a; a; a; a; a;
+a; a; a; a; a; a; a; a; a; a;
+a; a; a; a; a; a; a; a; a; a;
+a; a; a; a; a; a; a; a; a; a;
+a; a; a; a; a; a; a; a; a; a;
+a; a; a; a; a; a; a; a; a; a;
+a; a; a; a; a; a; a; a; a; a;
+a; a; a; a; a; a; a; a; a; a;
+a; a; a; a; a; a; a; a; a; a;
+a; a; a; a; a; a; a; a; a; a;
+a; a; a; a; a; a; a; a; a; a;
+a; a; a; a; a; a; a; a; a; a;
+a; a; a; a; a; a; a; a; a; a;
+a; a; a; a; a; a; a; a; a; a;
+a; a; a; a; a; a; a; a; a; a;
+print a;
+print b;
+b = "changed";
+print a;
+print b;
