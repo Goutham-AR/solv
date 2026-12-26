@@ -1,0 +1,10 @@
+--- stdout
+6765
+True
+False
+3628800
+10
+2
+1000
+--- stderr
+--- exit 0

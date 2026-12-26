@@ -1,0 +1,14 @@
+--- stdout
+--- stderr
+[line 1] Error at 'return': Can't return from top-level code
+[line 4] Error at 'a': Can't use a local variable of an enclosing function
+[line 5] Error at 'b': Can't use a local variable of an enclosing function
+[line 6] Error at 'b': Can't use a local variable of an enclosing function
+[line 8] Error at 'f': Can't assign to a function inside itself
+[line 9] Error at 'g': Can't use a local variable of an enclosing function
+[line 10] Error at 'x': Already variable with this name in this scope
+[line 11] Error at ';': Expect '=' or '{' before function body
+[line 12] Error at '=': Expect ')' after parameters
+[line 13] Error at ';': Expect ')' after arguments
+[line 14] Error at '=': Invalid assignment target.
+--- exit 65

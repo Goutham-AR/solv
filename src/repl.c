@@ -1,11 +1,10 @@
 #include "repl.h"
-#include "vm.h"
 #include <stdio.h>
 #include <string.h>
 
 #define REPL_LINE_MAX 1024
 
-void repl(void) {
+void repl(VM* vm) {
     char line[REPL_LINE_MAX];
     while (true) {
         printf(">>> ");
@@ -14,6 +13,6 @@ void repl(void) {
             break;
         }
         line[strcspn(line, "\n")] = '\0';
-        interpret(line);
+        interpret(vm, line);
     }
 }

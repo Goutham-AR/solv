@@ -4,21 +4,53 @@
 #include <stdio.h>
 #include <string.h>
 
-/* Module-level string intern table — zero-initialised (valid empty state) */
-static Table g_strings;
+void heap_init(Heap* heap) {
+    heap->objects = NULL;
+    table_init(&heap->strings);
+}
 
-static Obj* allocate_object(size_t size, ObjType type) {
-    Obj* object = (Obj*)reallocate(NULL, 0, size);
-    object->type = type;
+static void free_object(Obj* object) {
+    switch (object->type) {
+    case OBJ_STRING: {
+        ObjString* string = (ObjString*)object;
+        FREE_ARRAY(char, string->chars, string->length + 1);
+        reallocate(string, sizeof(ObjString), 0);
+        break;
+    }
+    case OBJ_FUNCTION: {
+        ObjFunction* function = (ObjFunction*)object;
+        bytecode_free(&function->bytecode);
+        reallocate(function, sizeof(ObjFunction), 0);
+        break;
+    }
+    }
+}
+
+void heap_free(Heap* heap) {
+    Obj* object = heap->objects;
+    while (object != NULL) {
+        Obj* next = object->next;
+        free_object(object);
+        object = next;
+    }
+    table_free(&heap->strings);
+    heap_init(heap);
+}
+
+static Obj* allocate_object(Heap* heap, size_t size, ObjType type) {
+    Obj* object   = (Obj*)reallocate(NULL, 0, size);
+    object->type  = type;
+    object->next  = heap->objects;
+    heap->objects = object;
     return object;
 }
 
-static ObjString* allocate_string(char* chars, int length, u32 hash) {
-    ObjString* string = (ObjString*)allocate_object(sizeof(ObjString), OBJ_STRING);
+static ObjString* allocate_string(Heap* heap, char* chars, int length, u32 hash) {
+    ObjString* string = (ObjString*)allocate_object(heap, sizeof(ObjString), OBJ_STRING);
     string->length    = length;
     string->chars     = chars;
     string->hash      = hash;
-    table_set(&g_strings, string, NIL_VAL);
+    table_set(&heap->strings, string, NIL_VAL);
     return string;
 }
 
@@ -31,25 +63,33 @@ u32 hash_string(const char* key, int length) {
     return hash;
 }
 
-ObjString* copy_string(const char* chars, int length) {
+ObjString* copy_string(Heap* heap, const char* chars, int length) {
     u32        hash     = hash_string(chars, length);
-    ObjString* interned = table_find_string(&g_strings, chars, length, hash);
+    ObjString* interned = table_find_string(&heap->strings, chars, length, hash);
     if (interned != NULL) return interned;
 
-    char* heap = ALLOCATE(char, length + 1);
-    memcpy(heap, chars, (size_t)length);
-    heap[length] = '\0';
-    return allocate_string(heap, length, hash);
+    char* copy = ALLOCATE(char, length + 1);
+    memcpy(copy, chars, (size_t)length);
+    copy[length] = '\0';
+    return allocate_string(heap, copy, length, hash);
 }
 
-ObjString* take_string(char* chars, int length) {
+ObjString* take_string(Heap* heap, char* chars, int length) {
     u32        hash     = hash_string(chars, length);
-    ObjString* interned = table_find_string(&g_strings, chars, length, hash);
+    ObjString* interned = table_find_string(&heap->strings, chars, length, hash);
     if (interned != NULL) {
         FREE_ARRAY(char, chars, length + 1);
         return interned;
     }
-    return allocate_string(chars, length, hash);
+    return allocate_string(heap, chars, length, hash);
+}
+
+ObjFunction* new_function(Heap* heap) {
+    ObjFunction* function = (ObjFunction*)allocate_object(heap, sizeof(ObjFunction), OBJ_FUNCTION);
+    function->arity       = 0;
+    function->name        = NULL;
+    bytecode_init(&function->bytecode);
+    return function;
 }
 
 void obj_print(Value value) {
@@ -57,5 +97,11 @@ void obj_print(Value value) {
     case OBJ_STRING:
         printf("%s", AS_CSTRING(value));
         break;
+    case OBJ_FUNCTION: {
+        ObjString* name = AS_FUNCTION(value)->name;
+        if (name != NULL) printf("<fn %s>", name->chars);
+        else              printf("<fn>");
+        break;
+    }
     }
 }

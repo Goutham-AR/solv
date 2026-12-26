@@ -27,8 +27,11 @@ static int jump_instr(const char* name, int sign, ByteCode* bc, int offset) {
     return offset + 3;
 }
 
-void debug_disassemble_bytecode(ByteCode* bc) {
-    printf("== disassembly ==\n");
+void debug_disassemble_function(ObjFunction* function) {
+    ByteCode* bc = &function->bytecode;
+    printf("== disassembly ");
+    value_print(OBJ_VAL(function));
+    printf(" ==\n");
     for (int offset = 0; offset < bc->count; )
         offset = debug_disassemble_instruction(bc, offset);
 }
@@ -61,6 +64,7 @@ int debug_disassemble_instruction(ByteCode* bc, int offset) {
     case OP_JMP:           return jump_instr("Jmp",           1, bc, offset);
     case OP_JMP_IF_FALSE:  return jump_instr("JmpIfFalse",    1, bc, offset);
     case OP_LOOP:          return jump_instr("Loop",         -1, bc, offset);
+    case OP_CALL:          return byte_instr("Call",            bc, offset);
     default:
         printf("unknown opcode %d\n", (int)instr);
         return offset + 1;

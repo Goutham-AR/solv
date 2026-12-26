@@ -4,13 +4,17 @@
 #include "common.h"
 #include "value.h"
 #include "memory.h"
+#include "table.h"
+#include "bytecode.h"
 
 typedef enum {
-    OBJ_STRING
+    OBJ_STRING,
+    OBJ_FUNCTION
 } ObjType;
 
 struct Obj {
     ObjType type;
+    Obj*    next; /* next object owned by the same Heap */
 };
 
 /* Full definition of ObjString — forward-declared in table.h */
@@ -24,18 +28,39 @@ struct ObjString {
 /* Compatible typedef redeclaration with the one in table.h (C11 §6.7.3) */
 typedef struct ObjString ObjString;
 
+typedef struct {
+    struct Obj obj;
+    int        arity;
+    ObjString* name; /* NULL for the top-level script and for functions without a name */
+    ByteCode   bytecode;
+} ObjFunction;
+
 #define OBJ_TYPE(value)   (AS_OBJ(value)->type)
 #define IS_STRING(value)  is_obj_type(value, OBJ_STRING)
 #define AS_STRING(value)  ((ObjString*)AS_OBJ(value))
 #define AS_CSTRING(value) (((ObjString*)AS_OBJ(value))->chars)
 
+#define IS_FUNCTION(value) is_obj_type(value, OBJ_FUNCTION)
+#define AS_FUNCTION(value) ((ObjFunction*)AS_OBJ(value))
+
 static inline bool is_obj_type(Value value, ObjType type) {
     return IS_OBJ(value) && AS_OBJ(value)->type == type;
 }
 
+/* Owns every object created through it, until heap_free(). */
+typedef struct {
+    Obj*  objects;
+    Table strings; /* interned strings, so equal strings are the same object */
+} Heap;
+
+void heap_init(Heap* heap);
+void heap_free(Heap* heap);
+
 void       obj_print(Value value);
 u32        hash_string(const char* key, int length);
-ObjString* copy_string(const char* chars, int length);
-ObjString* take_string(char* chars, int length);
+ObjString* copy_string(Heap* heap, const char* chars, int length);
+ObjString* take_string(Heap* heap, char* chars, int length);
+
+ObjFunction* new_function(Heap* heap);
 
 #endif /* SOLV_OBJECT_H */
