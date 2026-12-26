@@ -1,0 +1,39 @@
+--- stdout
+>>> >>> 3
+>>> >>> >>> >>> >>> >>> >>> >>> >>> 7
+>>> >>> -1
+>>> 
+--- stderr
+Expected 2 arguments but got 1
+[line 1] in script
+Expected 2 arguments but got 3
+[line 1] in script
+Can only call functions
+[line 1] in script
+Can only call functions
+[line 1] in script
+Stack overflow
+[line 1] in forever()
+[line 1] in forever()
+[line 1] in forever()
+[line 1] in forever()
+[line 1] in forever()
+... 1014 more calls
+[line 1] in forever()
+[line 1] in forever()
+[line 1] in forever()
+[line 1] in forever()
+[line 1] in script
+Stack overflow
+[line 1] in wide()
+[line 1] in wide()
+[line 1] in wide()
+[line 1] in wide()
+[line 1] in wide()
+... 736 more calls
+[line 1] in wide()
+[line 1] in wide()
+[line 1] in wide()
+[line 1] in wide()
+[line 1] in script
+--- exit 0

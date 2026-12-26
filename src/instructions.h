@@ -27,7 +27,8 @@ typedef enum {
     OP_GET_LOCAL,
     OP_JMP_IF_FALSE,
     OP_JMP,
-    OP_LOOP
+    OP_LOOP,
+    OP_CALL
 } OpCode;
 
 static inline u8     to_u8(OpCode code) { return (u8)code;    }

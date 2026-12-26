@@ -32,18 +32,23 @@ typedef struct {
 
 struct Parser {
     Scanner*  scanner;
-    ByteCode* bytecode;
+    Compiler* compiler; /* innermost function being compiled */
+    Heap*     heap; /* owns the objects used as constants */
     Token     current;
     Token     previous;
     bool      had_error;
     bool      panic_mode;
 };
 
-void parser_init(Parser* parser, Scanner* scanner, ByteCode* bytecode);
+void parser_init(Parser* parser, Scanner* scanner, Heap* heap);
 void parser_advance(Parser* parser);
 void parser_consume(Parser* parser, TokenType type, const char* msg);
 bool parser_match(Parser* parser, TokenType type);
 bool parser_has_error(Parser* parser);
+
+/* Emitted code goes to `function` until the matching parser_end_function(). */
+void         parser_begin_function(Parser* parser, Compiler* compiler, ObjFunction* function);
+ObjFunction* parser_end_function(Parser* parser);
 
 void parser_emit_byte(Parser* parser, u8 byte);
 void parser_emit_return(Parser* parser);
