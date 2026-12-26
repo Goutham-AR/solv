@@ -11,8 +11,8 @@ void table_init(Table* table) {
     table->entries  = NULL;
 }
 
-void table_free(Table* table) {
-    FREE_ARRAY(Entry, table->entries, table->capacity);
+void table_free(Heap* heap, Table* table) {
+    FREE_ARRAY(heap, Entry, table->entries, table->capacity);
     table_init(table);
 }
 
@@ -46,8 +46,8 @@ static Entry* find_entry(Entry* entries, int capacity, ObjString* key) {
     }
 }
 
-static void adjust_capacity(Table* table, int new_capacity) {
-    Entry* entries = ALLOCATE(Entry, new_capacity);
+static void adjust_capacity(Heap* heap, Table* table, int new_capacity) {
+    Entry* entries = ALLOCATE(heap, Entry, new_capacity);
     for (int i = 0; i < new_capacity; i++) {
         entries[i].key   = NULL;
         entries[i].value = NIL_VAL;
@@ -64,15 +64,15 @@ static void adjust_capacity(Table* table, int new_capacity) {
         table->count++;
     }
 
-    FREE_ARRAY(Entry, table->entries, table->capacity);
+    FREE_ARRAY(heap, Entry, table->entries, table->capacity);
     table->entries  = entries;
     table->capacity = new_capacity;
 }
 
-bool table_set(Table* table, ObjString* key, Value value) {
+bool table_set(Heap* heap, Table* table, ObjString* key, Value value) {
     if ((double)(table->count + 1) > (double)table->capacity * TABLE_MAX_LOAD) {
         int new_cap = GROW_CAPACITY(table->capacity);
-        adjust_capacity(table, new_cap);
+        adjust_capacity(heap, table, new_cap);
     }
 
     Entry* entry  = find_entry(table->entries, table->capacity, key);
@@ -105,6 +105,25 @@ bool table_delete(Table* table, ObjString* key) {
     entry->key   = NULL;
     entry->value = BOOL_VAL(true);
     return true;
+}
+
+void table_remove_unmarked(Heap* heap, Table* table) {
+    int kept = 0;
+    for (int i = 0; i < table->capacity; i++) {
+        Entry* entry = &table->entries[i];
+        if (entry->key == NULL) continue;
+        if (((Obj*)entry->key)->marked) {
+            kept++;
+        } else {
+            entry->key   = NULL;
+            entry->value = BOOL_VAL(true); /* a tombstone, see table_delete() */
+        }
+    }
+
+    /* Rebuild the table, or tombstones would slowly fill it and make it grow for ever. */
+    int capacity = GROW_CAPACITY(0);
+    while ((double)(kept + 1) > (double)capacity * TABLE_MAX_LOAD) capacity = GROW_CAPACITY(capacity);
+    adjust_capacity(heap, table, capacity);
 }
 
 ObjString* table_find_string(Table* table, const char* chars, int length, u32 hash) {

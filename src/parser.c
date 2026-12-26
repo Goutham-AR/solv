@@ -165,7 +165,7 @@ ObjFunction* parser_end_function(Parser* p) {
 /* ── Emit helpers ── */
 
 void parser_emit_byte(Parser* p, u8 byte) {
-    bytecode_write_byte(current_bytecode(p), byte, p->previous.line);
+    bytecode_write_byte(p->heap, current_bytecode(p), byte, p->previous.line);
 }
 
 /*
@@ -193,7 +193,7 @@ static int stack_effect(OpCode code) {
 }
 
 void parser_emit_opcode(Parser* p, OpCode code) {
-    bytecode_write_opcode(current_bytecode(p), code, p->previous.line);
+    bytecode_write_opcode(p->heap, current_bytecode(p), code, p->previous.line);
     p->compiler->stack_height += stack_effect(code);
 }
 void parser_emit_opcodes(Parser* p, OpCode c1, OpCode c2) {
@@ -224,7 +224,7 @@ static u8 make_constant(Parser* p, Value value) {
         error(p, "Too many constants in one chunk");
         return 0;
     }
-    return (u8)bytecode_add_constant(current_bytecode(p), value);
+    return (u8)bytecode_add_constant(p->heap, current_bytecode(p), value);
 }
 
 void parser_emit_constant(Parser* p, Value value) {
@@ -576,11 +576,11 @@ typedef struct {
     int  capacity;
 } JumpList;
 
-static void jump_list_add(JumpList* list, int offset) {
+static void jump_list_add(Parser* p, JumpList* list, int offset) {
     if (list->count == list->capacity) {
         int old        = list->capacity;
         list->capacity = GROW_CAPACITY(old);
-        list->offsets  = GROW_ARRAY(int, list->offsets, old, list->capacity);
+        list->offsets  = GROW_ARRAY(p->heap, int, list->offsets, old, list->capacity);
     }
     list->offsets[list->count++] = offset;
 }
@@ -588,7 +588,7 @@ static void jump_list_add(JumpList* list, int offset) {
 /* Points every jump at the current position, and empties the list. */
 static void jump_list_patch(Parser* p, JumpList* list) {
     for (int i = 0; i < list->count; i++) parser_patch_jump(p, list->offsets[i]);
-    FREE_ARRAY(int, list->offsets, list->capacity);
+    FREE_ARRAY(p->heap, int, list->offsets, list->capacity);
     *list = (JumpList){0};
 }
 
@@ -660,7 +660,7 @@ static void pattern(Parser* p) {
     while (parser_match(p, TokenPipe)) {
         if (p->current.type == TokenIdentifier) error_at_current(p, NAME_WITH_PIPE);
         int next = parser_emit_jump(p, OP_JMP_IF_FALSE);
-        jump_list_add(&fits, parser_emit_jump(p, OP_JMP));
+        jump_list_add(p, &fits, parser_emit_jump(p, OP_JMP));
         parser_patch_jump(p, next);
         parser_emit_opcode(p, OP_POP);
         simple_pattern(p);
@@ -720,7 +720,7 @@ static bool match_arm(Parser* p, JumpList* ends) {
     else          parser_expression(p);
     end_scope(p, true);
     parser_emit_opcode_and_operand(p, OP_SLIDE, 1); /* the subject */
-    jump_list_add(ends, parser_emit_jump(p, OP_JMP));
+    jump_list_add(p, ends, parser_emit_jump(p, OP_JMP));
 
     if (tested) {
         parser_patch_jump(p, fail_jump);
@@ -753,7 +753,7 @@ static void match_expression(Parser* p) {
     }
     parser_consume(p, TokenRightBrace, "Expect '}' after match arms");
 
-    if (!fits_all) bytecode_write_opcode(current_bytecode(p), OP_NO_MATCH, line);
+    if (!fits_all) bytecode_write_opcode(p->heap, current_bytecode(p), OP_NO_MATCH, line);
     jump_list_patch(p, &ends);
     p->compiler->stack_height = height; /* the result took the subject's place */
 }
@@ -797,10 +797,10 @@ static void needs_clause(Parser* p) {
  */
 static bool function(Parser* p, const Token* name) {
     ObjFunction* fn = new_function(p->heap);
-    if (name != NULL) fn->name = copy_string(p->heap, name->start, name->length);
-
-    Compiler compiler;
+    Compiler     compiler;
     parser_begin_function(p, &compiler, fn);
+    /* Only now, because from here on a garbage collection knows about the function. */
+    if (name != NULL) fn->name = copy_string(p->heap, name->start, name->length);
 
     begin_scope(p);
     parameters(p);

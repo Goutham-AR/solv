@@ -25,3 +25,8 @@ add_test(
     NAME golden
     COMMAND ${CMAKE_CURRENT_SOURCE_DIR}/tests/run_tests.sh $<TARGET_FILE:solv>
 )
+add_test(
+    NAME golden_stress_gc
+    COMMAND ${CMAKE_CURRENT_SOURCE_DIR}/tests/run_tests.sh $<TARGET_FILE:solv_stress_gc>
+)
+add_test(NAME gc COMMAND gc_test)

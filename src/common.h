@@ -13,6 +13,7 @@ typedef uint32_t u32;
 
 /* #define DEBUG_PRINT_BYTECODE */
 /* #define TRACE_VM_EXECUTION   */
+/* #define DEBUG_STRESS_GC      */ /* collect garbage before creating any object */
 
 typedef enum {
     RESULT_OK,

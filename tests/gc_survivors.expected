@@ -1,0 +1,25 @@
+--- stdout
+global
+2
+<fn named>
+unnamed!
+<fn print>
+constant
+<fn inner>
+local-argumentlocal-argument
+waiting-value
+subject-fits
+open
+still open
+closed-nested
+changed
+changed-nested
+called-once
+forgotten
+Nil
+bottom
+True
+True
+True
+--- stderr
+--- exit 0

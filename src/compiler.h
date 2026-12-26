@@ -38,7 +38,10 @@ typedef struct Compiler {
     int              stack_height;
 } Compiler;
 
-/* Returns the top-level script as a function owned by `heap`, or NULL on error. */
+/*
+ * Returns the top-level script as a function owned by `heap`, or NULL on error.
+ * Nothing marks it yet, so the caller has to before creating another object.
+ */
 ObjFunction* compile(Heap* heap, const char* source);
 
 #endif /* SOLV_COMPILER_H */
