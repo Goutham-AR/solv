@@ -1,0 +1,14 @@
+--- stdout
+match_cases.slv: no type errors
+--- stderr
+--- exit 0
+=== run
+--- stdout
+1
+2
+5
+2
+5
+3
+--- stderr
+--- exit 0

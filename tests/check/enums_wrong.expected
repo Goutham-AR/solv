@@ -1,0 +1,99 @@
+--- stdout
+--- stderr
+[line 3] value needs a type, as in value: number
+    enum Untyped { A(value), B(x: number, y) } // wrong
+                     ^^^^^
+[line 3] y needs a type, as in y: number
+    enum Untyped { A(value), B(x: number, y) } // wrong
+                                          ^
+[line 4] radius must be a number, but this is a string
+    Shape.Circle("a"); // wrong
+                 ^^^
+[line 5] Shape.Circle holds 1 value (radius: number), but gets 2 here
+    Shape.Circle(1, 2); // wrong
+          ^^^^^^
+[line 6] Shape.Rect holds 2 values (width: number, height: number), but gets 1 here
+    Shape.Rect(1); // wrong
+          ^^^^
+[line 7] Shape.Circle holds 1 value (radius: number), so they have to follow in brackets
+    Shape.Circle; // wrong
+          ^^^^^^
+[line 8] Shape.Circle holds 1 value (radius: number), but gets 0 here
+    Shape.Circle(); // wrong
+          ^^^^^^
+[line 9] Shape.Empty holds no values, so it is used without brackets
+    Shape.Empty(); // wrong
+          ^^^^^
+[line 10] Shape.Empty holds no values, so it is used without brackets
+    Shape.Empty(1); // wrong
+          ^^^^^
+[line 11] Shape has no variant or method called Square
+    Shape.Square; // wrong
+          ^^^^^^
+[line 12] Shape has no variant or method called Square
+    Shape.Square(1); // wrong
+          ^^^^^^
+[line 13] s must be a Shape, but this is a Color
+    def s: Shape = Color.Empty; // wrong
+                   ^^^^^^^^^^^
+[line 14] s must be a Shape, but this is a number
+    s = 5; // wrong
+        ^
+[line 15] Shape has no method called radius, and only a match can read what a variant holds
+    s.radius; // wrong
+      ^^^^^^
+[line 16] Only structs have fields, but this is a Shape
+    s.radius = 5; // wrong
+    ^
+[line 17] Circle is a variant, so it comes after the name of the enum: Shape.Circle
+    s.Circle; // wrong
+      ^^^^^^
+[line 18] Circle is a variant, so it comes after the name of the enum: Shape.Circle
+    s.Circle(1); // wrong
+      ^^^^^^
+[line 19] Shape is the enum itself and not a value. Its values are its variants, which come after a '.'
+    print(Shape);// wrong
+          ^^^^^
+[line 20] Shape is the enum itself and not a value. Its values are its variants, which come after a '.'
+    def t = Shape; // wrong
+            ^^^^^
+[line 21] Shape is an enum, so its values are created with the name of a variant, which comes after a '.'
+    Shape(1); // wrong
+    ^^^^^
+[line 22] Shape is an enum, so it can't be changed
+    Shape = 5; // wrong
+    ^^^^^
+[line 23] Shape is an enum, and what belongs to it can't be changed
+    Shape.Circle = 5; // wrong
+    ^^^^^
+[line 24] Shape isn't a struct, so it can't create a value with { }
+    Shape { radius: 1 }; // wrong
+    ^^^^^
+[line 25] radius must be a number, but this is nil. Only a type with '?' can hold nil, as in number?
+    Shape.Circle(nil); // wrong
+                 ^^^
+[line 26] '==' compares two values of the same type. The left side is a Shape, but this is a Color
+    Shape.Empty == Color.Empty; // wrong
+                   ^^^^^^^^^^^
+[line 27] Each element of this list must be a Shape, like the first one, but this is a Color
+    print([Shape.Empty, Color.Red]); // wrong
+                        ^^^^^^^^^
+[line 28] The condition of an if must be a bool, but this is a Shape
+    if Shape.Empty { } // wrong
+       ^^^^^^^^^^^
+[line 29] '+' adds two numbers or two strings, but this is a Shape
+    Shape.Empty + 1; // wrong
+    ^^^^^^^^^^^
+[line 30] A map key must be a string, a number or a bool, but this is a Shape
+    ({Shape.Empty: 1}); // wrong
+      ^^^^^^^^^^^
+[line 31] There is no type called Missing
+    enum Bad { A(x: Missing) } // wrong
+                    ^^^^^^^
+[line 32] number is a built-in type, so this needs another name
+    enum number { A } // wrong
+         ^^^^^^
+[line 33] Shape is the enum itself and not a value. Its values are its variants, which come after a '.'
+    for x in Shape { } // wrong
+             ^^^^^
+--- exit 65

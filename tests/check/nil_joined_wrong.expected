@@ -1,0 +1,42 @@
+--- stdout
+--- stderr
+[line 2] sum must be a number, but this can be nil, so check that first. A check only counts for a variable, so copy this to one first, or use match
+    def sum: number = list[0]; // wrong
+                      ^^^^^^^
+[line 3] Each element of this list must be a number, but this is nil. Only a type with '?' can hold nil, as in number?
+    def numbers: [number] = [1, nil]; // wrong
+                                ^^^
+[line 4] Each element of this list must be a number, like the first one, but this is a string
+    def a = [1, nil, "a"]; // wrong
+                     ^^^
+[line 5] b must be a number, but this is nil. Only a type with '?' can hold nil, as in number?
+    def b: number = if true { 1 } else { nil }; // wrong
+                                         ^^^
+[line 7] This can be nil, so check that before using '+'
+    print(c + 1); // wrong
+          ^
+[line 8] Each side of an if must be a number, like the first one, but this is a string
+    def d = if true { nil } else if false { 1 } else { "a" }; // wrong
+                                                       ^^^
+[line 10] This can be nil, so check that before using '*'
+    print(e * 2); // wrong
+          ^
+[line 12] This can be nil, so check that before using '-'. A check only counts for a variable, so copy this to one first, or use match
+    print(f(1) - 1); // wrong
+          ^^^^
+[line 13] The result of g must be a number, like after the first return, but this is a string
+    def g(n: number) = if n == 0 { return 1; } else { "a" }; // wrong
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+[line 15] This can be nil, so check that before using '+'. A check only counts for a variable, so copy this to one first, or use match
+    print(h["b"] + 1); // wrong
+          ^^^^^^
+[line 16] Each element of this list must be a number, but this is nil. Only a type with '?' can hold nil, as in number?
+    def i = [[1], [nil, 2]]; // wrong
+                   ^^^
+[line 17] print gives nothing back, so it can't be used as a value
+    def j = if true { nil } else { print(1) }; // wrong
+                                   ^^^^^^^^
+[line 20] This can be nil, so check that before using '+'
+    print(k + 1); // wrong
+          ^
+--- exit 65

@@ -1,0 +1,45 @@
+--- stdout
+--- stderr
+[line 1] Each arm of a match must be a number, like the first one, but this is a string
+    def a = match 1 { 1 => 1, _ => "a" }; // wrong
+                                   ^^^
+[line 2] b must be a string, but this is a number
+    def b: string = match 1 { 1 => 1, _ => "a" }; // wrong
+                                   ^
+[line 3] This block has to give a value, but the ';' here drops the value. Leave out the ';' to give it back
+    def c = match 1 { 1 => { 1; } _ => 2 }; // wrong
+                              ^
+[line 4] Each arm of a match must be a number, like the first one, but the block ends here without one
+    def d = match 1 { 1 => 1, _ => {} }; // wrong
+                                    ^
+[line 5] print gives nothing back, so it can't be used as a value
+    def e = match 1 { 1 => print(1), _ => 2 }; // wrong
+                           ^^^^^^^^
+[line 6] This block has to give a value, but the block ends here without one
+    print(match 1 { 1 => {} _ => {} }); // wrong
+                          ^
+[line 6] This block has to give a value, but the block ends here without one
+    print(match 1 { 1 => {} _ => {} }); // wrong
+                                  ^
+[line 7] The first arm of this match gives nothing back, but this one gives a number
+    def f(n: number) = match n { 1 => print(1), _ => 5 }; // wrong
+                                                     ^
+[line 8] The result of g must be a number, but this is a string
+    def g(n: number) -> number { match n { 1 => 1, _ => "a" } } // wrong
+                                                        ^^^
+[line 9] The result of h must be a number, but the ';' here drops the value. Leave out the ';' to give it back
+    def h(n: number) -> number { match n { 1 => 1, _ => 2 }; } // wrong
+                                                           ^
+[line 10] The result of i must be a number, but the block ends here without one
+    def i(n: number) -> number { match n { 1 => { return 1; } _ => {} } } // wrong
+                                                                    ^
+[line 11] Each element of this list must be a number, but this is a string
+    def j = match 1 { 1 => [1], _ => ["a"] }; // wrong
+                                      ^^^
+[line 12] Each arm of a match must be a number, like the first one, but this is a string
+    def k = match 1 { 1 => 1, 2 => "a", _ => true }; // wrong
+                                   ^^^
+[line 12] Each arm of a match must be a number, like the first one, but this is a bool
+    def k = match 1 { 1 => 1, 2 => "a", _ => true }; // wrong
+                                             ^^^^
+--- exit 65

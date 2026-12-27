@@ -1,0 +1,17 @@
+--- stdout
+match_conditions.slv: no type errors
+--- stderr
+--- exit 0
+=== run
+--- stdout
+3
+5
+0
+5
+3
+2
+0
+1
+big
+--- stderr
+--- exit 0

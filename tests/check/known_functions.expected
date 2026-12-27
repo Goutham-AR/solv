@@ -1,0 +1,19 @@
+--- stdout
+known_functions.slv: no type errors
+--- stderr
+--- exit 0
+=== run
+--- stdout
+6
+0
+5
+2
+6
+Nil
+5
+0
+1
+6
+3
+--- stderr
+--- exit 0

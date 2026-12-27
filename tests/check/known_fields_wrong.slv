@@ -1,0 +1,13 @@
+struct Dog { name: string, age: number? = nil, friend: Dog? = nil }
+def dog = Dog { name: "Rex", age: 5 };
+if dog.age != nil { print(dog.age + 1); } // wrong
+def list: [number?] = [1, nil];
+if list[0] != nil { print(list[0] + 1); } // wrong
+def map: {string: number?} = {"a": 1};
+if map["a"] != nil { print(1 - map["a"]); } // wrong
+if dog.friend != nil { dog.friend.name; } // wrong
+if dog.friend != nil { dog.friend.friend = nil; } // wrong
+dog.age = 5; print(-dog.age); // wrong
+def get() -> number? { 5 }
+if get() != nil { print(get() + 1); } // wrong
+if dog.age != nil { def n: number = dog.age; } // wrong

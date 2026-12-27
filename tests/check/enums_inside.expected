@@ -1,0 +1,11 @@
+--- stdout
+enums_inside.slv: no type errors
+--- stderr
+--- exit 0
+=== run
+--- stdout
+3
+6
+A.B(C.D(A.B(C.E([C.D(A.Stop)]))))
+--- stderr
+--- exit 0

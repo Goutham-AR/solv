@@ -1,0 +1,18 @@
+--- stdout
+--- stderr
+[line 2] tail must be a List, but this is a number
+    List.Cons(1, 2); // wrong
+                 ^
+[line 3] List is the enum itself and not a value. Its values are its variants, which come after a '.'
+    List.Cons(1, List); // wrong
+                 ^^^^
+[line 4] tail must be a List, but this is nil. Only a type with '?' can hold nil, as in List?
+    List.Cons(1, nil); // wrong
+                 ^^^
+[line 5] head must be a number, but this is a List
+    List.Cons(List.End, List.End); // wrong
+              ^^^^^^^^
+[line 7] The result of f must be a number, but this is a List
+      List.Cons(head, tail) => tail, // wrong
+                               ^^^^
+--- exit 65

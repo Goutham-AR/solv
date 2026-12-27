@@ -1,0 +1,18 @@
+enum Shape { Circle(radius: number), Rect(width: number, height: number), Empty }
+enum Tree { Node(left: Tree, right: Tree), Leaf }
+def f(n: number, m: number?, x: string, b: bool, s: Shape, t: Tree) {
+  match n { 1 => 1, 1 => 2, _ => 3 } // wrong
+  match n { ..10 => 1, 5 => 2, _ => 3 } // wrong
+  match n { 0..5 => 1, 5..=10 => 2, 3..7 => 3, _ => 4 } // wrong
+  match n { 1 | 2 => 1, 2 | 1 => 2, _ => 3 } // wrong
+  match x { "a" => 1, "a" => 2, _ => 3 } // wrong
+  match b { true => 1, false => 2, _ => 3 } // wrong
+  match b { true => 1, true => 2, false => 3 } // wrong
+  match s { Shape.Circle(_) => 1, Shape.Circle(5) => 2, _ => 3 } // wrong
+  match s { Shape.Circle(_) => 1, Shape.Rect(_, _) => 2, Shape.Empty => 3, x => 4 } // wrong
+  match m { nil => 1, nil => 2, _ => 3 } // wrong
+  match t { Tree.Leaf => 1, Tree.Node(Tree.Leaf, _) => 2, Tree.Node(_, Tree.Leaf) => 3, Tree.Node(Tree.Leaf, Tree.Leaf) => 4, _ => 5 } // wrong
+  match n { 1 => 1, 1 if b => 2, _ => 3 } // wrong
+  match s { Shape.Rect(1..5, 0..9) => 1, Shape.Rect(2, 3) => 2, _ => 3 } // wrong
+  match n { 0.1 => 1, 0.10 => 2, _ => 3 } // wrong
+}

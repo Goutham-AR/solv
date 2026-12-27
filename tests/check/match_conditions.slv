@@ -1,0 +1,13 @@
+def x: number? = nil;
+def f(n: number, m: number?) -> number = match n {
+  1 if m != nil => m + 1,
+  2 if m == nil => 0,
+  3 if m != nil and m > 1 => m,
+  _ if m == nil => 5,
+  _ => m + 2,
+};
+print(f(1, 2)); print(f(1, nil)); print(f(2, nil)); print(f(3, 5)); print(f(4, 1));
+enum E { A(n: number?), B }
+def g(e: E) -> number = match e { E.A(n) if n != nil => n + 1, E.A(_) => 0, E.B => 1 };
+print(g(E.A(1))); print(g(E.A(nil))); print(g(E.B));
+match 5 { n if n > 3 and true => print("big"), _ if false => {} _ => print("small") }

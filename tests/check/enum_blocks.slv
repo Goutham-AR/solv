@@ -1,0 +1,19 @@
+{
+  enum Kind { A, B(n: number) }
+  def list = [];
+  for i in [1, 2] { push(list, Kind.B(i)); }
+  for kind in list { match kind { Kind.A => print("a"), Kind.B(n) => print(n) } }
+  struct Item { kind: Kind }
+  def items = [Item { kind: Kind.A }];
+  for item in items { match item.kind { Kind.A => print("a"), Kind.B(n) => print(n) } }
+}
+def f(n: number) -> number {
+  enum Step { Up(by: number), Down }
+  def step = if n > 1 { Step.Up(n) } else { Step.Down };
+  match step { Step.Up(by) => by, Step.Down => 0 }
+}
+print(f(1)); print(f(2));
+def outside = [];
+for i in [1, 2] { enum Kind { A(n: number) } match Kind.A(i) { Kind.A(n) => push(outside, n) } }
+print(outside);
+{ struct S { a = 1 } { enum E { A } print(E.A); } print(S {}.a); }

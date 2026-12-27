@@ -1,0 +1,10 @@
+struct Node { value: number, next: Node? = nil }
+def a = Node { value: 1, next: 2 }; // wrong
+def b = Node { value: nil }; // wrong
+a.next.value; // wrong
+a.next.next; // wrong
+a.next = 5; // wrong
+def c: Node = b.next; // wrong
+struct Tree { left: Tree?, right: Tree? }
+def d = Tree { left: nil }; // wrong
+print(c); print(d);

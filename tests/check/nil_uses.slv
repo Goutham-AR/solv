@@ -1,0 +1,14 @@
+struct Dog { name: string, tricks: [string] = [] }
+def Dog.speak(self) { print(self.name); }
+def double(n: number) = n * 2;
+def all(n: number?, text: string?, dog: Dog?, f: (def() -> number)?, list: [number]?, map: {string: number}?) {
+  if n != nil { print(n + 1); print(n < 2); print(-n); print(double(n)); }
+  if text != nil { print(text + "!"); print(len(text)); }
+  if dog != nil { print(dog.name); dog.speak(); dog.name = "Bo"; for t in dog.tricks { print(t); } }
+  if f != nil { print(f()); }
+  if list != nil { print(list[0]); list[0] = 5; push(list, 1); for x in list { print(x); } }
+  if map != nil { print(map["a"]); print(has(map, "b")); map["b"] = 1; }
+}
+all(1, "a", Dog { name: "Rex", tricks: ["sit"] }, def() = 1, [1], {"a": 1});
+all(nil, nil, nil, nil, nil, nil);
+print(nil);

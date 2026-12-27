@@ -11,7 +11,14 @@ set(
         errors.c
         codegen.c
         checker.c
+        check_base.c
+        check_functions.c
+        check_types.c
+        check_values.c
+        check_match.c
         types.c
+        flow.c
+        cases.c
         type_errors.c
         pool.c
         object.c
@@ -39,7 +46,10 @@ set(
         errors.h
         codegen.h
         checker.h
+        check_parts.h
         types.h
+        flow.h
+        cases.h
         type_errors.h
         pool.h
         object.h

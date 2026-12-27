@@ -1,0 +1,16 @@
+def kept = [];
+for i in [1, 2] {
+  enum Kind { A, B }
+  push(kept, Kind.A); // wrong
+  for kind in kept { match kind { Kind.A => print("a"), Kind.B => print("b") } }
+}
+def f() = if true { enum Kind { A } Kind.A } else { [][0] }; // wrong
+def g = if true { enum Kind { A } [Kind.A] } else { [] }; // wrong
+def h = match 1 { _ => { enum Kind { A } def(k: Kind) = 1 } }; // wrong
+def i = match 1 { _ => { enum Kind { A } struct S { kind = Kind.A } S {} } }; // wrong
+def j = [];
+{ enum Kind { A } j = [Kind.A]; } // wrong
+def k() = if true { enum Kind { A } return Kind.A; } else { 1 }; // wrong
+def l = [];
+{ enum Kind { A } struct S { kind: Kind } def inner() -> [S] { [] } def m = inner(); l = m; } // wrong
+{ enum Kind { A } def n() { print(Later.A); } enum Later { A } } // wrong

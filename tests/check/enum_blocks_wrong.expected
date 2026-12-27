@@ -1,0 +1,30 @@
+--- stdout
+--- stderr
+[line 4] No value of Kind can get out of the block that Kind is in, because each time the block runs, it makes a new Kind
+      push(kept, Kind.A); // wrong
+                 ^^^^^^
+[line 7] No value of Kind can get out of the block that Kind is in, because each time the block runs, it makes a new Kind
+    def f() = if true { enum Kind { A } Kind.A } else { [][0] }; // wrong
+                                        ^^^^^^
+[line 8] No value of Kind can get out of the block that Kind is in, because each time the block runs, it makes a new Kind
+    def g = if true { enum Kind { A } [Kind.A] } else { [] }; // wrong
+                                      ^^^^^^^^
+[line 9] No value of Kind can get out of the block that Kind is in, because each time the block runs, it makes a new Kind
+    def h = match 1 { _ => { enum Kind { A } def(k: Kind) = 1 } }; // wrong
+                                             ^^^^^^^^^^^^^^^^
+[line 10] No value of S can get out of the block that S is in, because each time the block runs, it makes a new S
+    def i = match 1 { _ => { enum Kind { A } struct S { kind = Kind.A } S {} } }; // wrong
+                                                                        ^^^^
+[line 12] No value of Kind can get out of the block that Kind is in, because each time the block runs, it makes a new Kind
+    { enum Kind { A } j = [Kind.A]; } // wrong
+                          ^^^^^^^^
+[line 13] No value of Kind can get out of the block that Kind is in, because each time the block runs, it makes a new Kind
+    def k() = if true { enum Kind { A } return Kind.A; } else { 1 }; // wrong
+                                               ^^^^^^
+[line 15] No value of S can get out of the block that S is in, because each time the block runs, it makes a new S
+    { enum Kind { A } struct S { kind: Kind } def inner() -> [S] { [] } def m = inner(); l = m; } // wrong
+                                                                                             ^
+[line 16] Later is only defined on line 16, and in a block a name can only be used after its definition
+    { enum Kind { A } def n() { print(Later.A); } enum Later { A } } // wrong
+                                      ^^^^^
+--- exit 65

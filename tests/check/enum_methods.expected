@@ -1,0 +1,13 @@
+--- stdout
+enum_methods.slv: no type errors
+--- stderr
+--- exit 0
+=== run
+--- stdout
+12
+Shape.Circle(1)
+0
+Shape.Circle(1)
+5
+--- stderr
+--- exit 0

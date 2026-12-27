@@ -1,0 +1,23 @@
+enum Shape { Circle(radius: number), Rect(width: number, height: number), Empty }
+def s = Shape.Circle(2);
+print(s); s = Shape.Empty; print(s);
+def list: [Shape] = [s, Shape.Rect(1, 2)];
+push(list, Shape.Empty);
+print(list == [Shape.Empty, Shape.Rect(1, 2), Shape.Empty]);
+def maybe: Shape? = nil;
+maybe = Shape.Circle(1);
+print(maybe == Shape.Circle(1));
+enum Holder { One(shape: Shape?), Many(shapes: [Shape], names: {string: number}), Call(f: def(number) -> number) }
+print(Holder.One(nil)); print(Holder.One(s)); print(Holder.Many([], {}));
+def call = Holder.Call(def(n) = n + 1);
+match call { Holder.Call(f) => print(f(1)), _ => print("no") }
+def make(n: number) -> Shape { if n == 0 { return Shape.Empty; } Shape.Circle(n) }
+print(make(0)); print(make(1));
+struct Box { shape: Shape = Shape.Empty }
+print(Box {}.shape); print(Box { shape: Shape.Circle(5) }.shape);
+def later() = Late.B(Late.A);
+enum Late { A, B(late: Late) }
+print(later());
+enum Unused {}
+def none: Unused? = nil;
+print(none);

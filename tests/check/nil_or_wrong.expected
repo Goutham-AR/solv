@@ -1,0 +1,48 @@
+--- stdout
+--- stderr
+[line 3] This can be nil, so check that before using '+'. A check only counts for a variable, so copy this to one first, or use match
+    (x or y) + 1; // wrong
+    ^^^^^^^^
+[line 4] The right side of 'or' must be a number, like the left one, but this is a string
+    (x or "a"); // wrong
+          ^^^
+[line 5] 'or' needs a bool on both sides, but this is a number
+    (5 or 6); // wrong
+     ^
+[line 5] 'or' needs a bool on both sides, but this is a number
+    (5 or 6); // wrong
+          ^
+[line 6] The right side of 'or' must be a number, like the left one, but this is a string
+    (x or y or "b"); // wrong
+               ^^^
+[line 7] 'and' needs a bool on both sides, but this is a number or nil. To check for nil, write x != nil
+    (x and 5); // wrong
+     ^
+[line 7] 'and' needs a bool on both sides, but this is a number
+    (x and 5); // wrong
+           ^
+[line 8] 'and' needs a bool on both sides, but this is a number or nil. To check for nil, write x != nil
+    (true and x); // wrong
+              ^
+[line 9] 'or' needs a bool on both sides, but this is a number or nil. To check for nil, write x != nil
+    (true or x); // wrong
+             ^
+[line 10] '!' needs a bool, but this is a number or nil. To check for nil, write x == nil
+    !x; // wrong
+     ^
+[line 11] z must be a number, but this can be nil, so check that first. A check only counts for a variable, so copy this to one first, or use match
+    def z: number = x or nil; // wrong
+                    ^^^^^^^^
+[line 13] Each element of this list must be a number, but this is a string
+    def m = l or ["a"]; // wrong
+                  ^^^
+[line 14] This is never used, because what is on the left of 'or' can't be nil
+    (x or 1 or 2); // wrong
+               ^
+[line 15] 'or' needs a bool on both sides, but this is a string
+    ("a" or true); // wrong
+     ^^^
+[line 16] 'or' needs a bool on both sides, but this is a number
+    (false or 1); // wrong
+              ^
+--- exit 65

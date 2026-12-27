@@ -1,0 +1,19 @@
+struct Dog { name: string }
+def dog: Dog?;
+def flag: bool?;
+def list: [Dog?] = [nil];
+if dog { } // wrong
+if !dog { } // wrong
+while dog { } // wrong
+for ; dog; { } // wrong
+if flag { } // wrong
+if list[0] { } // wrong
+if dog and true { } // wrong
+if true or dog { } // wrong
+if nil { } // wrong
+def f(n: number?) needs n = n; // wrong
+if (dog) { } // wrong
+if (dog or dog) { } // wrong
+match 1 { 1 if dog => 1, _ => 2 } // wrong
+if dog != nil { }
+if flag == true { }

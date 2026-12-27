@@ -1,0 +1,22 @@
+--- stdout
+enums.slv: no type errors
+--- stderr
+--- exit 0
+=== run
+--- stdout
+Shape.Circle(2)
+Shape.Empty
+True
+True
+Holder.One(Nil)
+Holder.One(Shape.Empty)
+Holder.Many([], {})
+2
+Shape.Empty
+Shape.Circle(1)
+Shape.Empty
+Shape.Circle(5)
+Late.B(Late.A)
+Nil
+--- stderr
+--- exit 0

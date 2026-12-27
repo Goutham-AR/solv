@@ -1,0 +1,27 @@
+enum Shape { Circle(radius: number), Rect(width: number, height: number), Empty }
+enum Tree { Node(left: Tree, right: Tree), Leaf }
+enum Pair { Of(a: bool, b: bool?) }
+def f(s: Shape, t: Tree, p: Pair, b: bool, o: bool?, n: number, m: number?, x: string, l: [number], q: Shape?) {
+  match s { Shape.Circle(_) => 1, Shape.Rect(_, _) => 2 } // wrong
+  match s { Shape.Circle(_) => 1, Shape.Empty => 2 } // wrong
+  match s { Shape.Circle(1) => 1, Shape.Rect(_, _) => 2, Shape.Empty => 3 } // wrong
+  match s { } // wrong
+  match s { Shape.Circle(_) if b => 1, Shape.Rect(_, _) => 2, Shape.Empty => 3 } // wrong
+  match t { Tree.Leaf => 0, Tree.Node(Tree.Node(_, _), _) => 1 } // wrong
+  match t { Tree.Leaf => 0, Tree.Node(Tree.Leaf, Tree.Leaf) => 1, Tree.Node(Tree.Node(_, _), Tree.Node(_, _)) => 2, Tree.Node(Tree.Leaf, _) => 3 } // wrong
+  match p { Pair.Of(true, _) => 1, Pair.Of(_, true) => 2, Pair.Of(_, nil) => 3 } // wrong
+  match b { true => 1 } // wrong
+  match b { false => 1 } // wrong
+  match o { true => 1, false => 2 } // wrong
+  match o { nil => 1, false => 2 } // wrong
+  match n { 1 => 1 } // wrong
+  match n { ..0 => 1, 0.. => 2 } // wrong
+  match n { ..=0 => 1, 0.. => 2, z if z > 1 => 3 } // wrong
+  match m { nil => 1 } // wrong
+  match m { 1 => 1, 2.. => 2 } // wrong
+  match x { "a" => 1, "b" => 2 } // wrong
+  match l { } // wrong
+  match q { Shape.Circle(_) | Shape.Rect(_, _) | Shape.Empty => 1 } // wrong
+  match q { nil => 1, Shape.Empty => 2 } // wrong
+  def value = match b { true => 1 }; // wrong
+}

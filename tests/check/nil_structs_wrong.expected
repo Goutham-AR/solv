@@ -1,0 +1,24 @@
+--- stdout
+--- stderr
+[line 2] next must be a Node or nil, but this is a number
+    def a = Node { value: 1, next: 2 }; // wrong
+                                   ^
+[line 3] value must be a number, but this is nil. Only a type with '?' can hold nil, as in number?
+    def b = Node { value: nil }; // wrong
+                          ^^^
+[line 4] This can be nil, so check that before using '.value'. A check only counts for a variable, so copy this to one first, or use match
+    a.next.value; // wrong
+    ^^^^^^
+[line 5] This can be nil, so check that before using '.next'. A check only counts for a variable, so copy this to one first, or use match
+    a.next.next; // wrong
+    ^^^^^^
+[line 6] next must be a Node or nil, but this is a number
+    a.next = 5; // wrong
+             ^
+[line 7] c must be a Node, but this can be nil, so check that first. A check only counts for a variable, so copy this to one first, or use match
+    def c: Node = b.next; // wrong
+                  ^^^^^^
+[line 9] This Tree needs a value for right
+    def d = Tree { left: nil }; // wrong
+            ^^^^
+--- exit 65

@@ -1,0 +1,10 @@
+struct Dog { name: string, age: number? = nil }
+def dog = Dog { name: "Rex", age: 5 };
+def age = dog.age;
+if age != nil { print(age + 1); }
+match dog.age { nil => print("no age"), n => print(n + 1) }
+def list: [number?] = [1, nil];
+match list[1] { nil => print("nil"), n => print(n + 1) }
+def item = list[0];
+if item == nil { print("nil"); } else { print(item + 1); }
+print((dog.age or 0) + 1);

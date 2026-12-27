@@ -56,7 +56,7 @@ may_stop() {
         -e "^Undefined variable '" \
         -e "^Stack overflow$" && return 0
     head -n 1 "$tmp/err" | grep -Eq "^(anonymous function|[A-Za-z_0-9.]+) needs " &&
-        ! head -n 1 "$tmp/err" | grep -Eq "^(push needs a list to|len needs a list,|has needs a map to) "
+        ! head -n 1 "$tmp/err" | grep -Eq "^(push needs a list to|len needs a list,|has needs a map to|[^ ]+ needs [0-9]+ values? but got) "
 }
 
 for input in "$dir"/*.slv "$dir"/*.repl; do

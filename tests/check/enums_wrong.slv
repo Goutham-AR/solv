@@ -1,0 +1,33 @@
+enum Shape { Circle(radius: number), Rect(width: number, height: number), Empty }
+enum Color { Red, Empty }
+enum Untyped { A(value), B(x: number, y) } // wrong
+Shape.Circle("a"); // wrong
+Shape.Circle(1, 2); // wrong
+Shape.Rect(1); // wrong
+Shape.Circle; // wrong
+Shape.Circle(); // wrong
+Shape.Empty(); // wrong
+Shape.Empty(1); // wrong
+Shape.Square; // wrong
+Shape.Square(1); // wrong
+def s: Shape = Color.Empty; // wrong
+s = 5; // wrong
+s.radius; // wrong
+s.radius = 5; // wrong
+s.Circle; // wrong
+s.Circle(1); // wrong
+print(Shape);// wrong
+def t = Shape; // wrong
+Shape(1); // wrong
+Shape = 5; // wrong
+Shape.Circle = 5; // wrong
+Shape { radius: 1 }; // wrong
+Shape.Circle(nil); // wrong
+Shape.Empty == Color.Empty; // wrong
+print([Shape.Empty, Color.Red]); // wrong
+if Shape.Empty { } // wrong
+Shape.Empty + 1; // wrong
+({Shape.Empty: 1}); // wrong
+enum Bad { A(x: Missing) } // wrong
+enum number { A } // wrong
+for x in Shape { } // wrong

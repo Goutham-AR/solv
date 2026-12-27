@@ -1,0 +1,20 @@
+enum List { Cons(head: number, tail: List), End }
+def List.sum(self) -> number = match self {
+  List.Cons(head, tail) => head + tail.sum(),
+  List.End => 0,
+};
+print(List.Cons(1, List.Cons(2, List.End)).sum());
+enum Tree { Node(left: Tree, right: Tree), Leaf(value: number?), Lost }
+def depth(tree: Tree) -> number = match tree {
+  Tree.Node(Tree.Node(a, b), c) => depth(a) + depth(b) + depth(c),
+  Tree.Node(Tree.Leaf(nil), _) => 1,
+  Tree.Node(Tree.Leaf(n), right) => n + depth(right),
+  Tree.Node(Tree.Lost, _) => 0,
+  Tree.Leaf(nil) => 5,
+  Tree.Leaf(n) => n + 1,
+  Tree.Lost => 0,
+};
+print(depth(Tree.Node(Tree.Leaf(1), Tree.Leaf(nil))));
+enum A { B(c: C), Stop }
+enum C { D(a: A), E(list: [C]) }
+print(A.B(C.D(A.B(C.E([C.D(A.Stop)])))));

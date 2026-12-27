@@ -1,0 +1,20 @@
+--- stdout
+known_new_values.slv: no type errors
+--- stderr
+--- exit 0
+=== run
+--- stdout
+6
+7
+6
+6
+4
+5
+10
+2
+8
+["a"]
+2
+6
+--- stderr
+--- exit 0

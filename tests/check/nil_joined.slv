@@ -1,0 +1,32 @@
+def list = [1, nil];
+push(list, nil); push(list, 3);
+def first: number? = list[0];
+print(first); print(list);
+def reversed: [string?] = [nil, "a"];
+print([nil, nil, 1, nil]);
+def maybe: number? = 3;
+print([1, maybe, nil]);
+def lists = [[1], nil, [2, 3]];
+def map = {"a": nil, "b": 5};
+map["c"] = nil;
+print(map); print(lists);
+def choose(b: bool) = if b { 1 } else { nil };
+def swapped(b: bool) = if b { nil } else { "text" };
+def three(n: number) = if n == 0 { nil } else if n == 1 { "one" } else { nil };
+def result: number? = choose(true);
+print(result); print(choose(false)); print(swapped(false)); print(three(1));
+def matched(n: number) = match n { 1 => "one", 2 => nil, _ => "many" };
+def text: string? = matched(1);
+print(text); print(matched(2));
+def early(n: number) = if n < 2 {
+  if n == 0 { return nil; }
+  return 5;
+} else { n };
+def late(n: number) = if n == 0 { return 5; } else { nil };
+def both: [number?] = [early(0), early(1), early(2), late(0), late(1)];
+print(both);
+def unused(b: bool) { if b { 1 } else { nil } }
+unused(true);
+print(if true { nil } else { nil });
+def nested = [[1, nil], [2, nil]];
+print(nested);

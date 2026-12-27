@@ -89,3 +89,58 @@ def cells = 0;
 for def row = 0; row < len(grid); row = row + 1 { cells = cells + len(grid[row]); }
 while cells < 5 { cells = cells + 1; }
 print(cells);
+
+// Only a type with '?' can hold nil. Here the last node has no next one.
+struct Node { value: string, next: Node? = nil }
+
+// After the check for nil, `node` is a Node in the body of the loop.
+def length(first: Node?) -> number {
+  def count = 0;
+  def node = first;
+  while node != nil {
+    count = count + 1;
+    node = node.next;
+  }
+  count
+}
+
+def names = Node { value: "pen", next: Node { value: "book", next: Node { value: "cup" } } };
+print(length(names));
+print(length(nil));
+
+// A search that finds nothing gives back nil. The checker makes sure that
+// this isn't forgotten where the result is used.
+def search(first: Node?, name: string) -> Node? {
+  def node = first;
+  while node != nil {
+    if node.value == name { return node; }
+    node = node.next;
+  }
+  nil
+}
+
+def book = search(names, "book");
+if book != nil { print("found " + book.value); }
+
+def hat = search(names, "hat");
+if hat == nil { print("no hat"); } else { print(hat.value); }
+
+// `or` puts another value in the place of nil.
+print((search(names, "bag") or names).value);
+
+// Every value that a variant holds has a type, and a match covers all variants.
+enum Payment { Cash(amount: number), Card(amount: number, tip: number?), Free }
+
+def Payment.total(self) -> number {
+  match self {
+    Payment.Cash(amount)      => amount,
+    Payment.Card(amount, nil) => amount,
+    Payment.Card(amount, tip) => amount + tip, // not nil, or the arm above would fit
+    Payment.Free              => 0,
+  }
+}
+
+def payments = [Payment.Cash(5), Payment.Card(20, nil), Payment.Card(30, 3), Payment.Free];
+def paid = 0;
+for payment in payments { paid = paid + payment.total(); }
+print(paid);

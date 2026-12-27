@@ -1,0 +1,27 @@
+--- stdout
+match_names.slv: no type errors
+--- stderr
+--- exit 0
+=== run
+--- stdout
+big
+middle
+a?
+b+
+0
+2
+0
+2
+2
+5
+5
+1
+0
+2
+6
+6
+False
+6
+6
+--- stderr
+--- exit 0

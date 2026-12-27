@@ -1,0 +1,13 @@
+def a = match 1 { 1 => 1, _ => "a" }; // wrong
+def b: string = match 1 { 1 => 1, _ => "a" }; // wrong
+def c = match 1 { 1 => { 1; } _ => 2 }; // wrong
+def d = match 1 { 1 => 1, _ => {} }; // wrong
+def e = match 1 { 1 => print(1), _ => 2 }; // wrong
+print(match 1 { 1 => {} _ => {} }); // wrong
+def f(n: number) = match n { 1 => print(1), _ => 5 }; // wrong
+def g(n: number) -> number { match n { 1 => 1, _ => "a" } } // wrong
+def h(n: number) -> number { match n { 1 => 1, _ => 2 }; } // wrong
+def i(n: number) -> number { match n { 1 => { return 1; } _ => {} } } // wrong
+def j = match 1 { 1 => [1], _ => ["a"] }; // wrong
+def k = match 1 { 1 => 1, 2 => "a", _ => true }; // wrong
+print(j); print(k);

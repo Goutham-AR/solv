@@ -1,0 +1,9 @@
+--- stdout
+--- stderr
+[line 1] The checker can't check type parameters yet
+    enum Result<T, E> { Ok(value: T), Err(error: E) } // wrong
+                ^
+[line 5] The checker can't check type parameters yet
+    def first<T>(list: [T]) -> T? { if len(list) == 0 { return nil; } list[0] } // wrong
+              ^
+--- exit 65

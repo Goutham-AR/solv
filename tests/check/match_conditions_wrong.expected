@@ -1,0 +1,33 @@
+--- stdout
+--- stderr
+[line 3] The condition of an arm must be a bool, but this is a number
+      match n { 1 if 5 => 1, _ => 2 } // wrong
+                     ^
+[line 4] The condition of an arm must be a bool, but this is a number or nil. To check for nil, write if m != nil
+      match n { 1 if m => 1, _ => 2 } // wrong
+                     ^
+[line 5] The condition of an arm must be a bool, but this is a number
+      match n { x if x => 1, _ => 2 } // wrong
+                     ^
+[line 6] This can be nil, so check that before using '>'
+      match n { 1 if m > 1 => 1, _ => 2 } // wrong
+                     ^
+[line 7] This can be nil, so check that before using '+'
+      match n { 1 if m == nil => m + 1, _ => 2 } // wrong
+                                 ^
+[line 8] This can be nil, so check that before using '+'
+      match n { 1 if m != nil => 1, _ => m + 2 } // wrong
+                                         ^
+[line 9] This can be nil, so check that before using '+'
+      match n { 1 if m == nil => 1, _ => m + 3 } // wrong
+                                         ^
+[line 10] This can be nil, so check that before using '+'
+      match e { E.A(x) if x == nil => x + 1, _ => 2 } // wrong
+                                      ^
+[line 11] print gives nothing back, so it can't be used as a value
+      match n { 1 if print(1) => 1, _ => 2 } // wrong
+                     ^^^^^^^^
+[line 12] This match doesn't cover every number. Put a _ or a name at the end
+      match n { _ if m != nil => 1 } // wrong
+      ^^^^^
+--- exit 65

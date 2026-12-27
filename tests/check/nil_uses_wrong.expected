@@ -1,0 +1,96 @@
+--- stdout
+--- stderr
+[line 5] This can be nil, so check that before using '+'
+      n + 1; // wrong
+      ^
+[line 6] This can be nil, so check that before using '+'
+      1 + n; // wrong
+          ^
+[line 7] This can be nil, so check that before using '+'
+      text + "a"; // wrong
+      ^^^^
+[line 8] This can be nil, so check that before using '-'
+      n - 1; // wrong
+      ^
+[line 9] This can be nil, so check that before using '*'
+      1 * n; // wrong
+          ^
+[line 10] This can be nil, so check that before using '<'
+      n < 1; // wrong
+      ^
+[line 11] This can be nil, so check that before using '-'
+      -n; // wrong
+       ^
+[line 12] This can be nil, so check that before using '.name'
+      dog.name; // wrong
+      ^^^
+[line 13] This can be nil, so check that before using '.name'
+      dog.name = "Bo"; // wrong
+      ^^^
+[line 14] This can be nil, so check that before using '.speak'
+      dog.speak(); // wrong
+      ^^^
+[line 15] This can be nil, so check that before calling it
+      f(); // wrong
+      ^
+[line 16] This can be nil, so check that before using '[ ]'
+      list[0]; // wrong
+      ^^^^
+[line 17] This can be nil, so check that before using '[ ]'
+      list[0] = 1; // wrong
+      ^^^^
+[line 18] This can be nil, so check that before using '[ ]'
+      map["a"]; // wrong
+      ^^^
+[line 19] This can be nil, so check that before going over it
+      for x in list {} // wrong
+               ^^^^
+[line 20] n must be a number, but this can be nil, so check that first
+      double(n); // wrong
+             ^
+[line 21] This can be nil, so check that before using len
+      len(text); // wrong
+          ^^^^
+[line 22] This can be nil, so check that before using push
+      push(list, 1); // wrong
+           ^^^^
+[line 23] This can be nil, so check that before using has
+      has(map, "a"); // wrong
+          ^^^
+[line 24] m must be a number, but this can be nil, so check that first
+      def m: number = n; // wrong
+                      ^
+[line 25] A position in a list must be a number, but this can be nil, so check that first
+      [1][n]; // wrong
+          ^
+[line 26] An element of this list must be a number, but this can be nil, so check that first
+      [1][0] = n; // wrong
+               ^
+[line 27] name must be a string, but this can be nil, so check that first
+      Dog { name: text }; // wrong
+                  ^^^^
+[line 28] The result of g must be a number, but this can be nil, so check that first
+      { def g() -> number { n } } // wrong
+                            ^
+[line 30] '+' adds two numbers or two strings, but this is nil
+    nil + 1; // wrong
+    ^^^
+[line 31] Only structs have fields and methods, but this is nil
+    nil.name; // wrong
+    ^^^
+[line 32] n must be a number, but this is nil. Only a type with '?' can hold nil, as in number?
+    double(nil); // wrong
+           ^^^
+[line 33] Only functions can be called, but this is nil
+    nil(); // wrong
+    ^^^
+[line 34] A for goes over a list or a map, but this is nil
+    for x in nil {} // wrong
+             ^^^
+[line 35] This can be nil, so check that before using '.name'. A check only counts for a variable, so copy this to one first, or use match
+    Dog { name: "a" }.owner.name; // wrong
+    ^^^^^^^^^^^^^^^^^^^^^^^
+[line 36] This can be nil, so check that before using '+'. A check only counts for a variable, so copy this to one first, or use match
+    [nil, 1][0] + 1; // wrong
+    ^^^^^^^^^^^
+--- exit 65

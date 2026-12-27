@@ -1,0 +1,33 @@
+def x: number? = 5;
+def f() = x + 1;
+print(f());
+def g(a: number?) -> def() -> number {
+  if a == nil { return def() = 0; }
+  def inner() -> number { a + 1 }
+  if true { return def() = a + inner(); }
+  inner
+}
+print(g(nil)()); print(g(2)());
+def h(a: number?, b: number?) -> number {
+  def set() { b = 1; }
+  set();
+  def copy = b;
+  if copy == nil { return 0; }
+  set();
+  copy + 1
+}
+print(h(1, 2));
+def i(a: number?) -> number {
+  def add(b: number?) -> number { if b != nil and a != nil { a + b } else { 0 } }
+  add(1)
+}
+print(i(5));
+def a: number?;
+def set_a() { def a: number? = 1; a = nil; print(a); }
+a = 4;
+set_a();
+print(a + 1);
+for def k: number? = 0; k != nil and k < 2; k = k + 1 { def use() { if k != nil { print(k); } } use(); }
+struct S { value = x + 1 }
+print(S {}.value);
+{ def y: number? = 1; struct T { value = y + 1 } def T.get(self) = self.value + y; print(T {}.get()); }

@@ -1,0 +1,48 @@
+--- stdout
+--- stderr
+[line 4] This can be nil, so check that before using '+'
+    print(x + 1); // wrong
+          ^
+[line 6] This can be nil, so check that before using '+'
+    print(x + 2); // wrong
+          ^
+[line 7] This can be nil, so check that before using '+'
+    if x != nil { x = maybe(1); print(x + 3); } // wrong
+                                      ^
+[line 8] This can be nil, so check that before using '+'
+    if x != nil { if x > 1 { x = nil; } print(x + 4); } // wrong
+                                              ^
+[line 11] This can be nil, so check that before using '+'
+    print(x + 5); // wrong
+          ^
+[line 13] This can be nil, so check that before using '+'
+    print((if true { x = nil; 1 } else { 1 }) + x); // wrong
+                                                ^
+[line 14] This can be nil, so check that before using '+'
+    if x != nil and (x = nil) == nil { print(x + 6); } // wrong
+                                             ^
+[line 16] This can be nil, so check that before using '+'
+    print(x == 2 or (x = nil) == nil); print(x + 7); // wrong
+                                             ^
+[line 19] This can be nil, so check that before using '+'
+    print(x + 8); // wrong
+          ^
+[line 21] This can be nil, so check that before using '+'
+    match 1 { 1 if (x = nil) == nil => 1, _ => x + 9 } // wrong
+                                               ^
+[line 24] This can be nil, so check that before using '+'
+    print(y + 1); // wrong
+          ^
+[line 26] This can be nil, so check that before using '+'
+    print(x + 10); // wrong
+          ^
+[line 28] This can be nil, so check that before using '+'
+    print(z + 1); // wrong
+          ^
+[line 30] This can be nil, so check that before using '+'
+    print(x + 11); // wrong
+          ^
+[line 31] This can be nil, so check that before using '+'. A check only counts for a variable, so copy this to one first, or use match
+    (x = nil) + 1; // wrong
+    ^^^^^^^^^
+--- exit 65

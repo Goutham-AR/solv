@@ -1,0 +1,28 @@
+--- stdout
+match_patterns.slv: no type errors
+--- stderr
+--- exit 0
+=== run
+--- stdout
+zero
+few
+some
+minus
+huge
+many
+1
+2
+4
+yes
+no
+nil
+bool
+empty
+nothing
+rect
+small
+1
+1
+1
+--- stderr
+--- exit 0

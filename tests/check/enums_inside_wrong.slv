@@ -1,0 +1,9 @@
+enum List { Cons(head: number, tail: List), End }
+List.Cons(1, 2); // wrong
+List.Cons(1, List); // wrong
+List.Cons(1, nil); // wrong
+List.Cons(List.End, List.End); // wrong
+def f(list: List) -> number = match list {
+  List.Cons(head, tail) => tail, // wrong
+  List.End => 0,
+};

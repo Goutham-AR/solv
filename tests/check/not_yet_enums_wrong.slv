@@ -1,9 +1,0 @@
-enum Shape { Circle(radius: number), Empty } // wrong
-def Shape.area(self) -> number = match self { // wrong
-  Shape.Circle(r) => r,
-  Shape.Empty => 0,
-};
-def s: Shape = Shape.Circle(2);
-print(s.area() + 1);
-def list = [];
-print(match 5 { 5 => push(list, 1), _ => print(2) }); // wrong

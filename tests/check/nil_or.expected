@@ -1,0 +1,20 @@
+--- stdout
+nil_or.slv: no type errors
+--- stderr
+--- exit 0
+=== run
+--- stdout
+6
+3
+6
+["a", "b"]
+5
+True
+True
+Rex
+0
+2
+Nil
+small
+--- stderr
+--- exit 0

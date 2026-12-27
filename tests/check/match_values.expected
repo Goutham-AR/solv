@@ -1,0 +1,20 @@
+--- stdout
+match_values.slv: no type errors
+--- stderr
+--- exit 0
+=== run
+--- stdout
+two
+onetwo
+5
+2
+block
+[]
+a
+c
+1
+2
+one
+[1, 2]
+--- stderr
+--- exit 0

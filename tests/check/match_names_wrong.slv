@@ -1,0 +1,17 @@
+enum Shape { Circle(radius: number), Named(name: string, size: number?) }
+def f(s: Shape, n: number?) {
+  match s { Shape.Circle(r) => r + "a", _ => 1 } // wrong
+  match s { Shape.Named(name, _) => name - 1, _ => 1 } // wrong
+  match s { Shape.Named(_, size) => size + 1, _ => 1 } // wrong
+  match n { x => x + 1 } // wrong
+  match n { nil if true => 0, x => x + 1 } // wrong
+  match n { 1 => 0, x => x + 1 } // wrong
+  match n { x if x > 5 => 0, _ => 1 } // wrong
+  match n { nil => 0, x => x + "a" } // wrong
+  match s { Shape.Circle(r) => 1, Shape.Named(_, size) => r } // wrong
+  match n { nil => 0, _ => { n = nil; n + 1 } } // wrong
+  match n { nil => n + 1, _ => 2 } // wrong
+  match n { nil => 0, x if (n = nil) == nil => 1, _ => n + 1 } // wrong
+  match s { Shape.Named("a", nil) => 1, Shape.Named(_, size) => size + 1, _ => 2 } // wrong
+  match n { nil => 0, x => { x = "a"; } } // wrong
+}

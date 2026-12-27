@@ -1,0 +1,16 @@
+def x: number?;
+def y: number?;
+(x or y) + 1; // wrong
+(x or "a"); // wrong
+(5 or 6); // wrong
+(x or y or "b"); // wrong
+(x and 5); // wrong
+(true and x); // wrong
+(true or x); // wrong
+!x; // wrong
+def z: number = x or nil; // wrong
+def l: [number]?;
+def m = l or ["a"]; // wrong
+(x or 1 or 2); // wrong
+("a" or true); // wrong
+(false or 1); // wrong

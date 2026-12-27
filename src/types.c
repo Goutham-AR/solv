@@ -13,6 +13,7 @@ Type* simple_type(TypeKind kind) {
         [TYPE_ERROR]  = {.kind = TYPE_ERROR},  [TYPE_NEVER]  = {.kind = TYPE_NEVER},
         [TYPE_NOTHING] = {.kind = TYPE_NOTHING}, [TYPE_NUMBER] = {.kind = TYPE_NUMBER},
         [TYPE_STRING] = {.kind = TYPE_STRING}, [TYPE_BOOL]   = {.kind = TYPE_BOOL},
+        [TYPE_NIL]    = {.kind = TYPE_NIL},
     };
     return &types[kind];
 }
@@ -43,9 +44,16 @@ Type* function_type(TypeMaker* maker, int count) {
     return type;
 }
 
-Type* unknown_type(TypeMaker* maker, const Node* node) {
-    Type* type            = new_type(maker, TYPE_UNKNOWN);
-    type->as.unknown.node = node;
+Type* optional_type(TypeMaker* maker, Type* not_nil) {
+    Type* type       = new_type(maker, TYPE_OPTIONAL);
+    type->as.not_nil = not_nil;
+    return type;
+}
+
+Type* unknown_type(TypeMaker* maker, const Node* node, int level) {
+    Type* type             = new_type(maker, TYPE_UNKNOWN);
+    type->as.unknown.node  = node;
+    type->as.unknown.level = level;
     if (maker->last_unknown == NULL) maker->first_unknown = type;
     else                             maker->last_unknown->as.unknown.next = type;
     maker->last_unknown = type;
@@ -64,6 +72,11 @@ Type* settled(Type* type) {
     return last;
 }
 
+Type* without_nil(Type* type) {
+    type = settled(type);
+    return type->kind == TYPE_OPTIONAL ? settled(type->as.not_nil) : type;
+}
+
 /* Whether `unknown` is `type` or a part of it. Also true if that is too deep to tell. */
 static bool contains(Type* type, const Type* unknown, int depth) {
     type = settled(type);
@@ -72,6 +85,7 @@ static bool contains(Type* type, const Type* unknown, int depth) {
     if (type->kind == TYPE_MAP)
         return contains(type->as.collection.key, unknown, depth + 1) ||
                contains(type->as.collection.element, unknown, depth + 1);
+    if (type->kind == TYPE_OPTIONAL) return contains(type->as.not_nil, unknown, depth + 1);
     if (type->kind != TYPE_FUNCTION) return false;
     for (int i = 0; i < type->as.function.count; i++) {
         if (contains(type->as.function.parameters[i], unknown, depth + 1)) return true;
@@ -79,15 +93,44 @@ static bool contains(Type* type, const Type* unknown, int depth) {
     return type->as.function.result != NULL && contains(type->as.function.result, unknown, depth + 1);
 }
 
+static Type* leaves_inside(Type* type, int level, int depth) {
+    if (type == NULL || depth > DEPTH_MAX) return NULL; /* no type that deep can settle anything */
+    type        = settled(type);
+    Type* found = NULL;
+    switch (type->kind) {
+    case TYPE_UNKNOWN:
+        if (type->as.unknown.level > level) type->as.unknown.level = level;
+        return NULL;
+    case TYPE_STRUCT: case TYPE_ENUM:
+        return type->as.declared.level > level ? type : NULL;
+    case TYPE_OPTIONAL:
+        return leaves_inside(type->as.not_nil, level, depth + 1);
+    case TYPE_LIST: case TYPE_MAP:
+        if (type->kind == TYPE_MAP) found = leaves_inside(type->as.collection.key, level, depth + 1);
+        return found != NULL ? found : leaves_inside(type->as.collection.element, level, depth + 1);
+    case TYPE_FUNCTION:
+        for (int i = 0; i < type->as.function.count && found == NULL; i++)
+            found = leaves_inside(type->as.function.parameters[i], level, depth + 1);
+        return found != NULL ? found : leaves_inside(type->as.function.result, level, depth + 1);
+    default:
+        return NULL;
+    }
+}
+
+Type* leaves_block(Type* type, int level) { return leaves_inside(type, level, 0); }
+
 /* `type` is not the same unknown type. */
 static Fit settle(Type* unknown, Type* type) {
     if (type->kind == TYPE_UNKNOWN) {
         type->as.unknown.is_key |= unknown->as.unknown.is_key;
         type->as.unknown.quiet  |= unknown->as.unknown.quiet;
+        leaves_block(type, unknown->as.unknown.level);
     } else {
+        if (type->kind == TYPE_NIL) return FITS_NOT_BY_NIL;
         if (!is_value_type(type)) return FITS_NOT;
         if (unknown->as.unknown.is_key && !fits_as_key(type)) return FITS_NOT_AS_KEY;
         if (contains(type, unknown, 0)) return FITS_INSIDE_ITSELF;
+        if (leaves_block(type, unknown->as.unknown.level) != NULL) return FITS_NOT_OUTSIDE;
         if (unknown->as.unknown.quiet) quiet(type);
     }
     unknown->as.unknown.settled = type;
@@ -114,6 +157,8 @@ static Fit fit_inside(Type* a, Type* b, int depth) {
         if (keys != FITS) return keys;
         return fit_inside(a->as.collection.element, b->as.collection.element, depth + 1);
     }
+    case TYPE_OPTIONAL:
+        return fit_inside(a->as.not_nil, b->as.not_nil, depth + 1);
     case TYPE_LIST:
         return fit_inside(a->as.collection.element, b->as.collection.element, depth + 1);
     case TYPE_FUNCTION:
@@ -123,12 +168,21 @@ static Fit fit_inside(Type* a, Type* b, int depth) {
             if (parameter != FITS) return parameter;
         }
         return fit_inside(a->as.function.result, b->as.function.result, depth + 1);
-    default: /* the simple types and those of structs are only the same as themselves */
+    default: /* the simple types and those of structs and enums are only the same as themselves */
         return FITS_NOT;
     }
 }
 
 Fit fit(Type* a, Type* b) { return fit_inside(a, b, 0); }
+
+Fit fit_value(Type* wanted, Type* found, bool or_nil) {
+    wanted = settled(wanted);
+    found  = settled(found);
+    if (wanted->kind != TYPE_OPTIONAL && !or_nil) return fit(wanted, found);
+    if (found->kind == TYPE_NIL) return FITS;
+    if (found->kind == TYPE_UNKNOWN) return fit(wanted, found); /* nothing says that it is without nil */
+    return fit(without_nil(wanted), without_nil(found));
+}
 
 static bool same_inside(Type* a, Type* b, int depth) {
     a = settled(a);
@@ -139,6 +193,8 @@ static bool same_inside(Type* a, Type* b, int depth) {
     case TYPE_MAP:
         return same_inside(a->as.collection.key, b->as.collection.key, depth + 1) &&
                same_inside(a->as.collection.element, b->as.collection.element, depth + 1);
+    case TYPE_OPTIONAL:
+        return same_inside(a->as.not_nil, b->as.not_nil, depth + 1);
     case TYPE_LIST:
         return same_inside(a->as.collection.element, b->as.collection.element, depth + 1);
     case TYPE_FUNCTION:
@@ -162,8 +218,10 @@ static bool find_gaps(Type* type, bool make_quiet, int depth) {
     case TYPE_UNKNOWN:
         if (make_quiet) type->as.unknown.quiet = true;
         return true;
-    case TYPE_NUMBER: case TYPE_STRING: case TYPE_BOOL: case TYPE_STRUCT: case TYPE_NOTHING:
+    case TYPE_NUMBER: case TYPE_STRING: case TYPE_BOOL: case TYPE_STRUCT: case TYPE_ENUM: case TYPE_NOTHING:
         return false;
+    case TYPE_OPTIONAL:
+        return find_gaps(type->as.not_nil, make_quiet, depth + 1);
     case TYPE_LIST: case TYPE_MAP: {
         bool key = type->kind == TYPE_MAP && find_gaps(type->as.collection.key, make_quiet, depth + 1);
         return find_gaps(type->as.collection.element, make_quiet, depth + 1) || key;
@@ -192,7 +250,8 @@ bool fits_as_key(Type* type) {
 
 bool is_value_type(Type* type) {
     switch (settled(type)->kind) {
-    case TYPE_ERROR: case TYPE_NEVER: case TYPE_NOTHING: case TYPE_STRUCT_ITSELF: case TYPE_BUILT_IN:
+    case TYPE_ERROR: case TYPE_NEVER: case TYPE_NOTHING: case TYPE_STRUCT_ITSELF: case TYPE_ENUM_ITSELF:
+    case TYPE_BUILT_IN:
         return false;
     default:
         return true;
@@ -212,6 +271,15 @@ static void write_inside(Text* text, Type* type, bool lines, int depth) {
     case TYPE_NUMBER:  text_add_string(text, "number");  break;
     case TYPE_STRING:  text_add_string(text, "string");  break;
     case TYPE_BOOL:    text_add_string(text, "bool");    break;
+    case TYPE_NIL:     text_add_string(text, "nil");     break;
+    case TYPE_OPTIONAL: {
+        /* Without brackets, the '?' would belong to what the function gives back. */
+        bool brackets = settled(type->as.not_nil)->kind == TYPE_FUNCTION;
+        if (brackets) text_add_string(text, "(");
+        write_inside(text, type->as.not_nil, lines, depth + 1);
+        text_add_string(text, brackets ? ")?" : "?");
+        break;
+    }
     case TYPE_LIST:
         text_add_string(text, "[");
         write_inside(text, type->as.collection.element, lines, depth + 1);
@@ -238,11 +306,11 @@ static void write_inside(Text* text, Type* type, bool lines, int depth) {
         }
         break;
     }
-    case TYPE_STRUCT: case TYPE_STRUCT_ITSELF:
-        text_add(text, type->as.structure.name.start, type->as.structure.name.length);
+    case TYPE_STRUCT: case TYPE_STRUCT_ITSELF: case TYPE_ENUM: case TYPE_ENUM_ITSELF:
+        text_add(text, type->as.declared.name.start, type->as.declared.name.length);
         if (lines) {
             text_add_string(text, " (line ");
-            text_add_number(text, type->as.structure.name.line);
+            text_add_number(text, type->as.declared.name.line);
             text_add_string(text, ")");
         }
         break;
@@ -256,6 +324,11 @@ void write_type(Text* text, Type* type, bool lines) { write_inside(text, type, l
 
 void describe_type(Text* text, Type* type, bool lines) {
     type = settled(type);
+    if (type->kind == TYPE_OPTIONAL) {
+        describe_type(text, type->as.not_nil, lines);
+        text_add_string(text, " or nil");
+        return;
+    }
     if ((type->kind == TYPE_LIST || type->kind == TYPE_MAP) &&
         (settled(type->as.collection.element)->kind == TYPE_UNKNOWN ||
          settled(type->as.collection.element)->kind == TYPE_ERROR)) {
@@ -263,12 +336,12 @@ void describe_type(Text* text, Type* type, bool lines) {
         return;
     }
     switch (type->kind) {
-    case TYPE_NOTHING:  break;
+    case TYPE_NOTHING: case TYPE_NIL: break;
     case TYPE_LIST:     text_add_string(text, "a list of type ");     break;
     case TYPE_MAP:      text_add_string(text, "a map of type ");      break;
     case TYPE_FUNCTION: text_add_string(text, "a function of type "); break;
-    case TYPE_STRUCT:
-        text_add_string(text, strchr("AEIOUaeiou", type->as.structure.name.start[0]) != NULL ? "an " : "a ");
+    case TYPE_STRUCT: case TYPE_ENUM:
+        text_add_string(text, strchr("AEIOUaeiou", type->as.declared.name.start[0]) != NULL ? "an " : "a ");
         break;
     default:            text_add_string(text, "a "); break;
     }

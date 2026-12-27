@@ -1,0 +1,45 @@
+def a: number? = 5;
+def clear() { a = nil; }
+if a != nil { clear(); print(a + 1); } // wrong
+if a != nil { print(a + 2); } // wrong
+a = 5; print(a + 3); // wrong
+while a != nil { a + 4; } // wrong
+def b: number? = 5;
+def get_b() = b + 1; // wrong
+b = nil;
+def c() -> number { d + 1 } // wrong
+def d: number? = 5;
+def e(x: number?) -> def() -> number {
+  if x == nil { return def() = 0; }
+  def result = def() = x + 1; // wrong
+  x = nil;
+  result
+}
+def f(x: number?) {
+  def set() { x = nil; }
+  if x == nil { return; }
+  set();
+  print(x + 1); // wrong
+}
+def ping(n: number) { if n > 0 { pong(n - 1); } }
+def pong(n: number) { g = nil; ping(n); }
+def g: number? = 1;
+def use() { if g != nil { ping(2); print(g + 1); } } // wrong
+def h(x: number?) {
+  struct S { v = (x = nil) }
+  if x != nil { S {}; print(x + 1); } // wrong
+}
+def i: number? = nil;
+if i != nil { print(j); }
+def j = i + 1; // wrong
+def k: number? = 1;
+if k != nil { print(uses_k()); }
+def uses_k() = k + 1; // wrong
+k = nil;
+def l(x: number?) {
+  if x != nil { def inner() { if x != nil { x = nil; } } inner(); x + 1; } // wrong
+}
+def one() -> number? = nil;
+def m = one();
+if m != nil { def o() = p; }
+def p = m + 1; // wrong

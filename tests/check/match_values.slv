@@ -1,0 +1,17 @@
+def f(n: number) = match n { 1 => "one", 2 => { print("two"); "two" } _ => "many" };
+print(f(1) + f(2));
+def g(n: number) -> number { match n { 1 => { return 5; } _ => n } }
+print(g(1)); print(g(2));
+match 1 { 1 => 5, _ => "text" }
+match 1 { 1 => { print("block"); } _ => print("call") }
+def h: [string] = match 1 { 1 => [], _ => ["a"] };
+print(h);
+def i(n: number) -> string = match n { 1 => match n + 1 { 2 => "a", _ => "b" }, _ => if n > 5 { "c" } else { "d" } };
+print(i(1)); print(i(6));
+def j(n: number) -> number { match n { 1 => { return 1; } _ => { return 2; } } }
+print(j(1));
+def k: def(number) -> number = match 1 { 1 => def(n) = n + 1, _ => def(n) = n };
+print(k(1));
+def l(n: number) = match n { 1 => print("one"), _ => {} };
+l(1); l(2);
+print([1, match 1 { 1 => 2, _ => 3 }]);

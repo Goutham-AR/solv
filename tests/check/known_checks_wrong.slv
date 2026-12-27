@@ -1,0 +1,22 @@
+def f(x: number?, y: number?, b: bool) {
+  if x == nil { print(x + 1); } // wrong
+  if x != nil { print(x); } else { print(x + 2); } // wrong
+  if x != nil { } print(x + 3); // wrong
+  if x != nil or b { print(x + 4); } // wrong
+  if x == nil and b { print(1); } else { print(x + 5); } // wrong
+  if !(x != nil) { print(x + 6); } // wrong
+  if x != nil and y > 1 { } // wrong
+  if x != nil or x > 1 { } // wrong
+  if x == nil or y > 1 { } // wrong
+  if x == nil { print("nil"); } print(x + 7); // wrong
+  if x == nil { if b { return; } } print(x + 8); // wrong
+  while x == nil and b { } print(x + 9); // wrong
+  while x != nil { return; } print(x + 10); // wrong
+  if y != nil { print(x + 11); } // wrong
+  if b { if x == nil { return; } } print(x + 12); // wrong
+  def check = x != nil; if check { print(x + 13); } // wrong
+  if x == y { print(x + 14); } // wrong
+  for i in [1] { if x == nil { return; } } print(x + 15); // wrong
+  print(x + 16); if x != nil { } // wrong
+}
+{ def x: number? = nil; if x == nil { def x: number? = nil; } else { def x: number?; print(x + 1); } } // wrong

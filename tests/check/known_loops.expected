@@ -1,0 +1,13 @@
+--- stdout
+known_loops.slv: no type errors
+--- stderr
+--- exit 0
+=== run
+--- stdout
+19
+done
+--- stderr
+There is no position 5 in a list of length 1
+[line 16] in stop()
+[line 24] in script
+--- exit 70

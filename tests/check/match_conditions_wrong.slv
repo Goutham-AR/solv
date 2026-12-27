@@ -1,0 +1,13 @@
+enum E { A(n: number?), B }
+def f(n: number, m: number?, e: E) {
+  match n { 1 if 5 => 1, _ => 2 } // wrong
+  match n { 1 if m => 1, _ => 2 } // wrong
+  match n { x if x => 1, _ => 2 } // wrong
+  match n { 1 if m > 1 => 1, _ => 2 } // wrong
+  match n { 1 if m == nil => m + 1, _ => 2 } // wrong
+  match n { 1 if m != nil => 1, _ => m + 2 } // wrong
+  match n { 1 if m == nil => 1, _ => m + 3 } // wrong
+  match e { E.A(x) if x == nil => x + 1, _ => 2 } // wrong
+  match n { 1 if print(1) => 1, _ => 2 } // wrong
+  match n { _ if m != nil => 1 } // wrong
+}

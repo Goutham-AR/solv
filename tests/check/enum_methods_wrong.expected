@@ -1,0 +1,54 @@
+--- stdout
+--- stderr
+[line 4] scale takes 1 argument (by: number), but gets 0 here
+    Shape.Empty.scale(); // wrong
+                ^^^^^
+[line 5] by must be a number, but this is a string
+    Shape.Empty.scale("a"); // wrong
+                      ^^^
+[line 6] scale takes 1 argument (by: number), but gets 2 here
+    Shape.Empty.scale(1, 2); // wrong
+                         ^
+[line 7] scale has self, so it is called on a value and not on Shape itself
+    Shape.scale(1); // wrong
+          ^^^^^
+[line 8] scale is a method, so it can only be called on a value, as in value.scale()
+    Shape.scale; // wrong
+          ^^^^^
+[line 9] unit has no self, so it is called on the enum: Shape.unit()
+    Shape.Empty.unit(); // wrong
+                ^^^^
+[line 10] scale is a method, so it can only be called on a value, as in value.scale()
+    Shape.Empty.scale; // wrong
+                ^^^^^
+[line 11] unit takes no arguments, but gets 1 here
+    Shape.unit(1); // wrong
+               ^
+[line 12] Shape has no method called missing, and only a match can read what a variant holds
+    Shape.Empty.missing(); // wrong
+                ^^^^^^^
+[line 13] Shape has no variant or method called missing
+    Shape.missing(); // wrong
+          ^^^^^^^
+[line 14] Shape already has a variant called Circle
+    def Shape.Circle(self) = 1; // wrong
+              ^^^^^^
+[line 15] Shape already has a method called unit, on line 2
+    def Shape.unit(self) = 1; // wrong
+              ^^^^
+[line 16] The result of bad must be a number, but this is a Shape
+    def Shape.bad(self) -> number = self; // wrong
+                                    ^^^^
+[line 18] This can be nil, so check that before using '.scale'
+    maybe.scale(1); // wrong
+    ^^^^^
+[line 19] Methods of Shape have to be in the same block as the enum, which is on line 1
+    { def Shape.inner(self) = 1; } // wrong
+          ^^^^^
+[line 20] Later is only defined on line 21, and its methods have to come after that
+    def Later.m(self) = 1; // wrong
+        ^^^^^
+[line 22] early is only defined on line 23, so it can't be called yet when this runs
+    Shape.Empty.early(); // wrong
+                ^^^^^
+--- exit 65

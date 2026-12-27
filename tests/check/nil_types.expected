@@ -1,0 +1,26 @@
+--- stdout
+nil_types.slv: no type errors
+--- stderr
+--- exit 0
+=== run
+--- stdout
+Nil
+5
+Rex
+[1, 2, Nil]
+{"a": Nil, "b": Nil}
+5
+Nil
+5
+Nil
+Nil
+a
+[]
+{}
+Nil
+True
+Nil
+1
+[1, 2, Nil]
+--- stderr
+--- exit 0

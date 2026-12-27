@@ -1,0 +1,23 @@
+enum Shape { Circle(radius: number), Empty }
+def Shape.unit() = Shape.Circle(1);
+def Shape.scale(self, by: number) -> Shape = self;
+Shape.Empty.scale(); // wrong
+Shape.Empty.scale("a"); // wrong
+Shape.Empty.scale(1, 2); // wrong
+Shape.scale(1); // wrong
+Shape.scale; // wrong
+Shape.Empty.unit(); // wrong
+Shape.Empty.scale; // wrong
+Shape.unit(1); // wrong
+Shape.Empty.missing(); // wrong
+Shape.missing(); // wrong
+def Shape.Circle(self) = 1; // wrong
+def Shape.unit(self) = 1; // wrong
+def Shape.bad(self) -> number = self; // wrong
+def maybe: Shape? = nil;
+maybe.scale(1); // wrong
+{ def Shape.inner(self) = 1; } // wrong
+def Later.m(self) = 1; // wrong
+enum Later { A }
+Shape.Empty.early(); // wrong
+def Shape.early(self) = 1;

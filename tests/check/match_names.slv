@@ -1,0 +1,23 @@
+enum Shape { Circle(radius: number), Named(name: string, size: number?) }
+def f(s: Shape) -> string = match s {
+  Shape.Circle(r) if r + 1 > 5 => "big",
+  Shape.Circle(r) => if r * 2 > 1 { "middle" } else { "small" },
+  Shape.Named(name, nil) => name + "?",
+  Shape.Named(name, size) => name + (if size > 1 { "+" } else { "-" }),
+};
+print(f(Shape.Circle(5))); print(f(Shape.Circle(1))); print(f(Shape.Named("a", nil))); print(f(Shape.Named("b", 2)));
+def g(n: number?) -> number = match n { nil => 0, x => x + 1 };
+print(g(nil)); print(g(1));
+def h(n: number?) -> number = match n { nil => 0, _ => n + 1 };
+print(h(nil)); print(h(1));
+def i(n: number?) -> number = match n { 1 => n + 1, nil => 0, x if x > 5 => x - 1, _ => n + 3 };
+print(i(1)); print(i(6)); print(i(2));
+def j(n: number?) -> number = match n { x if x != nil and x > 5 => 1, x => if x == nil { 0 } else { x } };
+print(j(6)); print(j(nil)); print(j(2));
+def k(n: number?) { match n { nil => {} x => { x = x + 1; print(x); print(n + 1); } } }
+k(5); k(nil);
+def l(b: bool?) -> bool = match b { nil => false, x => x and !x };
+print(l(true));
+def known: number? = 5;
+match known { x => print(x + 1) }
+match known { nil => print("nil"), x => print(x + 1) }

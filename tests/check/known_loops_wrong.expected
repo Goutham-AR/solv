@@ -1,0 +1,42 @@
+--- stdout
+--- stderr
+[line 3] This can be nil, so check that before using '+'. A check before the loop doesn't count, because the loop gives x a new value
+      while b { print(x + 1); x = nil; } // wrong
+                      ^
+[line 5] This can be nil, so check that before using '+'. A check before the loop doesn't count, because the loop gives x a new value
+      for i in [1, 2] { print(x + 2); if i == 1 { x = nil; } } // wrong
+                              ^
+[line 7] This can be nil, so check that before using '+'. A check before the loop doesn't count, because the loop gives x a new value
+      for def i = 0; i < 2; i = i + 1 { print(x + 3); x = nil; } // wrong
+                                              ^
+[line 9] This can be nil, so check that before using '+'
+      for def i = 0; i < 2; x = nil { print(x + 4); i = i + 1; } // wrong
+                                            ^
+[line 11] This can be nil, so check that before using '>'. A check before the loop doesn't count, because the loop gives x a new value
+      while x > 1 { x = nil; } // wrong
+            ^
+[line 13] This can be nil, so check that before using '+'. A check before the loop doesn't count, because the loop gives x a new value
+      for def i = 0; x + i < 2; i = i + 1 { x = nil; } // wrong
+                     ^
+[line 15] This can be nil, so check that before using '+'. A check before the loop doesn't count, because the loop gives x a new value
+      for def i = 0; i < 2; i = i + x { x = nil; } // wrong
+                                    ^
+[line 16] This can be nil, so check that before using '+'
+      for def i = 0; x != nil; i = i + x { i + x; x = nil; } // wrong
+                                       ^
+[line 18] This can be nil, so check that before using '+'. A check before the loop doesn't count, because the loop gives x a new value
+      while b { while b { print(x + 5); } x = nil; } // wrong
+                                ^
+[line 20] This can be nil, so check that before using '+'
+      for i in [1] { x = nil; } print(x + 6); // wrong
+                                      ^
+[line 23] This can be nil, so check that before using '+'
+      print(x + 7); // wrong
+            ^
+[line 24] This can be nil, so check that before using '+'
+      while x != nil { x = nil; print(x + 8); } // wrong
+                                      ^
+[line 27] This can be nil, so check that before using '+'
+    while (n = nil) == nil and n == 1 { n + 1; } // wrong
+                                        ^
+--- exit 65

@@ -1,0 +1,12 @@
+--- stdout
+nil_structs.slv: no type errors
+--- stderr
+--- exit 0
+=== run
+--- stdout
+6
+3
+2
+True
+--- stderr
+--- exit 0

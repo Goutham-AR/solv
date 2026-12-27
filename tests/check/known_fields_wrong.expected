@@ -1,0 +1,27 @@
+--- stdout
+--- stderr
+[line 3] This can be nil, so check that before using '+'. A check only counts for a variable, so copy this to one first, or use match
+    if dog.age != nil { print(dog.age + 1); } // wrong
+                              ^^^^^^^
+[line 5] This can be nil, so check that before using '+'. A check only counts for a variable, so copy this to one first, or use match
+    if list[0] != nil { print(list[0] + 1); } // wrong
+                              ^^^^^^^
+[line 7] This can be nil, so check that before using '-'. A check only counts for a variable, so copy this to one first, or use match
+    if map["a"] != nil { print(1 - map["a"]); } // wrong
+                                   ^^^^^^^^
+[line 8] This can be nil, so check that before using '.name'. A check only counts for a variable, so copy this to one first, or use match
+    if dog.friend != nil { dog.friend.name; } // wrong
+                           ^^^^^^^^^^
+[line 9] This can be nil, so check that before using '.friend'. A check only counts for a variable, so copy this to one first, or use match
+    if dog.friend != nil { dog.friend.friend = nil; } // wrong
+                           ^^^^^^^^^^
+[line 10] This can be nil, so check that before using '-'. A check only counts for a variable, so copy this to one first, or use match
+    dog.age = 5; print(-dog.age); // wrong
+                        ^^^^^^^
+[line 12] This can be nil, so check that before using '+'. A check only counts for a variable, so copy this to one first, or use match
+    if get() != nil { print(get() + 1); } // wrong
+                            ^^^^^
+[line 13] n must be a number, but this can be nil, so check that first. A check only counts for a variable, so copy this to one first, or use match
+    if dog.age != nil { def n: number = dog.age; } // wrong
+                                        ^^^^^^^
+--- exit 65

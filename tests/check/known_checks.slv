@@ -1,0 +1,51 @@
+def next(n: number) -> number? { if n > 3 { return nil; } n + 1 }
+def text(x: number?) -> string {
+  if x != nil { print(x + 1); }
+  if x == nil { print("nil"); } else { print(x + 2); }
+  if nil != x { print(x + 3); }
+  if x != nil and x > 2 { print(x + 4); }
+  if x == nil or x > 2 { print("nil or big"); } else { print(x + 5); }
+  if !(x == nil) { print(x + 6); }
+  if !!(x != nil) { print(x + 7); }
+  if (((x)) != (nil)) { print(x + 8); }
+  if !(x == nil or x == 2) { print(x + 9); }
+  print(x != nil and x > 1 and x < 5);
+  print(x == nil or x > 1);
+  def big = x != nil and (x == 1 or x == 2 or x - 1 > 0);
+  print(big);
+  if x == nil { return "nothing"; }
+  print(x + 10);
+  if x > 100 { print("huge"); } else if x > 1 { print(x + 11); } else { print(x + 12); }
+  { print(x + 13); { print(x + 14); } }
+  "something"
+}
+print(text(nil)); print(text(1)); print(text(3));
+def x: number? = next(0);
+while x != nil { print(x + 1); x = next(x); }
+for def i = next(0); i != nil; i = next(i) { print(i * 2); }
+def two(a: number?, b: number?) -> number {
+  if a == nil or b == nil { return 0; }
+  a + b
+}
+print(two(1, nil)); print(two(1, 2));
+def other(a: number?, b: number?) -> number {
+  if a != nil and b != nil { return a + b; }
+  if a != nil { return a; } else if b != nil { return b; }
+  0
+}
+print(other(nil, 2)); print(other(1, 2));
+def in_value(a: number?) = if a == nil { 0 } else if a > 1 { a } else { a + 1 };
+print(in_value(3));
+def matched(a: number?, n: number) -> number {
+  match n { 0 => { if a == nil { return 5; } }, _ => { if a == nil { return 6; } print(a); } }
+  a
+}
+print(matched(7, 0)); print(matched(7, 1)); print(matched(nil, 1));
+def until(a: number?) -> number { while a == nil { return 0; } a }
+print(until(5));
+def required(a: number?) -> number needs a != nil = a + 1;
+print(required(4));
+def list: [number?] = [1, nil, 3];
+for item in list { if item != nil { print(item + 1); } }
+def forever(a: number?) -> number { if a == nil { while true { return 1; } } a }
+print(forever(nil));

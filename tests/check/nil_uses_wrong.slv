@@ -1,0 +1,36 @@
+struct Dog { name: string, owner: Dog? = nil }
+def Dog.speak(self) {}
+def double(n: number) = n * 2;
+def all(n: number?, text: string?, dog: Dog?, f: (def() -> number)?, list: [number]?, map: {string: number}?) {
+  n + 1; // wrong
+  1 + n; // wrong
+  text + "a"; // wrong
+  n - 1; // wrong
+  1 * n; // wrong
+  n < 1; // wrong
+  -n; // wrong
+  dog.name; // wrong
+  dog.name = "Bo"; // wrong
+  dog.speak(); // wrong
+  f(); // wrong
+  list[0]; // wrong
+  list[0] = 1; // wrong
+  map["a"]; // wrong
+  for x in list {} // wrong
+  double(n); // wrong
+  len(text); // wrong
+  push(list, 1); // wrong
+  has(map, "a"); // wrong
+  def m: number = n; // wrong
+  [1][n]; // wrong
+  [1][0] = n; // wrong
+  Dog { name: text }; // wrong
+  { def g() -> number { n } } // wrong
+}
+nil + 1; // wrong
+nil.name; // wrong
+double(nil); // wrong
+nil(); // wrong
+for x in nil {} // wrong
+Dog { name: "a" }.owner.name; // wrong
+[nil, 1][0] + 1; // wrong

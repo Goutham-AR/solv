@@ -1,0 +1,45 @@
+--- stdout
+--- stderr
+[line 4] The arms above already cover this, so this arm is never used
+      match n { 1 => 1, 1 => 2, _ => 3 } // wrong
+                        ^
+[line 5] The arms above already cover this, so this arm is never used
+      match n { ..10 => 1, 5 => 2, _ => 3 } // wrong
+                           ^
+[line 6] The arms above already cover this, so this arm is never used
+      match n { 0..5 => 1, 5..=10 => 2, 3..7 => 3, _ => 4 } // wrong
+                                        ^^^^
+[line 7] The arms above already cover this, so this arm is never used
+      match n { 1 | 2 => 1, 2 | 1 => 2, _ => 3 } // wrong
+                            ^^^^^
+[line 8] The arms above already cover this, so this arm is never used
+      match x { "a" => 1, "a" => 2, _ => 3 } // wrong
+                          ^^^
+[line 9] The arms above already cover this, so this arm is never used
+      match b { true => 1, false => 2, _ => 3 } // wrong
+                                       ^
+[line 10] The arms above already cover this, so this arm is never used
+      match b { true => 1, true => 2, false => 3 } // wrong
+                           ^^^^
+[line 11] The arms above already cover this, so this arm is never used
+      match s { Shape.Circle(_) => 1, Shape.Circle(5) => 2, _ => 3 } // wrong
+                                      ^^^^^^^^^^^^^^^
+[line 12] The arms above already cover this, so this arm is never used
+      match s { Shape.Circle(_) => 1, Shape.Rect(_, _) => 2, Shape.Empty => 3, x => 4 } // wrong
+                                                                               ^
+[line 13] The arms above already cover this, so this arm is never used
+      match m { nil => 1, nil => 2, _ => 3 } // wrong
+                          ^^^
+[line 14] The arms above already cover this, so this arm is never used
+      match t { Tree.Leaf => 1, Tree.Node(Tree.Leaf, _) => 2, Tree.Node(_, Tree.Leaf) => 3, Tree.Node(Tree.Leaf, Tree.Leaf) => 4, _ => 5 } // wrong
+                                                                                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+[line 15] The arms above already cover this, so this arm is never used
+      match n { 1 => 1, 1 if b => 2, _ => 3 } // wrong
+                        ^
+[line 16] The arms above already cover this, so this arm is never used
+      match s { Shape.Rect(1..5, 0..9) => 1, Shape.Rect(2, 3) => 2, _ => 3 } // wrong
+                                             ^^^^^^^^^^^^^^^^
+[line 17] The arms above already cover this, so this arm is never used
+      match n { 0.1 => 1, 0.10 => 2, _ => 3 } // wrong
+                          ^^^^
+--- exit 65

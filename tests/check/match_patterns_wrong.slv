@@ -1,0 +1,31 @@
+enum Shape { Circle(radius: number), Rect(width: number, height: number), Empty }
+enum Color { Red, Empty }
+def s = Shape.Circle(1);
+def n: number? = 5;
+match 5 { "a" => 1, _ => 2 } // wrong
+match 5 { true => 1, _ => 2 } // wrong
+match "a" { 1 => 1, _ => 2 } // wrong
+match "a" { 1..2 => 1, _ => 2 } // wrong
+match 5 { nil => 1, _ => 2 } // wrong
+match 5 { Shape.Empty => 1, _ => 2 } // wrong
+match s { Color.Empty => 1, _ => 2 } // wrong
+match s { Shape.Square => 1, _ => 2 } // wrong
+match s { Shape.Circle => 1, _ => 2 } // wrong
+match s { Shape.Circle(a, b) => 1, _ => 2 } // wrong
+match s { Shape.Rect(a) => 1, _ => 2 } // wrong
+match s { Shape.Empty(a) => 1, _ => 2 } // wrong
+match s { Shape.Circle("a") => 1, _ => 2 } // wrong
+match s { Shape.Circle(nil) => 1, _ => 2 } // wrong
+match s { nil => 1, _ => 2 } // wrong
+match s { 5 => 1, _ => 2 } // wrong
+match s { Missing.A => 1, _ => 2 } // wrong
+match s { s.Circle => 1, _ => 2 } // wrong
+match n { "a" => 1, _ => 2 } // wrong
+match n { 1 | "a" => 1, _ => 2 } // wrong
+match [1] { 5 => 1, _ => 2 } // wrong
+match 5 { 5..1 => 1, _ => 2 } // wrong
+match 5 { 1..1 => 1, _ => 2 } // wrong
+match print(1) { _ => 2 } // wrong
+match [][0] { 1 => 1, _ => 2 } // wrong
+match Shape { _ => 2 } // wrong
+match nil { 1 => 1, _ => 2 } // wrong

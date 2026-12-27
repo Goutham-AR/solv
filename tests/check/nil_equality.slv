@@ -1,0 +1,10 @@
+def x: number? = 5;
+def y: number?;
+print(x == 5); print(5 == x); print(x != 6); print(x == y); print(y == x);
+print(x == nil); print(nil != x); print(y == nil); print(nil == nil);
+def list: [number?] = [1, nil];
+print(list[0] == nil); print(list[1] == nil); print(list == [1, nil]);
+if x != nil { print(x == nil); print(x == 5); }
+def dog: {string: number}?;
+print(dog == {"a": 1}); print(dog == {});
+print((x) == (nil));

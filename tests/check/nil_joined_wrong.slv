@@ -1,0 +1,20 @@
+def list = [1, nil];
+def sum: number = list[0]; // wrong
+def numbers: [number] = [1, nil]; // wrong
+def a = [1, nil, "a"]; // wrong
+def b: number = if true { 1 } else { nil }; // wrong
+def c = if true { 1 } else { nil };
+print(c + 1); // wrong
+def d = if true { nil } else if false { 1 } else { "a" }; // wrong
+def e = match 1 { 1 => nil, _ => 5 };
+print(e * 2); // wrong
+def f(n: number) = if n == 0 { return nil; } else { n };
+print(f(1) - 1); // wrong
+def g(n: number) = if n == 0 { return 1; } else { "a" }; // wrong
+def h = {"a": nil, "b": 5};
+print(h["b"] + 1); // wrong
+def i = [[1], [nil, 2]]; // wrong
+def j = if true { nil } else { print(1) }; // wrong
+def k: number? = 5;
+k = if true { 1 } else { nil };
+print(k + 1); // wrong

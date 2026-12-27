@@ -1,0 +1,13 @@
+--- stdout
+known_fields.slv: no type errors
+--- stderr
+--- exit 0
+=== run
+--- stdout
+6
+6
+nil
+2
+6
+--- stderr
+--- exit 0

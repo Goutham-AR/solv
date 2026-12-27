@@ -1,0 +1,24 @@
+enum Color { Red, Green, Blue }
+enum Tree { Node(left: Tree, right: Tree), Leaf }
+enum Pair { Of(a: bool, b: bool?) }
+enum Unused {}
+def f(c: Color) = match c { Color.Red | Color.Green => 1, Color.Blue => 2 };
+def g(t: Tree) = match t {
+  Tree.Leaf => 0,
+  Tree.Node(Tree.Leaf, Tree.Leaf) => 1,
+  Tree.Node(Tree.Node(_, _), Tree.Leaf) => 2,
+  Tree.Node(_, Tree.Node(_, _)) => 3,
+};
+def h(p: Pair) = match p {
+  Pair.Of(true, nil) => 1,
+  Pair.Of(true, true | false) => 2,
+  Pair.Of(false, true) => 3,
+  Pair.Of(false, false) => 4,
+  Pair.Of(false, nil) => 5,
+};
+def i(u: Unused) { match u {} }
+def j(n: number) { match n { 1 if true => print(1), x if x > 1 => print(x), _ => print("rest") } }
+print(f(Color.Red)); print(g(Tree.Node(Tree.Node(Tree.Leaf, Tree.Leaf), Tree.Leaf)));
+print(h(Pair.Of(false, nil))); print(h(Pair.Of(true, false))); j(5);
+def k(b: bool, c: Color?) = match c { nil if b => 1, Color.Red => 2, Color.Red | Color.Blue | nil => 3, _ => 4 };
+print(k(false, nil));

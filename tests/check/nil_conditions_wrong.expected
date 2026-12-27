@@ -1,0 +1,42 @@
+--- stdout
+--- stderr
+[line 5] The condition of an if must be a bool, but this is a Dog or nil. To check for nil, write if dog != nil { }
+    if dog { } // wrong
+       ^^^
+[line 6] '!' needs a bool, but this is a Dog or nil. To check for nil, write dog == nil
+    if !dog { } // wrong
+        ^^^
+[line 7] The condition of a while must be a bool, but this is a Dog or nil. To check for nil, write while dog != nil { }
+    while dog { } // wrong
+          ^^^
+[line 8] The condition of a for must be a bool, but this is a Dog or nil. To check for nil, write dog != nil
+    for ; dog; { } // wrong
+          ^^^
+[line 9] The condition of an if must be a bool, but this is a bool or nil. Write if flag == true { }
+    if flag { } // wrong
+       ^^^^
+[line 10] The condition of an if must be a bool, but this is a Dog or nil. To check for nil, write if list[0] != nil { }
+    if list[0] { } // wrong
+       ^^^^^^^
+[line 11] 'and' needs a bool on both sides, but this is a Dog or nil. To check for nil, write dog != nil
+    if dog and true { } // wrong
+       ^^^
+[line 12] 'or' needs a bool on both sides, but this is a Dog or nil. To check for nil, write dog != nil
+    if true or dog { } // wrong
+               ^^^
+[line 13] The condition of an if must be a bool, but this is nil. Only a type with '?' can hold nil, as in bool?
+    if nil { } // wrong
+       ^^^
+[line 14] The condition after needs must be a bool, but this is a number or nil. To check for nil, write needs n != nil
+    def f(n: number?) needs n = n; // wrong
+                            ^
+[line 15] The condition of an if must be a bool, but this is a Dog or nil. To check for nil, write if dog != nil { }
+    if (dog) { } // wrong
+        ^^^
+[line 16] The condition of an if must be a bool, but this is a Dog or nil
+    if (dog or dog) { } // wrong
+        ^^^^^^^^^^
+[line 17] The condition of an arm must be a bool, but this is a Dog or nil. To check for nil, write if dog != nil
+    match 1 { 1 if dog => 1, _ => 2 } // wrong
+                   ^^^
+--- exit 65

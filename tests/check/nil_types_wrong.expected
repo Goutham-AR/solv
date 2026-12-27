@@ -1,0 +1,75 @@
+--- stdout
+--- stderr
+[line 4] a must be a number, but this is nil. Only a type with '?' can hold nil, as in number?
+    def a: number = nil; // wrong
+                    ^^^
+[line 5] b needs a written type, because nil doesn't tell what else it can be, as in b: number? = nil
+    def b = nil; // wrong
+            ^^^
+[line 6] c needs a value or a type, as in def c: number?
+    def c; // wrong
+        ^
+[line 7] d must be a list of type [number?], but this is a list of type [number]
+    def d: [number?] = many; // wrong
+                       ^^^^
+[line 8] Each element of this list must be a string or nil, but this is a number
+    def d2: [string?] = [1, nil]; def d3: [number?] = [2, nil]; def d4: [string?] = d3; // wrong
+                         ^
+[line 8] d4 must be a list of type [string?], but this is a list of type [number?]
+    def d2: [string?] = [1, nil]; def d3: [number?] = [2, nil]; def d4: [string?] = d3; // wrong
+                                                                                    ^^
+[line 9] Each value of this map must be a number or nil, but this is a string
+    def e: {string: number?} = {"a": "b"}; // wrong
+                                     ^^^
+[line 10] g must be a function of type def(number) -> number, but this is a function of type def(number?) -> number?
+    def g: def(number) -> number = f; // wrong
+                                   ^
+[line 11] h must be a string or nil, but this is a number
+    def h: string? = 5; // wrong
+                     ^
+[line 12] m must be a number, but this can be nil, so check that first
+    def i(n: number?) { def m: number = n; } // wrong
+                                        ^
+[line 13] The result of j must be a number, but this can be nil, so check that first
+    def j(n: number?) -> number = n; // wrong
+                                  ^
+[line 14] k must be a number, but it has no value. Give it one with '='
+    def k: number; // wrong
+        ^
+[line 15] In the function needed here, n must be a number or nil, but this is a number
+    def l: def(number?) = def(n: number) { print(n); }; // wrong
+                                 ^^^^^^
+[line 16] There is no type called Missing
+    def m: Missing?; // wrong
+           ^^^^^^^
+[line 17] Nothing tells what this list can hold besides nil. Write its type, as in def names: [string?] = [nil]
+    def n = [nil]; // wrong
+            ^^^^^
+[line 18] Nothing tells what this map can hold besides nil. Write its type, as in def ages: {string: number?} = {"Bo": nil}
+    def o = {"a": nil}; // wrong
+            ^^^^^^^^^^
+[line 19] Nothing before this tells what the empty list on line 19 can hold besides nil. Write its type, as in def names: [string?] = []
+    def p = []; push(p, nil); // wrong
+                        ^^^
+[line 20] q needs a written type, because nil doesn't tell what else it can be, as in q: number? = nil
+    struct S { q = nil } // wrong
+                   ^^^
+[line 21] r needs a written type, because nil doesn't tell what else it can be, as in r: number? = nil
+    def r = if x == 1 { nil } else { nil }; // wrong
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+[line 22] This function always gives back nil, which doesn't tell what else it can be. Write the type of its result, as in -> number?
+    def s() = nil; // wrong
+              ^^^
+[line 23] t needs a written type, because nil doesn't tell what else it can be, as in t: number? = nil
+    { def t = nil; def u; } // wrong
+              ^^^
+[line 23] u needs a value or a type, as in def u: number?
+    { def t = nil; def u; } // wrong
+                       ^
+[line 24] A map key must be a string, a number or a bool, and not a number or nil
+    def v: {number?: string} = {}; // wrong
+            ^^^^^^^
+[line 25] A map key must be a string, a number or a bool, but this can be nil
+    def w = {nil: 1}; // wrong
+             ^^^
+--- exit 65

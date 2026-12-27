@@ -1,0 +1,30 @@
+def x: number?;
+print(x);
+x = 5;
+print(x);
+x = nil;
+def name: string? = nil;
+name = "Rex";
+print(name);
+def list: [number?] = [1, 2];
+push(list, nil);
+print(list);
+def map: {string: [number]?} = {"a": [1], "b": nil};
+map["a"] = nil;
+print(map);
+def f: (def(number) -> number)? = def(n) = n + 1;
+f = nil;
+def g: def(number?) -> number? = def(n) = n;
+print(g(5)); print(g(nil));
+def show(n: number?, text: string?) -> string? { print(n); text }
+print(show(5, nil)); print(show(nil, "a"));
+def empty: [string]? = [];
+def other: {string: number}? = {};
+print(empty); print(other);
+{ def local: bool?; print(local); local = true; print(local); }
+def number_or_nil(n: number) -> number? { if n == 0 { return nil; } n }
+print(number_or_nil(0)); print(number_or_nil(1));
+def rows = [];
+def one: number? = number_or_nil(1);
+push(rows, one); push(rows, 2); push(rows, nil);
+print(rows);

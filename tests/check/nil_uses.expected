@@ -1,0 +1,24 @@
+--- stdout
+nil_uses.slv: no type errors
+--- stderr
+--- exit 0
+=== run
+--- stdout
+2
+True
+-1
+2
+a!
+1
+Rex
+Rex
+sit
+1
+1
+5
+1
+1
+False
+Nil
+--- stderr
+--- exit 0

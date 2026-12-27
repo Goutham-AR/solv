@@ -1,0 +1,23 @@
+enum Shape { Circle(radius: number), Rect(width: number, height: number), Empty }
+def Shape.unit() = Shape.Circle(1);
+def Shape.area(self) = match self {
+  Shape.Circle(r) => 3 * r * r,
+  Shape.Rect(w, h) => w * h,
+  Shape.Empty => 0,
+};
+def Shape.scale(self, by: number) -> Shape = match self {
+  Shape.Circle(r) => Shape.Circle(r * by),
+  Shape.Rect(w, h) => Shape.Rect(w * by, h * by),
+  Shape.Empty => self,
+};
+def Shape.bigger(self, other: Shape) = if self.area() > other.area() { self } else { other };
+print(Shape.unit().scale(2).area());
+print(Shape.Rect(1, 2).bigger(Shape.unit()));
+print(Shape.Empty.area());
+def f = Shape.unit;
+print(f());
+{
+  enum Local { A, B(n: number) }
+  def Local.get(self) = match self { Local.A => 0, Local.B(n) => n };
+  print(Local.B(5).get());
+}

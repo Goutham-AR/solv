@@ -1,0 +1,22 @@
+struct Node { value: number, next: Node? = nil }
+def Node.last(self) -> Node {
+  def next = self.next;
+  if next == nil { self } else { next.last() }
+}
+def list = Node { value: 1, next: Node { value: 2 } };
+list.last().next = Node { value: 3 };
+def node: Node? = list;
+def sum = 0;
+while node != nil {
+  sum = sum + node.value;
+  node = node.next;
+}
+print(sum); print(list.last().value);
+struct Tree { left: Tree?, right: Tree?, name = "leaf" }
+def Tree.count(self) -> number {
+  def left = self.left;
+  def right = self.right;
+  1 + (if left != nil { left.count() } else { 0 }) + (if right != nil { right.count() } else { 0 })
+}
+print(Tree { left: Tree { left: nil, right: nil }, right: nil }.count());
+{ struct Local { other: Local? = nil } print(Local { other: Local {} }.other != nil); }

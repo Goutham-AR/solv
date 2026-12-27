@@ -1,0 +1,26 @@
+def x: number? = 5;
+def many: [number] = [1];
+def f(n: number?) -> number? = n;
+def a: number = nil; // wrong
+def b = nil; // wrong
+def c; // wrong
+def d: [number?] = many; // wrong
+def d2: [string?] = [1, nil]; def d3: [number?] = [2, nil]; def d4: [string?] = d3; // wrong
+def e: {string: number?} = {"a": "b"}; // wrong
+def g: def(number) -> number = f; // wrong
+def h: string? = 5; // wrong
+def i(n: number?) { def m: number = n; } // wrong
+def j(n: number?) -> number = n; // wrong
+def k: number; // wrong
+def l: def(number?) = def(n: number) { print(n); }; // wrong
+def m: Missing?; // wrong
+def n = [nil]; // wrong
+def o = {"a": nil}; // wrong
+def p = []; push(p, nil); // wrong
+struct S { q = nil } // wrong
+def r = if x == 1 { nil } else { nil }; // wrong
+def s() = nil; // wrong
+{ def t = nil; def u; } // wrong
+def v: {number?: string} = {}; // wrong
+def w = {nil: 1}; // wrong
+print(a + 1); print(b == 1); print(c); print(p); print(r); print(s()); print(S {}.q);

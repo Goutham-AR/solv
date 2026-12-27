@@ -1,0 +1,39 @@
+--- stdout
+--- stderr
+[line 4] This is a number and can never be nil, so there is no need to compare it with nil
+    n == nil; // wrong
+    ^
+[line 5] This is a number and can never be nil, so there is no need to compare it with nil
+    nil != n; // wrong
+           ^
+[line 6] This is a string and can never be nil, so there is no need to compare it with nil
+    "a" == nil; // wrong
+    ^^^
+[line 7] This is a list of type [number] and can never be nil, so there is no need to compare it with nil
+    [1] == nil; // wrong
+    ^^^
+[line 8] '==' compares two values of the same type. The left side is a number, but this is a string
+    x == "a"; // wrong
+         ^^^
+[line 9] '==' compares two values of the same type. The left side is a string, but this is a number
+    "a" == x; // wrong
+           ^
+[line 10] Each element of this list must be a number, but this is nil. Only a type with '?' can hold nil, as in number?
+    [1] == [1, nil]; // wrong
+               ^^^
+[line 11] This is a function of type def() and can never be nil, so there is no need to compare it with nil
+    f == nil; // wrong
+    ^
+[line 12] This is a number and can never be nil, so there is no need to compare it with nil
+    (x or 1) == nil; // wrong
+    ^^^^^^^^
+[line 13] This is a list and can never be nil, so there is no need to compare it with nil
+    [] == nil; // wrong
+    ^^
+[line 14] The type of this isn't known yet, because nothing before it tells what the empty list on line 14 holds. Write its type, as in def names: [string] = []
+    def l = []; l[0] == nil; push(l, 1); // wrong
+                ^^^^
+[line 15] This is a number and can never be nil, so there is no need to compare it with nil
+    if n != nil { } // wrong
+       ^
+--- exit 65

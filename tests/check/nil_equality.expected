@@ -1,0 +1,25 @@
+--- stdout
+nil_equality.slv: no type errors
+--- stderr
+--- exit 0
+=== run
+--- stdout
+True
+True
+True
+False
+False
+False
+True
+True
+True
+False
+True
+True
+False
+True
+False
+False
+False
+--- stderr
+--- exit 0

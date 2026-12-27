@@ -1,0 +1,23 @@
+def x: number?;
+print((x or 5) + 1);
+def y: number? = 3;
+def z: number? = x or y;
+print(z);
+print((x or y or 7) * 2);
+def names: [string]? = nil;
+for name in names or [] { print(name); }
+def list = names or ["a"];
+push(list, "b"); print(list);
+def known: number? = 4;
+print((known or 1) + 1);
+def flag: bool?;
+if flag or false { print("no"); }
+def both: bool = flag or true;
+print(both); print(true or false);
+struct Dog { name: string }
+def dog: Dog?;
+print((dog or Dog { name: "Rex" }).name);
+def f(n: number?) -> number { (n or if true { return 0; } else { return 1; }) + 1 }
+print(f(nil)); print(f(1));
+print(x or nil);
+if x == nil or x < 3 { print("small"); }

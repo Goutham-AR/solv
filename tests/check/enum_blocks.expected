@@ -1,0 +1,16 @@
+--- stdout
+enum_blocks.slv: no type errors
+--- stderr
+--- exit 0
+=== run
+--- stdout
+1
+2
+a
+0
+2
+[1, 2]
+E.A
+1
+--- stderr
+--- exit 0

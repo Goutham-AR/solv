@@ -1,0 +1,15 @@
+def x: number? = 5;
+def n = 5;
+def f() {}
+n == nil; // wrong
+nil != n; // wrong
+"a" == nil; // wrong
+[1] == nil; // wrong
+x == "a"; // wrong
+"a" == x; // wrong
+[1] == [1, nil]; // wrong
+f == nil; // wrong
+(x or 1) == nil; // wrong
+[] == nil; // wrong
+def l = []; l[0] == nil; push(l, 1); // wrong
+if n != nil { } // wrong

@@ -1,0 +1,69 @@
+--- stdout
+--- stderr
+[line 5] This match doesn't cover Shape.Empty
+      match s { Shape.Circle(_) => 1, Shape.Rect(_, _) => 2 } // wrong
+      ^^^^^
+[line 6] This match doesn't cover Shape.Rect(_, _)
+      match s { Shape.Circle(_) => 1, Shape.Empty => 2 } // wrong
+      ^^^^^
+[line 7] This match doesn't cover Shape.Circle(_)
+      match s { Shape.Circle(1) => 1, Shape.Rect(_, _) => 2, Shape.Empty => 3 } // wrong
+      ^^^^^
+[line 8] This match doesn't cover Shape.Circle(_)
+      match s { } // wrong
+      ^^^^^
+[line 9] This match doesn't cover Shape.Circle(_)
+      match s { Shape.Circle(_) if b => 1, Shape.Rect(_, _) => 2, Shape.Empty => 3 } // wrong
+      ^^^^^
+[line 10] This match doesn't cover Tree.Node(Tree.Leaf, _)
+      match t { Tree.Leaf => 0, Tree.Node(Tree.Node(_, _), _) => 1 } // wrong
+      ^^^^^
+[line 11] This match doesn't cover Tree.Node(Tree.Node(_, _), Tree.Leaf)
+      match t { Tree.Leaf => 0, Tree.Node(Tree.Leaf, Tree.Leaf) => 1, Tree.Node(Tree.Node(_, _), Tree.Node(_, _)) => 2, Tree.Node(Tree.Leaf, _) => 3 } // wrong
+      ^^^^^
+[line 12] This match doesn't cover Pair.Of(false, false)
+      match p { Pair.Of(true, _) => 1, Pair.Of(_, true) => 2, Pair.Of(_, nil) => 3 } // wrong
+      ^^^^^
+[line 13] This match doesn't cover false
+      match b { true => 1 } // wrong
+      ^^^^^
+[line 14] This match doesn't cover true
+      match b { false => 1 } // wrong
+      ^^^^^
+[line 15] This match doesn't cover nil
+      match o { true => 1, false => 2 } // wrong
+      ^^^^^
+[line 16] This match doesn't cover true
+      match o { nil => 1, false => 2 } // wrong
+      ^^^^^
+[line 17] This match doesn't cover every number. Put a _ or a name at the end
+      match n { 1 => 1 } // wrong
+      ^^^^^
+[line 18] This match doesn't cover every number. Put a _ or a name at the end
+      match n { ..0 => 1, 0.. => 2 } // wrong
+      ^^^^^
+[line 19] This match doesn't cover every number. Put a _ or a name at the end
+      match n { ..=0 => 1, 0.. => 2, z if z > 1 => 3 } // wrong
+      ^^^^^
+[line 20] This match doesn't cover every number. Put a _ or a name at the end
+      match m { nil => 1 } // wrong
+      ^^^^^
+[line 21] This match doesn't cover nil
+      match m { 1 => 1, 2.. => 2 } // wrong
+      ^^^^^
+[line 22] This match doesn't cover every string. Put a _ or a name at the end
+      match x { "a" => 1, "b" => 2 } // wrong
+      ^^^^^
+[line 23] This match doesn't cover every value. Put a _ or a name at the end
+      match l { } // wrong
+      ^^^^^
+[line 24] This match doesn't cover nil
+      match q { Shape.Circle(_) | Shape.Rect(_, _) | Shape.Empty => 1 } // wrong
+      ^^^^^
+[line 25] This match doesn't cover Shape.Circle(_)
+      match q { nil => 1, Shape.Empty => 2 } // wrong
+      ^^^^^
+[line 26] This match doesn't cover false
+      def value = match b { true => 1 }; // wrong
+                  ^^^^^
+--- exit 65

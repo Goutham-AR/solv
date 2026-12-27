@@ -1,0 +1,42 @@
+--- stdout
+--- stderr
+[line 4] This can be nil, so check that before using '>'. A function can change total at any time, so copy it to another variable first and check that
+    if total != nil and reset() and total > 1 { } // wrong
+                                    ^^^^^
+[line 8] This can be nil, so check that before using '-'. A function can change shared at any time, so copy it to another variable first and check that
+    if shared != nil { even(3); shared - 1; } // wrong
+                                ^^^^^^
+[line 13] This can be nil, so check that before using '+'. A function can change x at any time, so copy it to another variable first and check that
+        x + 1; // wrong
+        ^
+[line 17] This can be nil, so check that before using '>'. A check before the loop doesn't count, because the loop gives x a new value
+      if x != nil { if x > 1 { while x > 0 { x = nil; } } x + 1; } // wrong
+                                     ^
+[line 17] This can be nil, so check that before using '+'
+      if x != nil { if x > 1 { while x > 0 { x = nil; } } x + 1; } // wrong
+                                                          ^
+[line 18] This can be nil, so check that before using '+'
+      if x != nil { match e { E.A(_) if (x = nil) == nil => 1, E.A(_) => 2, E.B(n) => n + x } } // wrong
+                                                                                          ^
+[line 20] This can be nil, so check that before using '+'
+      x + 2; // wrong
+      ^
+[line 21] This can be nil, so check that before using '+'
+      if !(x == nil and e == E.B(1)) { x + 3; } // wrong
+                                       ^
+[line 22] This can be nil, so check that before using '+'
+      if x != nil { [x, x = nil, x + 4]; } // wrong
+                                 ^
+[line 26] This can be nil, so check that before using '+'
+      x + 6; // wrong
+      ^
+[line 30] This match doesn't cover E.A(_)
+        E.A(inner) => match inner { nil => 3, E.B(n) => n }, // wrong
+                      ^^^^^
+[line 33] This match doesn't cover E.A(E.B(_))
+      match e { E.A(nil) => 1, E.A(E.B(1)) => 2, E.B(_) => 3, E.A(E.A(_)) => 4 } // wrong
+      ^^^^^
+[line 35] This can be nil, so check that before using '+'. A function can change x at any time, so copy it to another variable first and check that
+    { def x: number? = 1; def fs = [def() { x = nil; }]; for f in fs { f(); x + 1; } } // wrong
+                                                                            ^
+--- exit 65

@@ -1,0 +1,27 @@
+def f(x: number?, b: bool) {
+  if x == nil { return; }
+  while b { print(x + 1); x = nil; } // wrong
+  if x == nil { return; }
+  for i in [1, 2] { print(x + 2); if i == 1 { x = nil; } } // wrong
+  if x == nil { return; }
+  for def i = 0; i < 2; i = i + 1 { print(x + 3); x = nil; } // wrong
+  if x == nil { return; }
+  for def i = 0; i < 2; x = nil { print(x + 4); i = i + 1; } // wrong
+  if x == nil { return; }
+  while x > 1 { x = nil; } // wrong
+  if x == nil { return; }
+  for def i = 0; x + i < 2; i = i + 1 { x = nil; } // wrong
+  if x == nil { return; }
+  for def i = 0; i < 2; i = i + x { x = nil; } // wrong
+  for def i = 0; x != nil; i = i + x { i + x; x = nil; } // wrong
+  if x == nil { return; }
+  while b { while b { print(x + 5); } x = nil; } // wrong
+  if x == nil { return; }
+  for i in [1] { x = nil; } print(x + 6); // wrong
+  if x == nil { return; }
+  while b { print(1); x = nil; if x == nil { x = 1; } }
+  print(x + 7); // wrong
+  while x != nil { x = nil; print(x + 8); } // wrong
+}
+def n: number? = 1;
+while (n = nil) == nil and n == 1 { n + 1; } // wrong

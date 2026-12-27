@@ -1,0 +1,12 @@
+enum Shape { Circle(radius: number), Rect(width: number, height: number), Empty }
+def f(n: number) = match n { 5 => 1, 1..10 => 2, 10 => 3, 0..=10 => 4, ..1 => 5, ..=20 => 6, _ => 7 };
+print(f(5)); print(f(2)); print(f(10)); print(f(0.5)); print(f(-5)); print(f(20)); print(f(21));
+def g(s: Shape) = match s {
+  Shape.Circle(1) => 1, Shape.Circle(1) | Shape.Circle(2) => 2, Shape.Circle(_) => 3,
+  Shape.Rect(1, _) => 4, Shape.Rect(_, 1) => 5, Shape.Rect(1..5, 0..2) => 6, _ => 7,
+};
+print(g(Shape.Circle(2))); print(g(Shape.Rect(2, 1.5)));
+def h(s: string, b: bool) = match s { "a" if b => 1, "a" => 2, "b" if b => 3, _ if b => 4, _ => 5 };
+print(h("a", false)); print(h("c", true));
+def i(b: bool) = match b { true => 1, _ => 2 };
+print(i(false));

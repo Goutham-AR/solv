@@ -1,0 +1,231 @@
+#include "check_parts.h"
+
+/* ── Structs ── */
+
+Field* find_field(const TypeInfo* info, const Token* name) {
+    for (int i = 0; i < info->field_count; i++) {
+        if (identifiers_equal(&info->fields[i].name, name)) return &info->fields[i];
+    }
+    return NULL;
+}
+
+Function* find_method(const TypeInfo* info, const Token* name) {
+    for (Function* method = info->methods; method != NULL; method = method->next_method) {
+        if (identifiers_equal(&method->name, name)) return method;
+    }
+    return NULL;
+}
+
+/* Checks the default of a field, unless that was already done. */
+void check_default(Checker* c, TypeInfo* info, Field* field) {
+    if (field->progress != NOT_STARTED || field->node->as.value == NULL) return;
+    field->progress = STARTED;
+
+    Context  context       = {.function = NULL, .code = &info->defaults};
+    Context* outer_context = c->context;
+    Scope*   outer_scope   = c->scope;
+    c->context             = &context;
+    c->scope               = new_scope(c, info->scope);
+    flow_enter(&c->flow, &context.body, info->scope->outer != &c->globals);
+
+    Want  want = {.use = NEEDED, .type = field->type, .what = "%N", .name = &field->name};
+    Type* type = expression(c, field->node->as.value, &want);
+    if (field->type == NULL) {
+        if (is_kind(type, TYPE_NIL)) type = report_only_nil(c, field->node->as.value, &field->name);
+        const Type* leaving = leaves_block(type, info->type->as.declared.level);
+        field->type         = leaving == NULL ? kept(type) : report_leaving(c, field->node->as.value, leaving);
+    }
+
+    flow_leave(&c->flow);
+    c->context      = outer_context;
+    c->scope        = outer_scope;
+    field->progress = DONE;
+}
+
+static Type* type_of_field(Checker* c, TypeInfo* info, Field* field) {
+    if (field->type != NULL) return field->type;
+    if (field->progress == NOT_STARTED && info->scope->outer == &c->globals && c->depth <= JUMP_DEPTH_MAX) {
+        check_default(c, info, field);
+        return field->type;
+    }
+    const Token* name = &field->name;
+    report_token(c, name, field->progress == STARTED ? "The default of %N uses %N itself, so it needs a written type"
+                                                     : "%N is used before this line, so it needs a written type", name, name);
+    field->type = simple_type(TYPE_ERROR);
+    return field->type;
+}
+
+/* Finds the type of a method that `node` gets or calls. */
+Type* use_method(Checker* c, const Node* node, Function* method) {
+    const Token* name = &node->as.name;
+    if (c->context == NULL && method->code.global_method != NULL && c->statement->start < method->declaration->start)
+        report_token(c, name, "%N is only defined on line %d, so it can't be called yet when this runs", name,
+                     method->name.line);
+    else
+        calls_code(c, node, &method->code);
+    return type_of_function(c, method);
+}
+
+bool is_enum(const TypeInfo* info) { return info->node->type == NODE_ENUM; }
+
+static Type* no_member(Checker* c, const TypeInfo* info, const Token* name, bool itself) {
+    report_token(c, name, !is_enum(info) ? "%N has no field or method called %N"
+                          : itself       ? "%N has no variant or method called %N"
+                                         : "%N has no method called %N, and only a match can read what a variant holds",
+                 &info->name, name);
+    return simple_type(TYPE_ERROR);
+}
+
+/* What a variant holds, as in "Shape.Rect holds 2 values (width: number, height: number)". */
+void add_variant(Text* text, const TypeInfo* info, const Variant* variant) {
+    int i = 0;
+    add_text(text, "%N.%N holds ", &info->name, &variant->name);
+    if (variant->count == 0) {
+        text_add_string(text, "no values");
+        return;
+    }
+    add_text(text, "%d value%s ", variant->count, variant->count == 1 ? "" : "s");
+    for (const Node* node = variant->node->as.parts.first; node != NULL; node = node->next, i++)
+        add_text(text, is_kind(variant->values[i], TYPE_ERROR) ? "%s%N" : "%s%N: %Y", i == 0 ? "(" : ", ",
+                 &node->as.name, variant->values[i]);
+    text_add_string(text, ")");
+}
+
+/* `Enum.Variant`, or with `node` being a call `Enum.Variant(...)`. */
+Type* variant_value(Checker* c, const Node* node, const TypeInfo* info, const Variant* variant) {
+    bool        has_brackets = node->type == NODE_INVOKE;
+    int         given        = has_brackets ? node->as.parts.count : 0;
+    const Node* argument     = has_brackets ? node->as.parts.first : NULL;
+    const Node* value        = variant->node->as.parts.first;
+    if (has_brackets && variant->count == 0) {
+        report_token(c, &node->as.name, "%N.%N holds no values, so it is used without brackets", &info->name, &variant->name);
+        for (Want any = anything(); argument != NULL; argument = argument->next) expression(c, argument, &any);
+        return info->type;
+    }
+    for (int i = 0; argument != NULL; argument = argument->next, i++) {
+        Want want = anything();
+        if (value != NULL) {
+            want  = (Want){.use = NEEDED, .type = variant->values[i], .what = "%N", .name = &value->as.name};
+            value = value->next;
+        }
+        expression(c, argument, &want);
+    }
+    if (given != variant->count) {
+        Text text = {.pool = &c->pool};
+        add_variant(&text, info, variant);
+        if (has_brackets) add_text(&text, ", but gets %d here", given);
+        else              add_text(&text, ", so they have to follow in brackets");
+        report_text(c, node->as.name.start, node->as.name.length, &text);
+    }
+    return info->type;
+}
+
+/* `left.name`, but not in front of brackets. */
+Type* get_field(Checker* c, const Node* node, Type* left) {
+    const Token* name   = &node->as.name;
+    bool         itself = is_kind(left, TYPE_STRUCT_ITSELF) || is_kind(left, TYPE_ENUM_ITSELF);
+    if (!itself) left = never_nil(c, node->left, finish(c, node->left, left, &ANY_VALUE), "using '.%N'", name);
+    left = settled(left);
+    if (is_lost(left)) return simple_type(TYPE_ERROR);
+    if (left->kind == TYPE_UNKNOWN) return report_unknown(c, node->left, left);
+    if (!itself && left->kind != TYPE_STRUCT && left->kind != TYPE_ENUM) {
+        report(c, node->left, "Only structs have fields and methods, but this is %T", left);
+        return simple_type(TYPE_ERROR);
+    }
+
+    TypeInfo*      info    = left->as.declared.info;
+    Field*         field   = find_field(info, name);
+    Function*      method  = find_method(info, name);
+    const Variant* variant = find_variant(info->type, name);
+    if (field != NULL && !itself)   return type_of_field(c, info, field);
+    if (variant != NULL && itself)  return variant_value(c, node, info, variant);
+    if (field != NULL) {
+        report_token(c, name, "%N is the struct itself, and only its values have the field %N", &info->name, name);
+    } else if (variant != NULL) {
+        report_token(c, name, "%N is a variant, so it comes after the name of the enum: %N.%N", name, &info->name, name);
+    } else if (method == NULL) {
+        return no_member(c, info, name, itself);
+    } else if (itself && !method->has_self) {
+        becomes_value(c, &method->code);
+        return use_method(c, node, method);
+    } else if (method->has_self) {
+        report_token(c, name, "%N is a method, so it can only be called on a value, as in value.%N()", name, name);
+    } else {
+        report_token(c, name, is_enum(info) ? "%N has no self, so it belongs to the enum: %N.%N"
+                                            : "%N has no self, so it belongs to the struct: %N.%N", name, &info->name, name);
+    }
+    return simple_type(TYPE_ERROR);
+}
+
+/* The type of a whole assignment to a place of type `type`. */
+Type* type_after(Type* type, Type* value) {
+    if (is_lost(value)) return simple_type(TYPE_ERROR);
+    return is_kind(value, TYPE_OPTIONAL) || is_kind(value, TYPE_NIL) ? type : without_nil(type);
+}
+
+Type* set_field(Checker* c, const Node* node, Type* left) {
+    const Token* name  = &node->as.name;
+    Want         want  = {.use = NEEDED, .type = simple_type(TYPE_ERROR), .what = "%N", .name = name};
+    bool         itself = is_kind(left, TYPE_STRUCT_ITSELF) || is_kind(left, TYPE_ENUM_ITSELF);
+    if (!itself) left = never_nil(c, node->left, finish(c, node->left, left, &ANY_VALUE), "using '.%N'", name);
+    if (left->kind == TYPE_UNKNOWN) left = report_unknown(c, node->left, left);
+
+    if (itself) {
+        const TypeInfo* info = settled(left)->as.declared.info;
+        report(c, node->left, is_enum(info) ? "%N is an enum, and what belongs to it can't be changed"
+                                            : "%N is the struct itself, and only the fields of its values can be changed",
+               &info->name);
+    } else if (left->kind == TYPE_STRUCT) {
+        TypeInfo* info  = left->as.declared.info;
+        Field*      field = find_field(info, name);
+        if (field != NULL)                       want.type = type_of_field(c, info, field);
+        else if (find_method(info, name) != NULL) report_token(c, name, "%N is a method, so it can't be changed", name);
+        else                                      report_token(c, name, "%N has no field called %N", &info->name, name);
+    } else if (!is_lost(left)) {
+        report(c, node->left, "Only structs have fields, but this is %T", left);
+    }
+    Type* value = expression(c, node->as.value, &want);
+    has_effect(c, node);
+    return is_lost(want.type) || is_lost(value) ? simple_type(TYPE_ERROR) : type_after(want.type, value);
+}
+
+/* `Name { field: value, ... }`. */
+Type* struct_value(Checker* c, const Node* node, Type* left) {
+    left             = settled(left);
+    TypeInfo* info = left->kind == TYPE_STRUCT_ITSELF ? left->as.declared.info : NULL;
+    u8          given[(UINT8_MAX + 1) / 8] = {0};
+    if (info == NULL && !is_lost(left))
+        report(c, node->left, "%N isn't a struct, so it can't create a value with { }", &node->left->as.name);
+
+    for (const Node* part = node->as.parts.first; part != NULL; part = part->next) {
+        const Token* name  = &part->as.name;
+        Field*       field = info != NULL ? find_field(info, name) : NULL;
+        Want         want  = {.use = NEEDED, .type = simple_type(TYPE_ERROR), .what = "%N", .name = name};
+        if (field != NULL) {
+            int position = (int)(field - info->fields);
+            if (given[position / 8] & (1 << position % 8)) report_token(c, name, "%N already has a value here", name);
+            else                                           want.type = type_of_field(c, info, field);
+            given[position / 8] |= (u8)(1 << position % 8);
+        } else if (info != NULL) {
+            report_token(c, name, "%N has no field called %N", &info->name, name);
+        }
+        expression(c, part->as.value, &want);
+    }
+    if (info == NULL) return simple_type(TYPE_ERROR);
+
+    Text missing       = {.pool = &c->pool};
+    bool uses_defaults = false;
+    for (int i = 0; i < info->field_count; i++) {
+        const Field* field = &info->fields[i];
+        if (given[i / 8] & (1 << i % 8)) continue;
+        if (field->node->as.value == NULL) {
+            add_text(&missing, missing.length > 0 ? ", %N" : "%N", &field->name);
+        } else {
+            uses_defaults = true;
+        }
+    }
+    if (uses_defaults && (info->defaults.calls != NULL || info->defaults.calls_any || !info->defaults_checked))
+        calls_code(c, node, &info->defaults);
+    if (missing.length > 0) report(c, node->left, "This %N needs a value for %s", &info->name, missing.chars);
+    return info->type;
+}

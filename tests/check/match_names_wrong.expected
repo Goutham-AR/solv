@@ -1,0 +1,45 @@
+--- stdout
+--- stderr
+[line 3] '+' adds two numbers or two strings. The left side is a number, but this is a string
+      match s { Shape.Circle(r) => r + "a", _ => 1 } // wrong
+                                       ^^^
+[line 4] '-' needs two numbers, but this is a string
+      match s { Shape.Named(name, _) => name - 1, _ => 1 } // wrong
+                                        ^^^^
+[line 5] This can be nil, so check that before using '+'
+      match s { Shape.Named(_, size) => size + 1, _ => 1 } // wrong
+                                        ^^^^
+[line 6] This can be nil, so check that before using '+'
+      match n { x => x + 1 } // wrong
+                     ^
+[line 7] This can be nil, so check that before using '+'
+      match n { nil if true => 0, x => x + 1 } // wrong
+                                       ^
+[line 8] This can be nil, so check that before using '+'
+      match n { 1 => 0, x => x + 1 } // wrong
+                             ^
+[line 9] This can be nil, so check that before using '>'
+      match n { x if x > 5 => 0, _ => 1 } // wrong
+                     ^
+[line 10] '+' adds two numbers or two strings. The left side is a number, but this is a string
+      match n { nil => 0, x => x + "a" } // wrong
+                                   ^^^
+[line 11] There is nothing called r
+      match s { Shape.Circle(r) => 1, Shape.Named(_, size) => r } // wrong
+                                                              ^
+[line 12] This can be nil, so check that before using '+'
+      match n { nil => 0, _ => { n = nil; n + 1 } } // wrong
+                                          ^
+[line 13] This can be nil, so check that before using '+'
+      match n { nil => n + 1, _ => 2 } // wrong
+                       ^
+[line 14] This can be nil, so check that before using '+'
+      match n { nil => 0, x if (n = nil) == nil => 1, _ => n + 1 } // wrong
+                                                           ^
+[line 15] This can be nil, so check that before using '+'
+      match s { Shape.Named("a", nil) => 1, Shape.Named(_, size) => size + 1, _ => 2 } // wrong
+                                                                    ^^^^
+[line 16] x must be a number, but this is a string
+      match n { nil => 0, x => { x = "a"; } } // wrong
+                                     ^^^
+--- exit 65

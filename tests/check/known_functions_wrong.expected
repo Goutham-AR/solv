@@ -1,0 +1,45 @@
+--- stdout
+--- stderr
+[line 3] This can be nil, so check that before using '+'. A function can change a at any time, so copy it to another variable first and check that
+    if a != nil { clear(); print(a + 1); } // wrong
+                                 ^
+[line 4] This can be nil, so check that before using '+'. A function can change a at any time, so copy it to another variable first and check that
+    if a != nil { print(a + 2); } // wrong
+                        ^
+[line 5] This can be nil, so check that before using '+'. A function can change a at any time, so copy it to another variable first and check that
+    a = 5; print(a + 3); // wrong
+                 ^
+[line 6] This can be nil, so check that before using '+'. A function can change a at any time, so copy it to another variable first and check that
+    while a != nil { a + 4; } // wrong
+                     ^
+[line 8] This can be nil, so check that before using '+'. A check outside of this function doesn't count, because it can run at another time
+    def get_b() = b + 1; // wrong
+                  ^
+[line 10] This can be nil, so check that before using '+'
+    def c() -> number { d + 1 } // wrong
+                        ^
+[line 14] This can be nil, so check that before using '+'. A check outside of this function doesn't count, because it can run at another time
+      def result = def() = x + 1; // wrong
+                           ^
+[line 22] This can be nil, so check that before using '+'. A function can change x at any time, so copy it to another variable first and check that
+      print(x + 1); // wrong
+            ^
+[line 27] This can be nil, so check that before using '+'. A function can change g at any time, so copy it to another variable first and check that
+    def use() { if g != nil { ping(2); print(g + 1); } } // wrong
+                                             ^
+[line 30] This can be nil, so check that before using '+'. A function can change x at any time, so copy it to another variable first and check that
+      if x != nil { S {}; print(x + 1); } // wrong
+                                ^
+[line 34] This can be nil, so check that before using '+'. A check outside of this function doesn't count, because it can run at another time
+    def j = i + 1; // wrong
+            ^
+[line 37] This can be nil, so check that before using '+'. A check outside of this function doesn't count, because it can run at another time
+    def uses_k() = k + 1; // wrong
+                   ^
+[line 40] This can be nil, so check that before using '+'. A function can change x at any time, so copy it to another variable first and check that
+      if x != nil { def inner() { if x != nil { x = nil; } } inner(); x + 1; } // wrong
+                                                                      ^
+[line 45] This can be nil, so check that before using '+'. A check outside of this function doesn't count, because it can run at another time
+    def p = m + 1; // wrong
+            ^
+--- exit 65

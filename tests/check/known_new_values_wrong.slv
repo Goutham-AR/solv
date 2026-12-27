@@ -1,0 +1,31 @@
+def maybe(n: number) -> number? { if n > 1 { return n; } nil }
+def x: number? = 5;
+x = nil;
+print(x + 1); // wrong
+x = maybe(2);
+print(x + 2); // wrong
+if x != nil { x = maybe(1); print(x + 3); } // wrong
+if x != nil { if x > 1 { x = nil; } print(x + 4); } // wrong
+x = 1;
+if x == 1 { x = nil; } else { x = 2; }
+print(x + 5); // wrong
+x = 1;
+print((if true { x = nil; 1 } else { 1 }) + x); // wrong
+if x != nil and (x = nil) == nil { print(x + 6); } // wrong
+x = 1;
+print(x == 2 or (x = nil) == nil); print(x + 7); // wrong
+x = 1;
+match 1 { 1 => { x = nil; } _ => {} }
+print(x + 8); // wrong
+x = 1;
+match 1 { 1 if (x = nil) == nil => 1, _ => x + 9 } // wrong
+x = 1;
+def y: number? = maybe(1);
+print(y + 1); // wrong
+x = y;
+print(x + 10); // wrong
+def z = x or maybe(1);
+print(z + 1); // wrong
+x = if y == nil { 1 } else { nil };
+print(x + 11); // wrong
+(x = nil) + 1; // wrong

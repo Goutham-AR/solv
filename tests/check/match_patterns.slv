@@ -1,0 +1,21 @@
+def number(n: number) -> string = match n { 0 => "zero", 1 | 2 => "few", 3..5 => "some", -5..=-1 => "minus", 100.. => "huge", _ => "many" };
+print(number(0)); print(number(2)); print(number(4.5)); print(number(-1)); print(number(100)); print(number(50));
+def text(s: string) -> number = match s { "a" => 1, "b" | "c" => 2, other => len(other) };
+print(text("a")); print(text("c")); print(text("long"));
+def bool(b: bool) -> string = match b { true => "yes", false => "no" };
+print(bool(true)); print(bool(false));
+def either(b: bool?) -> string = match b { true | false => "bool", nil => "nil" };
+print(either(nil)); print(either(true));
+enum Shape { Circle(radius: number), Rect(width: number, height: number), Empty }
+def shape(s: Shape?) -> string = match s {
+  Shape.Circle(0) | Shape.Rect(0, _) | Shape.Rect(_, 0) => "nothing",
+  Shape.Circle(..1) => "small",
+  Shape.Circle(_) => "circle",
+  Shape.Rect(w, h) => "rect",
+  Shape.Empty | nil => "empty",
+};
+print(shape(nil)); print(shape(Shape.Rect(1, 0))); print(shape(Shape.Rect(1, 2))); print(shape(Shape.Circle(0.5)));
+match [1] { list => print(list[0]) }
+match def() = 1 { f => print(f()) }
+def list: [number]? = [1];
+match list { nil => print("nil"), l => print(l[0]) }
