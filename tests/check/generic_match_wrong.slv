@@ -1,0 +1,15 @@
+enum Option<T> { Some(value: T), None }
+enum Result<T, E> { Ok(value: T), Err(error: E) }
+def a<T>(x: T) = match x { 1 => 1, _ => 2 }; // wrong
+def b<T>(x: T) = match x { "a" => 1, _ => 2 }; // wrong
+def c<T>(x: T) = match x { n: number => 1, _ => 2 }; // wrong
+def d<T>(x: T) = match x { Option.None => 1, _ => 2 }; // wrong
+def e<T>(x: T) = match x { nil => 1 }; // wrong
+def f<T>(x: T?) = match x { 1..5 => 1, _ => 2 }; // wrong
+def g<T>(x: Option<T>) = match x { Option.Some(1) => 1, _ => 2 }; // wrong
+def h(x: Option<number>) = match x { Option.Some("a") => 1, _ => 2 }; // wrong
+def i(x: Option<number>) = match x { Option.Some(_) => 1 }; // wrong
+def j(x: Option<bool>) = match x { Option.Some(true) => 1, Option.None => 2 }; // wrong
+def k(x: Option<Result<number, bool>>) = match x { Option.None => 1, Option.Some(Result.Err(true)) => 2, Option.Some(Result.Ok(_)) => 3 }; // wrong
+def l(x: Option<number>) = match x { Result.Ok(_) => 1, _ => 2 }; // wrong
+def n<T>(x: T) = match x { nil => 1, nil => 2, _ => 3 }; // wrong

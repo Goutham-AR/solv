@@ -1,0 +1,39 @@
+--- stdout
+--- stderr
+[line 7] Nothing tells what T of Stack stands for here. Write its type, as in def s: Stack<number> = Stack {}
+    def s = Stack {}; // wrong
+            ^^^^^^^^
+[line 8] Nothing tells what T of Option stands for here. Write its type, as in def o: Option<number> = Option.None
+    def o = Option.None; // wrong
+            ^^^^^^^^^^^
+[line 9] Nothing tells what E of Result stands for here. Write its type, as in def r: Result<number, number> = Result.Ok(1)
+    def r = Result.Ok(1); // wrong
+            ^^^^^^^^^^^^
+[line 10] Nothing tells what this empty list holds. Write its type, as in def names: [string] = []
+    def f = first([]); // wrong
+                  ^^
+[line 11] Nothing tells what this empty list holds. Write its type, as in def names: [string] = []
+    print(first([])); // wrong
+                ^^
+[line 12] Nothing tells what T of id stands for here. Write its type, as in def f: def(number) -> number = id
+    def g = id; // wrong
+            ^^
+[line 13] Nothing tells what T of id stands for here. Write its type, as in def f: def(number) -> number = id
+    def fs = [id]; // wrong
+              ^^
+[line 14] Nothing tells what T of id stands for here. Write its type, as in def f: def(number) -> number = id
+    print(id); // wrong
+          ^^
+[line 16] The type of this isn't known yet, because nothing before it tells what T of Stack stands for on line 15. Write its type, as in def s: Stack<number> = Stack {}
+    print(len(early.items[0])); // wrong
+              ^^^^^^^^^^^^^^
+[line 20] value must be a number, but this is a string
+    twice.push("a"); // wrong
+               ^^^
+[line 22] Nothing before this tells what T of Stack stands for on line 21 besides nil. Write its type, as in def s: Stack<number?> = Stack {}
+    only_nil.push(nil); // wrong
+                  ^^^
+[line 23] id has type parameters, so it can't be changed
+    id = def(x: number) = x; // wrong
+    ^^
+--- exit 65

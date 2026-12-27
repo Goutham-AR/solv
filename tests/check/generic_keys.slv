@@ -1,0 +1,23 @@
+struct Table<K, V> { data: {K: V} = {} }
+def Table.set(self, key: K, value: V) { self.data[key] = value; }
+def Table.get(self, key: K) -> V? = if has(self.data, key) { self.data[key] } else { nil };
+def Table.keys(self) { for k in self.data { print(k); } }
+def count<K>(t: Table<K, number>) = len(t.data);
+def group<T, K>(list: [T], f: def(T) -> K) -> {K: [T]} {
+  def result = {};
+  for x in list {
+    def key = f(x);
+    if !has(result, key) { result[key] = []; }
+    push(result[key], x);
+  }
+  result
+}
+def t: Table<string, number> = Table {};
+t.set("a", 1);
+print(t.get("a")); print(t.get("b")); print(count(t));
+t.keys();
+def u = Table {};
+u.set(true, "yes");
+print(u);
+print(group([1, 2, 3], def(x) = x > 1));
+print(group(["a", "bc"], def(x) = len(x)));

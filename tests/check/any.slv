@@ -1,0 +1,37 @@
+struct Dog { name: string }
+enum Shape { Circle(r: number), Empty }
+// Every value fits any
+def a: any = 5;
+a = "text"; a = nil; a = true; a = [1]; a = {"a": 1}; a = Dog { name: "Rex" }; a = Shape.Circle(1); a = def(x: number) = x;
+def maybe: number? = 1;
+a = maybe;
+def b: any? = a;
+a = b;
+def show(x: any) { print(x); }
+show(1); show(nil); show([1]);
+show(a == b);
+a = 1;
+print(a == 1); print(1 == a); print(a != "a"); print(a == nil); print(nil == a); print(a == Shape.Empty); print([1] == a);
+struct Box { value: any = nil, more: [any] = [] }
+def box = Box {};
+box.value = "x";
+push(box.more, 1); push(box.more, nil); push(box.more, box.value);
+print(box);
+def give(n: number) -> any { if n == 0 { return nil; } if n == 1 { return "one"; } n }
+print(give(0)); print(give(1)); print(give(2));
+// Lists and maps that are written in place
+def l: [any] = [1, "a", nil, [1], [2, 3]];
+def nested: [[any]] = [[1, "a"], []];
+def m: {string: any} = {"a": 1, "b": "c"};
+def show_all(all: [any]) { for x in all { show(x); } }
+show_all([1, "a"]);
+print(l); print(nested); print(m);
+def f: def(any) -> any = def(x) = x;
+print(f(1));
+def picked: any = if true { 1 } else { "a" };
+print(picked);
+// A value that is an any already makes the others fit
+def rest = [picked, 1, "a"];
+push(rest, true);
+print(rest);
+print(match picked { n: number => n, _ => 0 } + 1);

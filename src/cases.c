@@ -11,6 +11,10 @@
  * holds takes the place of the column. In the end, there are no columns left. If there
  * are also no rows left, the cases on the way there describe such a value.
  *
+ * A pattern with a type, and all patterns for an any, first split a column by the types
+ * in it. After that, the column has a value of only one type, for which the pattern
+ * with that type fits everything.
+ *
  * See "Warnings for pattern matching" by Luc Maranget (2007).
  */
 
@@ -49,8 +53,8 @@ typedef struct Step {
 static const Node NIL_VALUE   = {.type = NODE_LITERAL, .as.op = TokenNil};
 static const Node NIL_PATTERN = {.type = NODE_VALUE_PATTERN, .as.pattern.low = (Node*)&NIL_VALUE};
 
-void cases_init(Cases* cases, Heap* heap, Pool* pool, Type* type) {
-    *cases = (Cases){.heap = heap, .pool = pool, .type = settled(type)};
+void cases_init(Cases* cases, Heap* heap, TypeMaker* types, Type* type) {
+    *cases = (Cases){.heap = heap, .types = types, .type = settled(type)};
 }
 
 void cases_free(Cases* cases) {
@@ -106,6 +110,7 @@ static bool same_text(const Node* a, const Node* b) {
 /* Whether a pattern without '|' fits a case. The numbers in one case either all fit or none does. */
 static bool fits_case(Pattern pattern, const Case* wanted) {
     if (pattern == NULL) return true;
+    if (pattern->type == NODE_TYPE_PATTERN) return false; /* only nil is compared with it, see search_type() */
     if (pattern->type == NODE_VARIANT_PATTERN)
         return wanted->kind == CASE_VARIANT && identifiers_equal(&pattern->as.pattern.name, &wanted->variant->name);
     if (pattern->type == NODE_RANGE_PATTERN) {
@@ -132,6 +137,17 @@ static Case case_of(Type* type, Pattern pattern) {
     if (value->type == NODE_NUMBER) return (Case){.kind = CASE_NUMBERS, .low = value->as.number, .high = value->as.number};
     if (value->type == NODE_STRING) return (Case){.kind = CASE_STRING, .string = value};
     return (Case){.kind = value->as.op == TokenNil ? CASE_NIL : value->as.op == TokenTrue ? CASE_TRUE : CASE_FALSE};
+}
+
+/* The type of the values that a pattern can fit, or NULL if it fits everything. */
+static Type* type_of_pattern(Pattern pattern) {
+    if (pattern == NULL) return NULL;
+    if (pattern->type == NODE_VARIANT_PATTERN || pattern->type == NODE_TYPE_PATTERN) return pattern->as.pattern.fits;
+    if (pattern->type == NODE_RANGE_PATTERN) return simple_type(TYPE_NUMBER);
+    const Node* value = pattern->as.pattern.low;
+    if (value->type == NODE_NUMBER) return simple_type(TYPE_NUMBER);
+    if (value->type == NODE_STRING) return simple_type(TYPE_STRING);
+    return simple_type(value->as.op == TokenNil ? TYPE_NIL : TYPE_BOOL);
 }
 
 /* The pattern as it stands in the table. */
@@ -239,12 +255,14 @@ static bool search_case(Search* s, const Table* table, const Pattern* row, Patte
     int      columns = table->columns - 1 + holds;
     int      steps   = s->cases->step_count;
     if (give_up(s, (long)(table->rows + 1) * (table->columns + 1))) return false;
+    /* What the variant holds gets new types then, and those need memory. */
+    if (holds > 0 && wanted->variant->type->as.declared.argument_count > 0 && give_up(s, 100L * holds)) return false;
 
     Table    rest       = rows_for(s, table, wanted);
     Pattern* rest_row   = ALLOCATE(heap, Pattern, columns + 1);
     Type**   rest_types = ALLOCATE(heap, Type*, columns + 1);
     write_row(rest_row, first, row, table->columns, holds, s->nil);
-    for (int i = 0; i < holds; i++) rest_types[i] = settled(wanted->variant->values[i]);
+    for (int i = 0; i < holds; i++) rest_types[i] = settled(value_of_variant(s->cases->types, types[0], wanted->variant, i));
     for (int i = 1; i < table->columns; i++) rest_types[holds + i - 1] = types[i];
 
     add_step(s->cases, STEP_CASE, wanted);
@@ -385,11 +403,85 @@ static bool search_range(Search* s, const Table* table, const Pattern* row, Patt
     return found;
 }
 
+/* The rows whose first pattern can fit a value of a type. One with only that type fits all of them. */
+static Table rows_for_type(Search* s, const Table* table, Type* type) {
+    Table result = {.columns = table->columns};
+    for (int pass = 0; pass < 2; pass++) { /* the first one only counts them */
+        if (pass == 1) {
+            if (result.rows == 0) return result;
+            result.cells = ALLOCATE(s->cases->heap, Pattern, (long)result.rows * result.columns);
+            result.rows  = 0;
+        }
+        for (int i = 0; i < table->rows; i++) {
+            const Pattern* row    = &table->cells[(long)i * table->columns];
+            Pattern        part   = NULL;
+            bool           either = next_part(row[0], &part);
+            if (!either) part = row[0];
+            do {
+                Type* its_type = type_of_pattern(part);
+                if (its_type != NULL && !same_type(its_type, type)) continue;
+                if (pass == 1) {
+                    Pattern* to = &result.cells[(long)result.rows * result.columns];
+                    memcpy(to, row, sizeof(Pattern) * (size_t)result.columns);
+                    to[0] = part != NULL && part->type == NODE_TYPE_PATTERN ? NULL : part;
+                }
+                result.rows++;
+            } while (either && next_part(row[0], &part));
+        }
+    }
+    return result;
+}
+
+/* Goes on with only the values of one type in the first column. `first` is the pattern there. */
+static bool search_type(Search* s, const Table* table, const Pattern* row, Pattern first, Type** types, Type* type) {
+    Heap* heap = s->cases->heap;
+    if (give_up(s, (long)(table->rows + 1) * (table->columns + 1))) return false;
+    Table    rest       = rows_for_type(s, table, type);
+    Pattern* rest_row   = ALLOCATE(heap, Pattern, table->columns);
+    Type**   rest_types = ALLOCATE(heap, Type*, table->columns);
+    memcpy(rest_row, row, sizeof(Pattern) * (size_t)table->columns);
+    memcpy(rest_types, types, sizeof(Type*) * (size_t)table->columns);
+    rest_row[0]   = first != NULL && first->type == NODE_TYPE_PATTERN ? NULL : first;
+    rest_types[0] = settled(type);
+    s->depth++;
+    bool found = search(s, &rest, rest_row, rest_types);
+    s->depth--;
+    free_table(s, &rest);
+    FREE_ARRAY(heap, Pattern, rest_row, table->columns);
+    FREE_ARRAY(heap, Type*, rest_types, table->columns);
+    return found;
+}
+
+/* Whether a pattern in the first column has a type. */
+static bool has_type_pattern(const Table* table, Pattern first) {
+    for (int i = -1; i < table->rows; i++) {
+        Pattern cell = i < 0 ? first : table->cells[(long)i * table->columns];
+        Pattern part = NULL;
+        bool either  = next_part(cell, &part);
+        if (!either) part = cell;
+        do {
+            if (part != NULL && part->type == NODE_TYPE_PATTERN) return true;
+        } while (either && next_part(cell, &part));
+    }
+    return false;
+}
+
 /* Whether there are values, one for each column, that the new row fits, but none in the table. */
 static bool search(Search* s, const Table* table, const Pattern* row, Type** types) {
     if (table->columns == 0) return table->rows == 0;
     if (table->rows == 0 && s->cases->step_count > 0) return true; /* nothing more is needed to be such a value */
-    Pattern first = row[0];
+    Pattern first  = row[0];
+    bool    is_any = types[0]->kind == TYPE_ANY;
+    bool    splits = is_any || has_type_pattern(table, first);
+    if (first == NULL && splits && !is_any) {
+        const Case nil = {.kind = CASE_NIL};
+        if (types[0]->kind == TYPE_OPTIONAL && search_case(s, table, row, NULL, types, &nil)) return true;
+        return search_type(s, table, row, NULL, types, without_nil(types[0]));
+    }
+    /*
+     * An any can always be of a type that is in none of the patterns. If they cover
+     * that, they cover everything.
+     */
     if (first == NULL) return search_any(s, table, row, types);
 
     Pattern part   = NULL;
@@ -397,7 +489,9 @@ static bool search(Search* s, const Table* table, const Pattern* row, Type** typ
     if (!either) part = first;
     do {
         bool found = false;
-        if (part->type == NODE_RANGE_PATTERN) {
+        if (splits && !is_kind(type_of_pattern(part), TYPE_NIL)) {
+            found = search_type(s, table, row, part, types, type_of_pattern(part));
+        } else if (part->type == NODE_RANGE_PATTERN) {
             found = search_range(s, table, row, part, types);
         } else {
             Case wanted = case_of(types[0], part);

@@ -1,0 +1,21 @@
+struct Dog { name: string }
+struct Stack<T> { items: [T] = [] }
+struct Pair<A, B> { a: A, b: B }
+enum Option<T> { Some(value: T), None }
+def a: Stack = Stack {}; // wrong
+def b: Dog<number> = Dog { name: "Rex" }; // wrong
+def c: Pair<number> = Pair { a: 1, b: 2 }; // wrong
+def d: Pair<number, number, number> = Pair { a: 1, b: 2 }; // wrong
+def e: number<string> = 1; // wrong
+def f: any<string> = 1; // wrong
+def g(s: Option) { print(s); } // wrong
+def h<T>(x: T<number>) { print(x); } // wrong
+def numbers: Stack<number> = Stack {};
+def words: Stack<string> = numbers; // wrong
+def maybe: Stack<number?> = numbers; // wrong
+def anything: Stack<any> = numbers; // wrong
+def list: [Stack<string>] = [numbers]; // wrong
+def option: Option<number> = numbers; // wrong
+print(numbers == words); // wrong
+print(Option.Some(1) == Option.Some("a")); // wrong
+struct Node<T> { value: T, next: Node? = nil } // wrong

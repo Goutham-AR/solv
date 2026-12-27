@@ -1,0 +1,18 @@
+// Each line doubles the type. It must end with an error, and not take forever.
+struct Pair<A, B> { a: A, b: B }
+def pair<T>(x: T) -> Pair<T, T> { Pair { a: x, b: x } }
+def p0 = pair(1);
+def p1 = pair(p0);
+def p2 = pair(p1);
+def p3 = pair(p2);
+def p4 = pair(p3);
+def p5 = pair(p4);
+def p6 = pair(p5);
+def p7 = pair(p6);
+def p8 = pair(p7);
+def p9 = pair(p8);
+def p10 = pair(p9);
+def p11 = pair(p10);
+def p12 = pair(p11); // wrong
+def p13 = pair(p12);
+def p14 = pair(p13);

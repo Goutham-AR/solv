@@ -1,0 +1,32 @@
+--- stdout
+any.slv: no type errors
+--- stderr
+--- exit 0
+=== run
+--- stdout
+1
+Nil
+[1]
+True
+True
+True
+True
+False
+False
+False
+False
+Box {value: "x", more: [1, Nil, "x"]}
+Nil
+one
+2
+1
+a
+[1, "a", Nil, [1], [2, 3]]
+[[1, "a"], []]
+{"a": 1, "b": "c"}
+1
+1
+[1, 1, "a", True]
+2
+--- stderr
+--- exit 0

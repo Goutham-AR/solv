@@ -1,3 +1,5 @@
+#include <string.h>
+
 #include "ast.h"
 
 #define NODES_PER_BLOCK 64
@@ -41,6 +43,12 @@ void node_list_add(NodeList* list, Node* node) {
     list->last = node;
     list->count++;
 }
+
+bool token_is(const Token* token, const char* word) {
+    return token->length == (int)strlen(word) && memcmp(token->start, word, (size_t)token->length) == 0;
+}
+
+bool is_underscore(const Token* name) { return token_is(name, "_"); }
 
 bool arm_fits_all(const Node* arm) {
     NodeType pattern = arm->as.arm.pattern->type;

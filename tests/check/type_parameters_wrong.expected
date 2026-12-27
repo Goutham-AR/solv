@@ -1,0 +1,51 @@
+--- stdout
+--- stderr
+[line 1] T is never used in the parameters or the result of unused, so no call could tell what it is. Leave it out
+    def unused<T>(x: number) = x; // wrong
+               ^
+[line 2] T is never used in the parameters or the result of unused_result, so no call could tell what it is. Leave it out
+    def unused_result<T>() -> number = 1; // wrong
+                      ^
+[line 3] T is never used in the parameters or the result of only_inside, so no call could tell what it is. Leave it out
+    def only_inside<T>(x: number) { def y: T? = nil; print(y); } // wrong
+                    ^
+[line 4] T is never used in Empty. Leave it out
+    struct Empty<T> { a: number } // wrong
+                 ^
+[line 5] T is never used in One. Leave it out
+    enum One<T> { A, B(x: number) } // wrong
+             ^
+[line 6] B is never used in Two. Leave it out
+    struct Two<A, B> { a: A } // wrong
+                  ^
+[line 8] T is already a type parameter of Stack, so this one needs another name
+    def Stack.other<T>(self, x: T) = x; // wrong
+                    ^
+[line 9] U is never used in the parameters or the result of unused, so no call could tell what it is. Leave it out
+    def Stack.unused<U>(self) = len(self.items); // wrong
+                     ^
+[line 11] Dog is already a struct on line 10, so this type parameter needs another name
+    def existing<Dog>(x: Dog) = x; // wrong
+                 ^^^
+[line 12] number is a built-in type, so this type parameter needs another name
+    def built_in<number>(x: number) = x; // wrong
+                 ^^^^^^
+[line 13] any is a built-in type, so this type parameter needs another name
+    def built_in_any<any>(x: any) = x; // wrong
+                     ^^^
+[line 14] Later is already a struct on line 15, so this type parameter needs another name
+    struct Box<Later> { x: Later } // wrong
+               ^^^^^
+[line 16] Itself is already a struct on line 16, so this type parameter needs another name
+    struct Itself<Itself> { x: number } // wrong
+                  ^^^^^^
+[line 17] string is a built-in type, so this type parameter needs another name
+    enum Kind<string> { A(x: string) } // wrong
+              ^^^^^^
+[line 19] T is already a struct on line 20, so this type parameter needs another name
+      def inside<T>(y: T) = y; // wrong
+                 ^
+[line 20] T is already a type parameter of around, so this needs another name
+      struct T { x: number } // wrong
+             ^
+--- exit 65

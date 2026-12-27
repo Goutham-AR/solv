@@ -1,0 +1,41 @@
+struct Dog { name: string }
+enum Shape { Circle(r: number), Pair(a: any, b: any), Empty }
+def describe(x: any) -> string = match x {
+  nil       => "nothing",
+  n: number => if n > 0 { "positive" } else { "not positive" },
+  d: Dog    => d.name,
+  _: bool   => "a bool",
+  s: Shape  => match s { Shape.Circle(r) => if r > 1 { "big" } else { "small" }, _ => "shape" },
+  _         => "something else",
+};
+def list() -> [any] { [nil, 1, 0, Dog { name: "Rex" }, true, Shape.Circle(5), Shape.Empty, "text", [1]] }
+for x in list() { print(describe(x)); }
+
+// On other values
+def double(x: number?) -> number = match x { n: number => n * 2, nil => 0 };
+print(double(4) + double(nil));
+def text(x: string) = match x { "a" => 1, s: string => len(s) };
+print(text("abc"));
+def name(d: Dog?) = match d { nil => "none", it: Dog => it.name };
+print(name(Dog { name: "Bo" })); print(name(nil));
+
+// With '|', in variants and with conditions
+def simple(x: any) = match x { _: number | _: string => true, nil | _: bool => false, _ => false };
+print(simple(1)); print(simple("a")); print(simple(Shape.Empty));
+def pair(s: Shape) = match s {
+  Shape.Pair(a: number, b: number)     => a + b,
+  Shape.Pair(a: string, _: string)     => len(a),
+  Shape.Pair(_, Shape.Circle(r))       => r,
+  Shape.Pair(d: Dog, _)                => len(d.name),
+  Shape.Pair(_, _) | Shape.Circle(_)   => 0,
+  Shape.Empty                          => 1
+};
+print(pair(Shape.Pair(1, 2)) + pair(Shape.Pair("abc", "")) + pair(Shape.Pair(nil, Shape.Circle(10))));
+def big(x: any) = match x { n: number if n > 10 => n, n: number => 10, _ => 0 };
+print(big(11)); print(big(1)); print(big("a"));
+
+// The name has the type in the arm, and the variable loses nil
+def maybe: number? = 5;
+match maybe { n: number => print(maybe + n), _ => print("nil") }
+def changed: any = 1;
+print(match changed { n: number => { n = n + 1; n }, _ => 0 });

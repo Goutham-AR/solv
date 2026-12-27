@@ -1,0 +1,108 @@
+--- stdout
+--- stderr
+[line 3] n must be a number, but this is an any. Take it out with match first, as in match a { n: number => ..., _ => ... }
+    def n: number = a; // wrong
+                    ^
+[line 4] maybe must be a number or nil, but this is an any. Take it out with match first, as in match a { n: number => ..., _ => ... }
+    def maybe: number? = a; // wrong
+                         ^
+[line 5] list must be a list of type [number], but this is an any. Take it out with match first, as in match a { n: number => ..., _ => ... }
+    def list: [number] = a; // wrong
+                         ^
+[line 7] anys must be a list of type [any], but this is a list of type [number]
+    def anys: [any] = numbers; // wrong
+                      ^^^^^^^
+[line 8] In the function needed here, x must be an any, but this is a number
+    def f: def(any) = def(x: number) { print(x); }; // wrong
+                             ^^^^^^
+[line 10] g must be a function of type def(any), but this is a function of type def(number)
+    def g: def(any) = named; // wrong
+                      ^^^^^
+[line 11] A map key must be a string, a number or a bool, and not an any
+    def keys: {any: number} = {}; // wrong
+               ^^^
+[line 12] Each element of this list must be a number, like the first one, but this is a string
+    print([1, "a"]); // wrong
+              ^^^
+[line 13] Each element of this list must be a number, like the first one, but this is an any. Take it out with match first, as in match a { n: number => ..., _ => ... }
+    print([1, a]); // wrong
+              ^
+[line 14] Each value of this map must be a number, like the first one, but this is a string
+    print({"a": 1, "b": "c"}); // wrong
+                        ^^^
+[line 15] Each side of an if must be a number, like the first one, but this is a string
+    print(if true { 1 } else { "a" }); // wrong
+                               ^^^
+[line 16] '+' adds two numbers or two strings, but this is an any. Take it out with match first, as in match a { n: number => ..., _ => ... }
+    print(a + 1); // wrong
+          ^
+[line 17] '+' adds two numbers or two strings. The left side is a number, but this is an any. Take it out with match first, as in match a { n: number => ..., _ => ... }
+    print(1 + a); // wrong
+              ^
+[line 18] '+' adds two numbers or two strings. The left side is a string, but this is an any. Take it out with match first, as in match a { n: number => ..., _ => ... }
+    print("a" + a); // wrong
+                ^
+[line 19] '<' needs two numbers, but this is an any. Take it out with match first, as in match a { n: number => ..., _ => ... }
+    print(a < 1); // wrong
+          ^
+[line 20] '-' needs a number, but this is an any. Take it out with match first, as in match a { n: number => ..., _ => ... }
+    print(-a); // wrong
+           ^
+[line 21] '!' needs a bool, but this is an any. Take it out with match first, as in match a { n: number => ..., _ => ... }
+    print(!a); // wrong
+           ^
+[line 22] 'and' needs a bool on both sides, but this is an any. Take it out with match first, as in match a { n: number => ..., _ => ... }
+    print(a and true); // wrong
+          ^
+[line 23] 'or' needs a bool on both sides, but this is an any. Take it out with match first, as in match a { n: number => ..., _ => ... }
+    print(a or 1); // wrong
+          ^
+[line 23] 'or' needs a bool on both sides, but this is a number
+    print(a or 1); // wrong
+               ^
+[line 24] The condition of an if must be a bool, but this is an any. Take it out with match first, as in match a { n: number => ..., _ => ... }
+    if a { print(1); } // wrong
+       ^
+[line 25] Only structs have fields and methods, but this is an any. Take it out with match first, as in match a { n: number => ..., _ => ... }
+    print(a.name); // wrong
+          ^
+[line 26] Only structs have fields, but this is an any. Take it out with match first, as in match a { n: number => ..., _ => ... }
+    a.name = "Rex"; // wrong
+    ^
+[line 27] Only structs have fields and methods, but this is an any. Take it out with match first, as in match a { n: number => ..., _ => ... }
+    print(a.show()); // wrong
+          ^
+[line 28] Only functions can be called, but this is an any. Take it out with match first, as in match a { n: number => ..., _ => ... }
+    print(a()); // wrong
+          ^
+[line 29] Only lists and maps have elements, but this is an any. Take it out with match first, as in match a { n: number => ..., _ => ... }
+    print(a[0]); // wrong
+          ^
+[line 30] Only lists and maps have elements, but this is an any. Take it out with match first, as in match a { n: number => ..., _ => ... }
+    a[0] = 1; // wrong
+    ^
+[line 31] A for goes over a list or a map, but this is an any. Take it out with match first, as in match a { n: number => ..., _ => ... }
+    for x in a { print(x); } // wrong
+             ^
+[line 32] len takes a string, a list or a map, but this is an any. Take it out with match first, as in match a { n: number => ..., _ => ... }
+    print(len(a)); // wrong
+              ^
+[line 33] push adds to a list, but this is an any. Take it out with match first, as in match a { n: number => ..., _ => ... }
+    push(a, 1); // wrong
+         ^
+[line 34] has looks for a key in a map, but this is an any. Take it out with match first, as in match a { n: number => ..., _ => ... }
+    print(has(a, 1)); // wrong
+              ^
+[line 35] A map key must be a string, a number or a bool, but this is an any. Take it out with match first, as in match a { n: number => ..., _ => ... }
+    print({a: 1}); // wrong
+           ^
+[line 36] d must be a Dog, but this is an any. Take it out with match first, as in match a { n: number => ..., _ => ... }
+    def d: Dog = a; // wrong
+                 ^
+[line 37] Nothing tells what this empty list holds. Write its type, as in def names: [string] = []
+    def empty: any = []; // wrong
+                     ^^
+[line 38] '+' adds two numbers or two strings, but this is an any. Take it out with match first, as in match a { n: number => ..., _ => ... }
+    if a != nil { print(a + 1); } // wrong
+                        ^
+--- exit 65

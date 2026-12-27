@@ -1,0 +1,22 @@
+def log = [];
+def note<T>(x: T) { push(log, x); } // wrong
+def getters = [];
+def later<T>(x: T) { push(getters, def() = x); } // wrong
+struct Box { items = [] }
+def box = Box {};
+def fill<T>(x: T) { push(box.items, x); } // wrong
+struct Shared<T> { value: T, all = [] }
+def Shared.add(self) { push(self.all, self.value); } // wrong
+def map = {};
+def store<T>(x: T) { map["a"] = x; } // wrong
+def out<T>(x: T) {
+  struct Local { value: T }
+  Local { value: x }
+} // the block gives nothing back
+def leaves<T>(x: T) = {1: x};
+def result<T>(x: T) = match 1 { _ => { // wrong
+  struct Local { value: T }
+  Local { value: x }
+} };
+def some = def(x: number) = x;
+def change<T>(x: T) { some = def(y: T) = y; print(x); } // wrong

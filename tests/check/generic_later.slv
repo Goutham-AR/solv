@@ -1,0 +1,50 @@
+// What is empty can get T later
+struct Stack<T> { items: [T] = [] }
+def Stack.push(self, value: T) { push(self.items, value); }
+enum Option<T> { Some(value: T), None }
+def Option.or_else(self, other: T) -> T = match self { Option.Some(v) => v, Option.None => other };
+struct Pair<A, B> { a: A?, b: B? }
+def id<T>(x: T) -> T = x;
+def first<T>(list: [T]) -> T? = if len(list) == 0 { nil } else { list[0] };
+def total(s: Stack<number>) = len(s.items);
+
+def s = Stack {};
+s.push(1);
+print(s.items[0] + 1);
+def o = Option.None;
+print(o.or_else("a") + "b");
+def used = Stack {};
+print(total(used));
+def p = Pair { a: nil, b: nil };
+p.a = 1;
+p.b = "x";
+print(p);
+def written: Stack<number> = Stack {};
+print(written);
+def in_field = Stack { items: [Option.None] };
+in_field.push(Option.Some(true));
+print(in_field);
+def l = [];
+def f = first(l);
+push(l, 5);
+def n: number? = f;
+print(n);
+def same = [Option.None, Option.None];
+push(same, Option.Some(1));
+print(same);
+
+// A function with type parameters as a value, where its type is known
+def apply(f: def(number) -> number, x: number) = f(x);
+print(apply(id, 5));
+def ids: [def(string) -> string] = [id, id];
+print(ids[0]("a"));
+def g: def(number) -> number = id;
+print(g(3));
+def map<T, U>(list: [T], f: def(T) -> U) -> [U] {
+  def result = [];
+  for x in list { push(result, f(x)); }
+  result
+}
+def double<T>(x: T) -> [T] = [x, x];
+print(map([1], double));
+print(map([[1]], first));

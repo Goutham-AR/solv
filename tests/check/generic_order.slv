@@ -1,0 +1,33 @@
+// What tells the types of a call, and in which order
+
+// The place that the value goes to doesn't count for the T of a T? if an argument tells more
+def pick<T>(a: T, l: [T]) -> T { push(l, a); a }
+def numbers = [1];
+def picked: number? = pick(1, numbers);
+print(picked);
+
+// For a list written in place, it does
+def id<T>(x: T) -> T { x }
+def mixed: [any]? = id([1, "a"]);
+print(mixed);
+
+// So does an argument before it
+def last<T>(a: T, b: T) -> T { print(a); b }
+def things: [any] = [1];
+print(last(things, [1, "a"]));
+
+// Of two functions, the one that tells what the other gets is checked first
+def both<A, B, C>(g: def(B) -> C, f: def(A) -> B, a: A) -> C { g(f(a)) }
+print(both(def(y) = y + 1, def(x) = x * 2, 5));
+
+// Only the place can tell what this function gives
+def make<T>(f: def() -> T) -> T { f() }
+def nothing: number? = make(def() = nil);
+print(nothing);
+
+// If T is any, T? is any, too
+def firsts<T>(l: [T?]) -> T? { l[0] }
+print(firsts(things));
+def wrap<T>(x: T) -> [T?] { [x, nil] }
+def wrapped: [any] = wrap(1);
+print(wrapped);

@@ -1,0 +1,37 @@
+--- stdout
+--- stderr
+[line 1] Error at '[': A running program can't tell the types of what is inside a list or map. Put it in a variant of an enum of your own, and match that
+[line 2] Error at '{': A running program can't tell the types of what is inside a list or map. Put it in a variant of an enum of your own, and match that
+[line 3] Error at 'def': A running program can't tell the types of a function. Put it in a variant of an enum of your own, and match that
+[line 4] Error at 'def': A running program can't tell the types of a function. Put it in a variant of an enum of your own, and match that
+[line 5] Error at 'Stack': A running program can't tell the types between '<' and '>'. Put it in a variant of an enum of your own, and match that
+[line 6] Error at 'number': The type of a pattern can't end with '?'. Fit nil by itself, as in nil | _: number
+[line 7] Error at '[': The type of a pattern can't end with '?'. Fit nil by itself, as in nil | _: number
+[line 8] Error at 'any': Everything fits any, so leave out the type here
+[line 9] Error at 'any': Everything fits any, so leave out the type here
+[line 10] Error at ':': Expect '=>' after pattern
+[line 11] Error at ':': Expect '=>' after pattern
+[line 12] Error at ':': Expect '=>' after pattern
+[line 13] Error at '.': Expect '=>' after pattern
+[line 14] Error at ':': Expect '=>' after pattern
+[line 15] Error at '|': A pattern with '|' can't introduce names
+[line 16] Error at 'n': A pattern with '|' can't introduce names
+[line 17] Error at 'n': A pattern with '|' can't introduce names
+[line 18] Error at '|': A pattern with '|' can't introduce names
+[line 19] Error at 's': A name fits anything, so it can't be combined with '|'
+[line 20] Error at '_': A name fits anything, so it can't be combined with '|'
+[line 21] Error at '|': A name fits anything, so it can't be combined with '|'
+[line 22] Error at '|': A pattern with '|' can't introduce names
+[line 23] Error at 'n': A pattern with '|' can't introduce names
+[line 24] Error at '|': A pattern with '|' can't introduce names
+[line 25] Error at 'n': A pattern with '|' can't introduce names
+[line 26] Error at '[': A running program can't tell the types of what is inside a list or map. Put it in a variant of an enum of your own, and match that
+[line 27] Error at 'Stack': A running program can't tell the types between '<' and '>'. Put it in a variant of an enum of your own, and match that
+[line 28] Error at '[': A running program can't tell the types of what is inside a list or map. Put it in a variant of an enum of your own, and match that
+[line 29] Error at 'n': Already variable with this name in this scope
+[line 30] Error at '5': Expect '=>' after pattern
+[line 31] Error at ',': Expect '=>' after pattern
+[line 32] Error at '[': A running program can't tell the types of what is inside a list or map. Put it in a variant of an enum of your own, and match that
+[line 32] Error at ')': Expect expression
+[line 32] Error at ')': Expect expression
+--- exit 65

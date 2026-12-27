@@ -1,0 +1,23 @@
+struct Stack<T> { items: [T] = [] }
+def Stack.push(self, value: T) { push(self.items, value); }
+enum Option<T> { Some(value: T), None }
+enum Result<T, E> { Ok(value: T), Err(error: E) }
+def id<T>(x: T) -> T = x;
+def first<T>(list: [T]) -> T? = if len(list) == 0 { nil } else { list[0] };
+def s = Stack {}; // wrong
+def o = Option.None; // wrong
+def r = Result.Ok(1); // wrong
+def f = first([]); // wrong
+print(first([])); // wrong
+def g = id; // wrong
+def fs = [id]; // wrong
+print(id); // wrong
+def early = Stack {};
+print(len(early.items[0])); // wrong
+early.push(1);
+def twice = Stack {};
+twice.push(1);
+twice.push("a"); // wrong
+def only_nil = Stack {};
+only_nil.push(nil); // wrong
+id = def(x: number) = x; // wrong

@@ -59,6 +59,7 @@ typedef struct Function {
     bool             has_self;    /* whether it is called on a value */
     Type*            type;
     Scope*           scope;       /* of its parameters, but at first with only its type parameters */
+    struct TypeInfo* info;        /* that of the struct or enum of a method, or NULL */
     Progress         progress;
     Type*            last_value;  /* what its last line gives, or NULL, if no written type says so */
     bool             returns_value; /* although it has no '->', which has been reported */
@@ -106,12 +107,20 @@ typedef struct Variable {
 typedef struct TypeName {
     Token            name;
     const Node*      node;
-    Type*            type;  /* an error for everything that can't be checked yet */
+    Type*            type;
     TypeInfo*        info;  /* NULL if it is a type parameter */
     Scope*           scope; /* has only its type parameters */
-    int              parameter_count;
     struct TypeName* next;
 } TypeName;
+
+/* A type that takes the place of a type parameter, see check_keys(). */
+typedef struct KeyCheck {
+    Type*            parameter;
+    Type*            type;
+    const Node*      node;
+    struct KeyCheck* next;
+    struct KeyCheck* previous;
+} KeyCheck;
 
 /* The function whose code is being checked, or the default of a field. NULL for top-level code. */
 typedef struct {
@@ -132,7 +141,9 @@ struct Scope {
     Function*   methods;   /* those declared in it, of any struct */
     const Node* last_effect; /* the last code directly in it that can take a value out of it, or NULL */
     int         level;       /* how many scopes are around it, 0 for the top level */
-    int         enum_level;  /* that of the innermost block with an enum around this point, see leaves_block() */
+    Type**      parameters;  /* its type parameters */
+    int         parameter_count;
+    int         enum_level;  /* that of the innermost block with an enum or function with type parameters around this point, see leaves_block() */
 };
 
 typedef struct {
@@ -151,6 +162,8 @@ typedef struct {
     Function*     called;    /* by the last call that gave nothing back, NULL if it isn't known */
     const Token*  called_name; /* or NULL */
     Code*         values;    /* the functions that are used as values */
+    KeyCheck*     first_key_check;
+    KeyCheck*     last_key_check;
     TopLevelCall* calls;
     int           call_count;
     int           call_capacity;
@@ -176,6 +189,8 @@ typedef struct {
     bool         or_nil;  /* nil will do, too */
     bool         exact;   /* the types must be the same, although a T is allowed in place of a T? elsewhere */
     bool         is_left_of_or; /* something that can be nil will do, too */
+    bool         or_any;  /* an any will do, too */
+    bool         is_hint; /* the type is only a guess, which nothing has to follow */
     Wording      wording;
     const char*  what;    /* for messages, a format for `name` and `position` */
     const Token* name;    /* with RULE and COMPARE that of the operator */
@@ -193,6 +208,21 @@ static const Want ANY_VALUE  = {.use = NEEDED};
 
 /* For a value that goes with a mistake that was already reported, so that its own type can't be wrong. */
 static inline Want anything(void) { return (Want){.use = NEEDED, .type = simple_type(TYPE_ERROR)}; }
+
+/* A type for one use of something with type parameters, and what these stand for there. */
+typedef struct {
+    Type*  type;
+    Type** unknowns; /* those that are new */
+    int    count;
+} Made;
+
+/* What a call, struct or variant gets for one of its parts. */
+typedef struct {
+    const Node* node;
+    Want        want;
+    Type*       found;   /* its type, if that has to be compared later, or NULL */
+    bool        is_left; /* it still has to be checked */
+} Argument;
 
 /* What is known about variables after a condition, for each of its results. */
 typedef struct {
@@ -218,18 +248,16 @@ void add_text(Text* text, const char* format, ...);
 TypeError* report_text(Checker* c, const char* start, int length, const Text* text);
 TypeError* report(Checker* c, const Node* node, const char* format, ...);
 TypeError* report_token(Checker* c, const Token* token, const char* format, ...);
-Type* cannot_check(Checker* c, const Node* node, int length, const char* what);
-Type* report_unknown(Checker* c, const Node* node, Type* type);
+Type* cannot_check(Checker* c, const Node* node);
 Type* report_only_nil(Checker* c, const Node* node, const Token* name);
 Type* report_leaving(Checker* c, const Node* node, const Type* type);
 const Node* without_brackets(const Node* node);
-bool is_kind(Type* type, TypeKind kind);
 void add_what(Text* text, const Want* want);
 void report_mismatch(Checker* c, const Node* node, Type* found, const Want* want);
 Type* never_nil(Checker* c, const Node* node, Type* type, const char* use, const Token* name);
 Type* declared_optional(const Checker* c, const Node* node);
 bool could_be_nil(const Checker* c, const Node* node, Type* type);
-Type* or_nil(Checker* c, const Node* node, Type* type, bool can_be_nil);
+Type* or_nil(Checker* c, Type* type, bool can_be_nil);
 Type* finish(Checker* c, const Node* node, Type* type, const Want* want);
 bool is_lost(Type* type);
 Type* kept(Type* type);
@@ -245,22 +273,39 @@ void calls_code(Checker* c, const Node* node, Code* code);
 void becomes_value(Checker* c, Code* code);
 Type* built_in_type(const Token* name);
 Type* written_type(Checker* c, const Node* node);
-void add_type_parameters(Checker* c, Scope* scope, const NodeList* list);
+
+/* ── check_generics.c: Type parameters and unknown types ── */
+
+void add_type_parameters(Checker* c, Scope* scope, const Token* owner, const NodeList* list, bool of_function);
+void check_parameter_names(Checker* c, const Scope* scope);
+void check_type_name(Checker* c, const TypeName* type_name);
+void check_used_in_function(Checker* c, const Function* function);
+void check_used_in_type(Checker* c, const TypeInfo* info);
+void check_keys(Checker* c);
+Type* with_written_types(Checker* c, const Node* node, const TypeInfo* info, Type** arguments);
+Made make_value(Checker* c, const Node* node, const TypeInfo* info);
+Made use_function(Checker* c, const Node* node, const Function* function, Type* receiver);
+Type* part_of_value(Checker* c, Type* of, const TypeInfo* info, Type* type);
+void check_arguments(Checker* c, const Made* made, Argument* arguments, int count, const Want* want);
+Type* report_unknown(Checker* c, const Node* node, Type* type);
+void report_nil_for_unknown(Checker* c, const Node* node, Type* type);
+void check_unknown(Checker* c);
 
 /* ── check_functions.c: Functions, calls and variables ── */
 
-Function* prepare_function(Checker* c, const Node* node, const Token* name, Scope* outer, Type* self, Type* known);
+Function* prepare_function(Checker* c, const Node* node, const Token* name, Scope* outer, TypeInfo* info, Type* self, Type* known);
 void check_function(Checker* c, Function* function);
 Type* type_of_function(Checker* c, Function* function);
 Type* function_value(Checker* c, const Node* node, const Want* want);
 void return_statement(Checker* c, const Node* node);
-Type* call_value(Checker* c, const Node* node, Type* left);
-Type* invoke_method(Checker* c, const Node* node, Type* left);
+Type* call_value(Checker* c, const Node* node, Type* left, const Want* want);
+Type* invoke_method(Checker* c, const Node* node, Type* left, const Want* want);
 void check_global(Checker* c, Variable* variable, bool is_jump);
 Type* type_of_variable(Checker* c, Variable* variable);
 Variable* existing_variable(Checker* c, const Token* name);
-Type* variable_use(Checker* c, const Node* node);
 bool can_be_nil(Type* value);
+bool is_not_nil(Type* value);
+Type* variable_use(Checker* c, const Node* node);
 Type* assign(Checker* c, const Node* node);
 
 /* ── check_types.c: Structs and enums ── */
@@ -268,14 +313,14 @@ Type* assign(Checker* c, const Node* node);
 Field* find_field(const TypeInfo* info, const Token* name);
 Function* find_method(const TypeInfo* info, const Token* name);
 void check_default(Checker* c, TypeInfo* info, Field* field);
-Type* use_method(Checker* c, const Node* node, Function* method);
+Made use_method(Checker* c, const Node* node, Function* method, Type* receiver);
 bool is_enum(const TypeInfo* info);
 void add_variant(Text* text, const TypeInfo* info, const Variant* variant);
-Type* variant_value(Checker* c, const Node* node, const TypeInfo* info, const Variant* variant);
-Type* get_field(Checker* c, const Node* node, Type* left);
+Type* variant_value(Checker* c, const Node* node, const TypeInfo* info, const Variant* variant, const Want* want);
+Type* get_field(Checker* c, const Node* node, Type* left, const Want* want);
 Type* type_after(Type* type, Type* value);
 Type* set_field(Checker* c, const Node* node, Type* left);
-Type* struct_value(Checker* c, const Node* node, Type* left);
+Type* struct_value(Checker* c, const Node* node, Type* left, const Want* want);
 
 /* ── check_values.c: Lists, maps, operators, conditions and if ── */
 

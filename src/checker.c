@@ -30,20 +30,26 @@ static Type* expression_after_left(Checker* c, const Node* node, Type* left, con
     case NODE_OR:           return either_way(c, node);
     case NODE_VARIABLE:     return variable_use(c, node);
     case NODE_ASSIGN:       return assign(c, node);
-    case NODE_CALL:         return call_value(c, node, left);
-    case NODE_GET_FIELD:    return get_field(c, node, left);
+    case NODE_CALL:         return call_value(c, node, left, want);
+    case NODE_GET_FIELD:    return get_field(c, node, left, want);
     case NODE_SET_FIELD:    return set_field(c, node, left);
-    case NODE_INVOKE:       return invoke_method(c, node, left);
+    case NODE_INVOKE:       return invoke_method(c, node, left, want);
     case NODE_GET_INDEX:    return index_value(c, node, left);
     case NODE_SET_INDEX:    return set_index(c, node, left);
     case NODE_LIST:         return list_value(c, node, want);
     case NODE_MAP:          return map_value(c, node, want);
-    case NODE_STRUCT_VALUE: return struct_value(c, node, left);
+    case NODE_STRUCT_VALUE: return struct_value(c, node, left, want);
     case NODE_IF:           return if_expression(c, node, want);
     case NODE_FUNCTION:     return function_value(c, node, want);
     case NODE_MATCH:        return match_expression(c, node, want);
-    default:                return cannot_check(c, node, node->length, "this");
+    default:                return cannot_check(c, node);
     }
+}
+
+/* Whether the type of an expression can have more parts than all types before it. */
+static bool makes_type(const Node* node) {
+    return node->type == NODE_CALL || node->type == NODE_INVOKE || node->type == NODE_STRUCT_VALUE || node->type == NODE_LIST ||
+           node->type == NODE_MAP || node->type == NODE_GET_FIELD;
 }
 
 Type* expression(Checker* c, const Node* node, const Want* want) {
@@ -54,6 +60,12 @@ Type* expression(Checker* c, const Node* node, const Want* want) {
     for (; part != node; part = part->outer) type = expression_after_left(c, part, type, &ANY_VALUE);
     type = expression_after_left(c, node, type, want);
     c->depth--;
+    if (makes_type(node) && (c->types.gave_up || is_too_big(type))) {
+        c->types.gave_up = false;
+        if (!is_kind(type, TYPE_ERROR)) report(c, node, "There are too many types inside each other to check this");
+        quiet(type);
+        return simple_type(TYPE_ERROR);
+    }
     /* These have passed on what is needed to the expressions in them. */
     if (node->type == NODE_GROUPING || node->type == NODE_IF || node->type == NODE_MATCH) return type;
     return finish(c, node, type, want);
@@ -75,7 +87,7 @@ Type* variable_value(Checker* c, const Node* node, Type* written) {
     }
     Want  want = {.use = NEEDED, .type = written, .what = "%N", .name = name};
     Type* type = expression(c, node->as.value, &want);
-    flow_find(&c->flow, name)->starts_not_nil = !can_be_nil(type);
+    flow_find(&c->flow, name)->starts_not_nil = is_not_nil(type);
     if (written != NULL) return written;
     return is_kind(type, TYPE_NIL) ? report_only_nil(c, node->as.value, name) : kept(type);
 }
@@ -103,7 +115,7 @@ static void function_declaration(Checker* c, const Node* node) {
         check_function(c, find_declared(c->globals.variables, node)->function);
         return;
     }
-    Function* function = prepare_function(c, node->as.value, &node->as.name, c->scope, NULL, NULL);
+    Function* function = prepare_function(c, node->as.value, &node->as.name, c->scope, NULL, NULL, NULL);
     add_variable(c, c->scope, &node->as.name, NULL)->function = function;
     check_function(c, function);
 }
@@ -175,7 +187,7 @@ static void for_in_statement(Checker* c, const Node* node) {
     if      (type->kind == TYPE_LIST)    item = type->as.collection.element;
     else if (type->kind == TYPE_MAP)     item = type->as.collection.key;
     else if (type->kind == TYPE_UNKNOWN) report_unknown(c, node->as.loop.list, type);
-    else if (!is_lost(type)) report(c, node->as.loop.list, "A for goes over a list or a map, but this is %T", type);
+    else if (!is_lost(type)) report(c, node->as.loop.list, "A for goes over a list or a map, but this is %H", type);
 
     Scope* outer = c->scope;
     c->scope     = new_scope(c, outer);
@@ -229,7 +241,7 @@ static bool statement(Checker* c, const Node* node) {
     case NODE_STRUCT:
     case NODE_ENUM:         type_declaration(c, node);     break;
     default:
-        cannot_check(c, node, node->length, "this");
+        cannot_check(c, node);
         break;
     }
     return false;
@@ -242,14 +254,12 @@ static void collect_type_name(Checker* c, const Node* node) {
     TypeName* type_name        = POOL_NEW(&c->pool, TypeName);
     type_name->name            = node->as.name;
     type_name->node            = node;
-    type_name->type            = simple_type(TYPE_ERROR);
     type_name->scope           = new_scope(c, c->scope);
-    type_name->parameter_count = node->as.type_parameters.count;
     type_name->next            = c->scope->type_names;
     c->scope->type_names       = type_name;
     if (built_in_type(&node->as.name) != NULL)
         report_token(c, &node->as.name, "%N is a built-in type, so this needs another name", &node->as.name);
-    add_type_parameters(c, type_name->scope, &node->as.type_parameters);
+    add_type_parameters(c, type_name->scope, &node->as.name, &node->as.type_parameters, false);
 
     bool      is_enum = node->type == NODE_ENUM;
     int       count   = node->as.parts.count;
@@ -264,6 +274,8 @@ static void collect_type_name(Checker* c, const Node* node) {
     type->as.declared.info  = info;
     type->as.declared.name  = info->name;
     type->as.declared.level = c->scope->enum_level;
+    type->as.declared.arguments      = type_name->scope->parameters;
+    type->as.declared.argument_count = type_name->scope->parameter_count;
     if (is_enum) {
         type->as.declared.variants      = POOL_ARRAY(&c->pool, Variant, count);
         type->as.declared.variant_count = count;
@@ -345,7 +357,7 @@ static void collect_method(Checker* c, const Node* node) {
     TypeName*    type_name = type_of_method(c, node);
     TypeInfo*    info      = type_name != NULL ? type_name->info : NULL;
     Function*    method    = prepare_function(c, node->as.method.function, name,
-                                          type_name != NULL ? type_name->scope : c->scope,
+                                          type_name != NULL ? type_name->scope : c->scope, info,
                                           info != NULL ? info->type : simple_type(TYPE_ERROR), NULL);
     method->declaration    = node;
     if (c->scope == &c->globals) method->code.global_method = method;
@@ -397,6 +409,8 @@ static void collect(Checker* c, const Node* node) {
     }
     for (const TypeName* type_name = c->scope->type_names; type_name != NULL; type_name = type_name->next) {
         if (type_name->info == NULL) continue; /* a type parameter of the function with this block */
+        check_type_name(c, type_name);
+        check_parameter_names(c, type_name->scope);
         if (is_enum(type_name->info)) collect_variants(c, type_name);
         else                          collect_fields(c, type_name);
         if (is_global) find_declared(c->globals.variables, type_name->node)->type = type_name->info->itself;
@@ -405,7 +419,7 @@ static void collect(Checker* c, const Node* node) {
         if (part->type == NODE_DEF_METHOD) collect_method(c, part);
         if (!is_global) continue;
         if (part->type == NODE_DEF_FUNCTION) {
-            Function* function = prepare_function(c, part->as.value, &part->as.name, c->scope, NULL, NULL);
+            Function* function = prepare_function(c, part->as.value, &part->as.name, c->scope, NULL, NULL, NULL);
             find_declared(c->globals.variables, part)->function = function;
         } else if (part->type == NODE_DEF_VARIABLE && part->as.annotation != NULL) {
             find_declared(c->globals.variables, part)->type = written_type(c, part->as.annotation);
@@ -426,6 +440,13 @@ static void report_no_value(Checker* c, const Token* at, const Want* want, const
     add_text(&text, ", but %s", why);
     if (want->type != NULL) quiet(want->type);
     report_text(c, at->start, at->length, &text);
+}
+
+/* Reports the type parameters of structs and enums in the current scope that nothing uses. */
+static void check_types_used(Checker* c) {
+    for (const TypeName* type_name = c->scope->type_names; type_name != NULL; type_name = type_name->next) {
+        if (type_name->info != NULL) check_used_in_type(c, type_name->info);
+    }
 }
 
 /*
@@ -449,8 +470,12 @@ Type* statements(Checker* c, const Node* node, const Want* want) {
         const Node* value       = part->as.value;
         type = settled(value->type == NODE_BLOCK ? block(c, value, needed) : expression(c, value, needed));
         if (type->kind == TYPE_NEVER) ends = true;
-        if (gives_value) return ends ? simple_type(TYPE_NEVER) : type;
+        if (gives_value) {
+            check_types_used(c);
+            return ends ? simple_type(TYPE_NEVER) : type;
+        }
     }
+    check_types_used(c);
     if (ends) return simple_type(TYPE_NEVER);
     if (want->use != NEEDED) return simple_type(TYPE_NOTHING);
 
@@ -471,7 +496,7 @@ Type* block(Checker* c, const Node* node, const Want* want) {
     Type* type   = statements(c, node, want);
     c->scope     = outer;
     if (!is_value_type(type)) return type;
-    const Type* leaving = leaves_block(type, outer->level);
+    const Type* leaving = leaves_block(type, outer->level, NULL, NULL);
     return leaving == NULL ? type : report_leaving(c, end_of_block(node), leaving);
 }
 
@@ -552,18 +577,6 @@ static void check_early_calls(Checker* c) {
     }
 }
 
-/* Reports the empty lists and maps whose type nothing has settled. */
-static void check_unknown(Checker* c) {
-    for (Type* type = c->types.first_unknown; type != NULL; type = type->as.unknown.next) {
-        if (type->as.unknown.settled != NULL || type->as.unknown.quiet) continue;
-        const Node* node = type->as.unknown.node;
-        if (node->type == NODE_LIST)
-            report(c, node, "Nothing tells what this empty list holds. Write its type, as in def names: [string] = []");
-        else
-            report(c, node, "Nothing tells what this empty map holds. Write its type, as in def ages: {string: number} = {}");
-    }
-}
-
 /* Adds what is known about a function in the message only now that its code is checked. */
 static void complete_message(Checker* c, TypeError* error) {
     const Function* function = error->about;
@@ -611,6 +624,7 @@ bool check_types(Heap* heap, const Node* program, const char* source) {
 
     statements(&c, program, &DROP);
     check_unknown(&c);
+    check_keys(&c);
     check_early_calls(&c);
     complete_messages(&c);
     bool correct = c.errors.count == 0;

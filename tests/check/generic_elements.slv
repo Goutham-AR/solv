@@ -1,0 +1,30 @@
+// Several arguments that give T itself follow the rules for the elements of a list
+struct Pair<T> { a: T, b: T }
+enum Two<T> { Both(a: T, b: T), One(a: T) }
+def either<T>(a: T, b: T, first: bool) -> T = if first { a } else { b };
+def or_else<T>(a: T?, b: T) -> T = a or b;
+def put<T>(x: T, list: [T]) { push(list, x); }
+def first_of<T>(a: T, list: [T]) -> T { a }
+def x: number? = either(1, nil, true);
+def y: number? = either(nil, 1, true);
+print(x); print(y);
+def p: Pair<number?> = Pair { a: nil, b: 2 };
+def q = Pair { b: 2, a: nil };
+def same: Pair<number?> = q;
+def t = Two.Both(nil, "a");
+def both: Two<string?> = t;
+print(p); print(same); print(both);
+print(either([], [1], false));
+print(or_else(nil, 5) + or_else(1, 5));
+def maybe: [number?] = [1, nil];
+put(5, maybe);
+put(nil, maybe);
+print(maybe);
+def z: number? = or_else(x, y);
+print(z);
+
+// What comes before can be nil, so T can be too
+def item: number? = 3;
+print([item, first_of(nil, [nil])]);
+def place: number? = first_of(nil, [nil, nil]);
+print(place);

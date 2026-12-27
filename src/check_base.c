@@ -6,9 +6,11 @@
 
 /*
  * %s: a string, %d: a number, %N: the text of a Token*, %Y: a type as written,
- * %T: a type in a sentence, %A: a number of arguments.
+ * %T: a type in a sentence, %H: the same, but if nothing can be done with its values,
+ * this returns it, for add_hint(). %A: a number of arguments.
  */
-static void add_format(Text* text, const char* format, va_list args) {
+static Type* add_format(Text* text, const char* format, va_list args) {
+    Type* hidden = NULL;
     for (const char* c = format; *c != '\0'; c++) {
         if (*c != '%') {
             text_add(text, c, 1);
@@ -23,8 +25,9 @@ static void add_format(Text* text, const char* format, va_list args) {
             break;
         }
         case 'Y': write_type(text, va_arg(args, Type*), false); break;
-        case 'T': {
+        case 'T': case 'H': {
             Type* type = va_arg(args, Type*);
+            if (*c == 'H') hidden = type;
             describe_type(text, type, false);
             quiet(type); /* that nothing settles it can be because of this mistake */
             break;
@@ -37,6 +40,22 @@ static void add_format(Text* text, const char* format, va_list args) {
             break;
         }
         }
+    }
+    return hidden;
+}
+
+/* Tells how to use a value whose type says nothing about it: an any, or one of a type parameter. */
+static void add_hint(Text* text, const char* start, int length, Type* type) {
+    type = settled(type);
+    if (type->kind == TYPE_PARAMETER) {
+        const Token* name = &type->as.parameter.name;
+        add_text(text, ". %N can be any type here, so take a function as a parameter that does this, as in f: def(%N) -> number",
+                 name, name);
+    } else if (type->kind == TYPE_ANY) {
+        bool is_short = length <= 20 && memchr(start, '\n', (size_t)length) == NULL;
+        text_add_string(text, ". Take it out with match first, as in match ");
+        text_add(text, is_short ? start : "x", is_short ? length : 1);
+        text_add_string(text, " { n: number => ..., _ => ... }");
     }
 }
 
@@ -57,8 +76,9 @@ TypeError* report(Checker* c, const Node* node, const char* format, ...) {
     Text    text = {.pool = &c->pool};
     va_list args;
     va_start(args, format);
-    add_format(&text, format, args);
+    Type* hidden = add_format(&text, format, args);
     va_end(args);
+    if (hidden != NULL) add_hint(&text, node->start, node->length, hidden);
     return report_text(c, node->start, node->length, &text);
 }
 
@@ -66,29 +86,15 @@ TypeError* report_token(Checker* c, const Token* token, const char* format, ...)
     Text    text = {.pool = &c->pool};
     va_list args;
     va_start(args, format);
-    add_format(&text, format, args);
+    Type* hidden = add_format(&text, format, args);
     va_end(args);
+    if (hidden != NULL) add_hint(&text, token->start, token->length, hidden);
     return report_text(c, token->start, token->length, &text);
 }
 
-/* Reports a part of the program that this checker doesn't cover. */
-Type* cannot_check(Checker* c, const Node* node, int length, const char* what) {
-    Text text = {.pool = &c->pool};
-    add_text(&text, "The checker can't check %s yet", what);
-    report_text(c, node->start, length, &text);
-    return simple_type(TYPE_ERROR);
-}
-
-/* Something whose type is needed now, but only depends on an empty list or map. */
-Type* report_unknown(Checker* c, const Node* node, Type* type) {
-    if (type->as.unknown.quiet) return simple_type(TYPE_ERROR);
-    const Node* empty   = type->as.unknown.node;
-    bool        is_list = empty->type == NODE_LIST;
-    report(c, node, "The type of this isn't known yet, because nothing before it tells what the empty %s on line %d holds. "
-                    "Write its type, as in %s",
-           is_list ? "list" : "map", empty->line,
-           is_list ? "def names: [string] = []" : "def ages: {string: number} = {}");
-    quiet(type);
+/* For a kind of node that the checker doesn't know. There is none, but it must never accept one. */
+Type* cannot_check(Checker* c, const Node* node) {
+    report(c, node, "The checker can't check this yet");
     return simple_type(TYPE_ERROR);
 }
 
@@ -100,6 +106,16 @@ Type* report_only_nil(Checker* c, const Node* node, const Token* name) {
 
 /* A value that would get out of the block with its enum, see leaves_block(). */
 Type* report_leaving(Checker* c, const Node* node, const Type* type) {
+    if (type->kind == TYPE_PARAMETER) {
+        const Token* name = &type->as.parameter.name;
+        report(c, node, "No value of type %N can get out of %N this way. %N can be another type each time, so what keeps it could hold anything",
+               name, &type->as.parameter.owner, name);
+        return simple_type(TYPE_ERROR);
+    }
+    if (type->kind != TYPE_STRUCT && type->kind != TYPE_ENUM) {
+        report(c, node, "There are too many types inside each other to check this");
+        return simple_type(TYPE_ERROR);
+    }
     const Token* name = &type->as.declared.name;
     report(c, node, "No value of %N can get out of the block that %N is in, because each time the block runs, it makes a new %N",
            name, name, name);
@@ -110,8 +126,6 @@ const Node* without_brackets(const Node* node) {
     while (node->type == NODE_GROUPING) node = node->as.value;
     return node;
 }
-
-bool is_kind(Type* type, TypeKind kind) { return settled(type)->kind == kind; }
 
 void add_what(Text* text, const Want* want) {
     for (const char* c = want->what; *c != '\0'; c++) {
@@ -158,6 +172,14 @@ void report_mismatch(Checker* c, const Node* node, Type* found, const Want* want
     if (want->wording == COMPARE) add_text(&text, ". The left side is %s", expected.chars);
     add_text(&text, ", but this is %s", actual.chars);
     add_check(&text, node, found, want);
+    if (is_kind(want->type, TYPE_PARAMETER) && !is_kind(found, TYPE_PARAMETER) && want->wording == MUST_BE) {
+        const Token* name = &without_nil(want->type)->as.parameter.name;
+        add_text(&text, ". %N can be any type here, so this needs a value that came in as a %N, or a function as a parameter that gives one, "
+                        "as in f: def() -> %N", name, name, name);
+    } else {
+        add_hint(&text, node->start, node->length, found);
+        if (is_kind(want->type, TYPE_PARAMETER) && !is_kind(found, TYPE_PARAMETER)) add_hint(&text, node->start, node->length, want->type);
+    }
     if (want->wording == MUST_BE && is_kind(found, TYPE_NIL) && !has_gaps(want->type))
         add_text(&text, ". Only a type with '?' can hold nil, as in %Y", optional_type(&c->types, want->type));
     report_text(c, node->start, node->length, &text);
@@ -244,12 +266,11 @@ bool could_be_nil(const Checker* c, const Node* node, Type* type) {
  * The type of something that is either of type `type` or, with `can_be_nil`, nil. The
  * first is NEVER if it is always nil.
  */
-Type* or_nil(Checker* c, const Node* node, Type* type, bool can_be_nil) {
+Type* or_nil(Checker* c, Type* type, bool can_be_nil) {
     type = settled(type);
-    if (!can_be_nil || type->kind == TYPE_OPTIONAL || type->kind == TYPE_ERROR || type->kind == TYPE_NOTHING) return type;
-    if (type->kind == TYPE_NEVER)   return simple_type(TYPE_NIL);
-    if (type->kind == TYPE_UNKNOWN) return report_unknown(c, node, type);
-    return optional_type(&c->types, type);
+    if (!can_be_nil || type->kind == TYPE_ERROR || type->kind == TYPE_NOTHING) return type;
+    if (type->kind == TYPE_NEVER) return simple_type(TYPE_NIL);
+    return settled(optional_type(&c->types, type)); /* it stays the same if it already is a 'T?' or any */
 }
 
 /* ── Values in their place ── */
@@ -282,36 +303,33 @@ Type* finish(Checker* c, const Node* node, Type* type, const Want* want) {
     default:
         break;
     }
-    if (want->type == NULL) return type;
+    if (want->type == NULL || want->is_hint) return type;
+    if (want->or_any && type->kind == TYPE_ANY) return type;
     if (want->is_left_of_or && (type->kind == TYPE_OPTIONAL || declared_optional(c, node) != NULL)) return type;
 
-    switch (want->exact ? fit(want->type, type) : fit_value(want->type, type, want->or_nil)) {
+    switch (want->exact ? fit(&c->types, want->type, type) : fit_value(&c->types, want->type, type, want->or_nil)) {
     case FITS:
-        return type;
+        return is_kind(want->type, TYPE_ANY) ? settled(want->type) : type; /* no one can tell what it was */
     case FITS_NOT:
-        if (type->kind == TYPE_OPTIONAL && !want->exact && want->before == NULL && fit(want->type, without_nil(type)) == FITS)
+        if (type->kind == TYPE_OPTIONAL && !want->exact && want->before == NULL && fit(&c->types, want->type, without_nil(type)) == FITS)
             report_can_be_nil(c, node, type, want);
         else
             report_mismatch(c, node, type, want);
         break;
-    case FITS_NOT_BY_NIL: {
-        const Node* empty = settled(want->type)->as.unknown.node;
-        report(c, node, "Nothing before this tells what the empty %s on line %d can hold besides nil. Write its type, as in %s",
-               empty->type == NODE_LIST ? "list" : "map", empty->line,
-               empty->type == NODE_LIST ? "def names: [string?] = []" : "def ages: {string: number?} = {}");
+    case FITS_NOT_BY_NIL:
+        report_nil_for_unknown(c, node, settled(want->type));
         quiet(want->type);
         break;
-    }
-    case FITS_NOT_OUTSIDE: {
-        Type* leaving = leaves_block(type, 0);
-        report_leaving(c, node, leaving != NULL ? leaving : leaves_block(want->type, 0));
+    case FITS_NOT_OUTSIDE:
+        report_leaving(c, node, c->types.culprit);
         quiet(want->type);
         quiet(type);
         break;
-    }
     case FITS_NOT_AS_KEY:
-        report(c, node, "A map key must be a string, a number or a bool, but this is %T", type);
+        if (settled(type) == c->types.culprit) report(c, node, "A map key must be a string, a number or a bool, but this is %H", type);
+        else report(c, node, "A map key must be a string, a number or a bool, and not %T", c->types.culprit);
         quiet(want->type);
+        quiet(type);
         break;
     case FITS_INSIDE_ITSELF:
         report(c, node, "This would put a list or map into itself, and no type can describe that");
@@ -434,35 +452,47 @@ void becomes_value(Checker* c, Code* code) {
 
 /* ── Written types ── */
 
-static bool is_name(const Token* token, const char* name) {
-    return token->length == (int)strlen(name) && memcmp(token->start, name, (size_t)token->length) == 0;
-}
-
 /* Returns the type that is always there under a name, or NULL if there is none. */
 Type* built_in_type(const Token* name) {
-    if (is_name(name, "number")) return simple_type(TYPE_NUMBER);
-    if (is_name(name, "string")) return simple_type(TYPE_STRING);
-    if (is_name(name, "bool"))   return simple_type(TYPE_BOOL);
-    if (is_name(name, "any"))    return simple_type(TYPE_ERROR);
+    if (token_is(name, "number")) return simple_type(TYPE_NUMBER);
+    if (token_is(name, "string")) return simple_type(TYPE_STRING);
+    if (token_is(name, "bool"))   return simple_type(TYPE_BOOL);
+    if (token_is(name, "any"))    return simple_type(TYPE_ANY);
     return NULL;
 }
 
 static Type* named_type(Checker* c, const Node* node) {
-    const Token* name = &node->as.name;
-    for (const Node* part = node->as.parts.first; part != NULL; part = part->next) written_type(c, part);
+    const Token* name      = &node->as.name;
+    int          given     = node->as.parts.count;
+    Type**       arguments = POOL_ARRAY(&c->pool, Type*, given);
+    int          i         = 0;
+    for (const Node* part = node->as.parts.first; part != NULL; part = part->next) arguments[i++] = written_type(c, part);
 
-    Type* built_in = built_in_type(name);
-    if (built_in != NULL && built_in->kind == TYPE_ERROR) return cannot_check(c, node, name->length, "'any'");
+    Type*           built_in  = built_in_type(name);
     const TypeName* type_name = built_in == NULL ? find_type_name(c, name) : NULL;
     if (built_in == NULL && type_name == NULL) {
         report_token(c, name, "There is no type called %N", name);
         return simple_type(TYPE_ERROR);
     }
-    if (node->as.parts.count > 0 && (built_in != NULL || type_name->parameter_count == 0)) {
+    if (built_in == NULL && type_name->info == NULL) type_name->type->as.parameter.is_used = true;
+    const TypeInfo* info   = built_in == NULL ? type_name->info : NULL;
+    int             needed = info != NULL ? info->scope->parameter_count : 0;
+    if (given > 0 && needed == 0) {
         report(c, node, "%N has no type parameters, so no '<' can follow", name);
         return simple_type(TYPE_ERROR);
     }
-    return built_in != NULL ? built_in : type_name->type;
+    if (given != needed) {
+        Text text = {.pool = &c->pool};
+        if (given == 0) add_text(&text, "%N needs %s after it, as in %N<", name, needed == 1 ? "a type" : "types", name);
+        else            add_text(&text, "%N needs %d type%s and not %d, as in %N<", name, needed, needed == 1 ? "" : "s", given, name);
+        for (i = 0; i < needed; i++) text_add_string(&text, i == 0 ? "number" : ", number");
+        text_add_string(&text, ">");
+        report_text(c, node->start, node->length, &text);
+        return simple_type(TYPE_ERROR);
+    }
+    if (built_in != NULL) return built_in;
+    if (info != NULL) return with_written_types(c, node, info, arguments);
+    return type_name->type;
 }
 
 Type* written_type(Checker* c, const Node* node) {
@@ -493,18 +523,5 @@ Type* written_type(Checker* c, const Node* node) {
     }
     default:
         return simple_type(TYPE_ERROR);
-    }
-}
-
-/* Adds the names in '<' and '>' to a scope. They fit everywhere, because they can't be checked yet. */
-void add_type_parameters(Checker* c, Scope* scope, const NodeList* list) {
-    if (list->count == 0) return;
-    cannot_check(c, list->first, list->first->length, "type parameters");
-    for (const Node* node = list->first; node != NULL; node = node->next) {
-        TypeName* type_name = POOL_NEW(&c->pool, TypeName);
-        type_name->name     = node->as.name;
-        type_name->type     = simple_type(TYPE_ERROR);
-        type_name->next     = scope->type_names;
-        scope->type_names   = type_name;
     }
 }

@@ -1,0 +1,33 @@
+struct Stack<T> { items: [T] = [] }
+enum Option<T> { Some(value: T), None }
+def map<T, U>(list: [T], f: def(T) -> U) -> [U] {
+  def result = [];
+  for x in list { push(result, f(x)); }
+  result
+}
+def map2<T, U>(f: def(T) -> U, list: [T]) -> [U] = map(list, f);
+def id<T>(x: T) -> T = x;
+def put<T>(list: [T], x: T) { push(list, x); }
+print(map([1, 2], def(x) = x + "a")); // wrong
+print(map2(def(x) = x + "a", [1, 2])); // wrong
+print(map(["a"], def(x: number) = x)); // wrong
+print(map(5, def(x: number) = x)); // wrong
+def words: [string] = map([1], def(x) = x); // wrong
+def word: string = id(5); // wrong
+print(id(5) + "a"); // wrong
+put([1], "a"); // wrong
+put(["a"], nil); // wrong
+def o: Option<string> = Option.Some(5); // wrong
+def s: Stack<string> = Stack { items: [1] }; // wrong
+print(map([1])); // wrong
+print(id()); // wrong
+print(id(1, 2)); // wrong
+print(map([1], def(x, y) = x)); // wrong
+print(map([1], def(x) { x + 1 })); // wrong
+
+// The T of this Holder is U, and not what U is for the call
+struct Holder<T> { held: T }
+def Holder.swap<U>(self, other: U) -> T {
+  def text: string = Holder { held: other }.swap("text"); // wrong
+  self.held
+}

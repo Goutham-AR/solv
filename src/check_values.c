@@ -31,7 +31,7 @@ static void element(Checker* c, const Node* node, Elements* all) {
 
 /* The type of all of them, for a list or map that isn't empty. */
 static Type* type_of_elements(Checker* c, const Node* node, const Elements* all) {
-    Type* type = settled(or_nil(c, node, all->type != NULL ? all->type : simple_type(TYPE_NEVER), all->can_be_nil));
+    Type* type = settled(or_nil(c, all->type != NULL ? all->type : simple_type(TYPE_NEVER), all->can_be_nil));
     if (type->kind != TYPE_NIL) return type;
     bool is_list = node->type == NODE_LIST;
     report(c, node, "Nothing tells what this %s can hold besides nil. Write its type, as in %s", is_list ? "list" : "map",
@@ -62,7 +62,7 @@ Type* map_value(Checker* c, const Node* node, const Want* want) {
             keys.type       = simple_type(TYPE_ERROR);
             keys.can_be_nil = false;
         } else if (!fits_as_key(keys.type)) {
-            report(c, entry->as.key, "A map key must be a string, a number or a bool, but this is %T", keys.type);
+            report(c, entry->as.key, "A map key must be a string, a number or a bool, but this is %H", keys.type);
             keys.type = simple_type(TYPE_ERROR);
         }
         element(c, entry->as.value, &values);
@@ -87,7 +87,7 @@ Type* index_value(Checker* c, const Node* node, Type* left) {
         return left->as.collection.element;
     }
     if (left->kind == TYPE_UNKNOWN) report_unknown(c, node->left, left);
-    else if (!is_lost(left))        report(c, node->left, "Only lists and maps have elements, but this is %T", left);
+    else if (!is_lost(left))        report(c, node->left, "Only lists and maps have elements, but this is %H", left);
     expression(c, node->as.key, &want);
     return simple_type(TYPE_ERROR);
 }
@@ -158,10 +158,10 @@ static Type* addition(Checker* c, const Node* node, Type* left) {
             return kept(finish(c, node->left, left, &same));
         }
         if (is_lost(type)) quiet(left);
-        else               report(c, node->as.value, "%s, but this is %T", rule, type);
+        else               report(c, node->as.value, "%s, but this is %H", rule, type);
         return simple_type(TYPE_ERROR);
     }
-    if (!is_lost(left)) report(c, node->left, "%s, but this is %T", rule, left);
+    if (!is_lost(left)) report(c, node->left, "%s, but this is %H", rule, left);
     right = anything();
     expression(c, node->as.value, &right);
     return simple_type(TYPE_ERROR);
@@ -171,7 +171,7 @@ static Type* addition(Checker* c, const Node* node, Type* left) {
 static Type* equality(Checker* c, const Node* node, Type* left, const Token* name) {
     const Node* other = node->as.value;
     left              = settled(kept(finish(c, node->left, left, &ANY_VALUE)));
-    Want right = {.use = NEEDED, .type = left, .or_nil = true, .wording = COMPARE,
+    Want right = {.use = NEEDED, .type = left, .or_nil = true, .or_any = true, .wording = COMPARE,
                   .what = "'%N' compares two values of the same type", .name = name};
     if (left->kind == TYPE_NIL) right.type = NULL;
     Type* type = settled(expression(c, other, &right));
@@ -183,6 +183,7 @@ static Type* equality(Checker* c, const Node* node, Type* left, const Token* nam
     Type*       its_type    = left_is_nil ? type : left;
     if (!left_is_nil && type->kind != TYPE_NIL) return simple_type(TYPE_BOOL);
     if (its_type->kind == TYPE_UNKNOWN) return report_unknown(c, checked, its_type);
+    if (its_type->kind == TYPE_PARAMETER || its_type->kind == TYPE_ANY) return simple_type(TYPE_BOOL);
     if (could_be_nil(c, checked, its_type)) return simple_type(TYPE_BOOL);
     report(c, checked, "This is %T and can never be nil, so there is no need to compare it with nil", its_type);
     return simple_type(TYPE_ERROR);
@@ -284,7 +285,7 @@ static Type* logical(Checker* c, const Node* node, Ways* result) {
     end.reached = goes_on;
     *result     = is_and ? (Ways){.yes = end, .no = stops} : (Ways){.yes = stops, .no = end};
     if (is_wrong) return simple_type(TYPE_ERROR);
-    return either.type != NULL ? or_nil(c, node, either.type, either.can_be_nil) : simple_type(TYPE_BOOL);
+    return either.type != NULL ? or_nil(c, either.type, either.can_be_nil) : simple_type(TYPE_BOOL);
 }
 
 /* The variable that `node` compares with nil, or NULL. */
@@ -383,7 +384,7 @@ static void join_side(Checker* c, Sides* sides, const Node* code, Type* type) {
     }
     if (!is_lost(sides->type)) return;
     sides->type = without_nil(type); /* the first that tells something */
-    if (sides->next.type == NULL && is_value_type(type))
+    if ((sides->next.type == NULL || sides->next.is_hint) && is_value_type(type))
         sides->next = (Want){.use = NEEDED, .type = sides->type, .or_nil = true, .what = sides->each, .like = ", like the first one"};
 }
 
@@ -404,7 +405,7 @@ Type* finish_sides(Checker* c, const Node* node, Sides* sides, const Want* want)
     flow_apply(&c->flow, &sides->after);
     if (want->use == DROPPED) return sides->type;
     if (sides->is_wrong) quiet(sides->type);
-    Type* type = or_nil(c, node, sides->type, sides->can_be_nil);
+    Type* type = or_nil(c, sides->type, sides->can_be_nil);
     return want->type != NULL && is_kind(want->type, TYPE_UNKNOWN) ? finish(c, node, type, want) : type;
 }
 

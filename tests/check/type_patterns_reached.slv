@@ -1,0 +1,13 @@
+enum Shape { Circle(r: any), Empty }
+def a: any = 5;
+def f(x: any) = match x { 5 => 1, n: number => 2, _ => 3 };
+def g(x: any) = match x { Shape.Empty => 1, s: Shape => 2, _ => 3 };
+def h(x: any) = match x { true => 1, _: bool => 2, _ => 3 };
+def i(x: any) = match x { 1..5 => 1, _: number => 2, _: string => 3, _ => 4 };
+def j(s: Shape) = match s { Shape.Circle(_: number) => 1, Shape.Circle(nil | "a") => 2, _: Shape => 3 };
+def k(x: any) = match x { n: number if n > 1 => 1, 5 => 2, _: number => 3, _ => 4 };
+def l(x: number?) = match x { 5 => 1, _: number => 2, nil => 3 };
+def m(x: bool?) = match x { true => 1, false => 2, nil => 3 };
+def j2(s: Shape) = match s { Shape.Circle(_: number) => 1, Shape.Circle("a") => 2, _: Shape => 3 };
+print(f(5)); print(f(6)); print(g(Shape.Empty)); print(g(Shape.Circle(1))); print(h(false)); print(i(9));
+print(j2(Shape.Circle("a"))); print(j2(Shape.Circle(nil))); print(k(5)); print(l(1)); print(m(nil)); print(j(Shape.Empty));

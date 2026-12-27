@@ -1,0 +1,14 @@
+--- stdout
+generic_optional.slv: no type errors
+--- stderr
+--- exit 0
+=== run
+--- stdout
+Nil
+[Nil]
+Nil
+5
+1
+2
+--- stderr
+--- exit 0

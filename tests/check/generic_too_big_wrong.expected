@@ -1,0 +1,6 @@
+--- stdout
+--- stderr
+[line 16] There are too many types inside each other to check this
+    def p12 = pair(p11); // wrong
+              ^^^^^^^^^
+--- exit 65

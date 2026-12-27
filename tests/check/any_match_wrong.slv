@@ -1,0 +1,12 @@
+enum Shape { Circle(r: number), Empty }
+enum Option<T> { Some(value: T), None }
+def a: any = 5;
+print(match a { n: number => 1 }); // wrong
+print(match a { nil => 1, _: number | _: string | _: bool => 2 }); // wrong
+print(match a { Shape.Circle(_) => 1, Shape.Empty => 2 }); // wrong
+print(match a { Option.Some(_) => 1, _ => 2 }); // wrong
+print(match a { Option.None => 1, _ => 2 }); // wrong
+print(match a { Shape.Circle("a") => 1, _ => 2 }); // wrong
+print(match a { Shape.Square => 1, _ => 2 }); // wrong
+print(match a { Shape.Circle => 1, _ => 2 }); // wrong
+print(match a { x if true => 1 }); // wrong

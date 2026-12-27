@@ -1,0 +1,12 @@
+struct Nest<T> { value: T, inner: Nest<[T]>? = nil }
+def n: Nest<number> = Nest { value: 1, inner: Nest { value: 2 } }; // wrong
+def m: Nest<number> = Nest { value: 1 };
+def same: Nest<[number]> = m; // wrong
+m.inner = m; // wrong
+def grow = def(x: Nest<number>) = Nest { value: 0, inner: x }; // wrong
+def deep<T>(x: T) = deep([x]); // wrong
+struct Pair<A> { a: A, b: A }
+def p1 = Pair { a: 1, b: 1 };
+def p2 = Pair { a: p1, b: p1 };
+def p3 = Pair { a: p2, b: p2 };
+def text: string = p3.a.b.a; // wrong

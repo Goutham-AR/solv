@@ -1,0 +1,14 @@
+--- stdout
+generic_growing.slv: no type errors
+--- stderr
+--- exit 0
+=== run
+--- stdout
+3
+Nest {value: 1, inner: Nest {value: [2], inner: Nest {value: [[3]], inner: Nil}}}
+5
+A {b: B {a: A {b: Nil}}}
+20
+3
+--- stderr
+--- exit 0

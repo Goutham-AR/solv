@@ -1,0 +1,24 @@
+struct Dog { name: string }
+struct Stack<T> { items: [T] = [] }
+enum Option<T> { Some(value: T), None }
+enum Shape { Circle(r: number), Empty }
+def a: any = 5;
+def n = 5;
+def maybe: number? = 5;
+print(match a { s: Stack => 1, _ => 2 }); // wrong
+print(match a { o: Option => 1, _ => 2 }); // wrong
+print(match a { c: Cat => 1, _ => 2 }); // wrong
+print(match a { x: n => 1, _ => 2 }); // wrong
+print(match a { x: print => 1, _ => 2 }); // wrong
+print(match n { s: string => 1, _ => 2 }); // wrong
+print(match n { d: Dog => 1, _ => 2 }); // wrong
+print(match maybe { s: string => 1, _ => 2 }); // wrong
+print(match Shape.Empty { Shape.Circle(s: string) => 1, _ => 2 }); // wrong
+print(match Shape.Empty { d: Dog => 1, _ => 2 }); // wrong
+print(match a { x: number => x + "a", _ => "b" }); // wrong
+print(match a { d: Dog => d.age, _ => 1 }); // wrong
+print(match a { x: number => 1 }); // wrong
+def incomplete(x: number?) = match x { n: number => 1 }; // wrong
+print(match [1] { x: number => 1, _ => 2 }); // wrong
+print(match nil { x: number => 1, _ => 2 }); // wrong
+def generic<T>(x: T, y: any) = match y { z: T => 1, _ => 2 }; // wrong

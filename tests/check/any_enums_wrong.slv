@@ -1,0 +1,3 @@
+def list = if true { enum E { A } [E.A] } else { [] }; // wrong
+def make() = match 1 { _ => { enum E { A } E.A } }; // wrong
+def all: [any] = if true { enum E { A } def l = [E.A]; l } else { [] }; // wrong

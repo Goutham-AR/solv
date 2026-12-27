@@ -1,0 +1,19 @@
+struct Table<K, V> { data: {K: V} = {} }
+def Table.set(self, key: K, value: V) { self.data[key] = value; }
+struct Around<K> { table: Table<K, number> = Table {} }
+def count<K>(t: Table<K, number>) = len(t.data);
+def deeper<A>(a: A) = count(Table { data: {a: 1} });
+def passes<B>(b: B) { print(deeper(b)); }
+def one<K>(key: K) { print({key: 1}); }
+def a: Table<[number], number> = Table {}; // wrong
+def b: Table<number?, number> = Table {}; // wrong
+def c: Around<any> = Around {}; // wrong
+def d(t: Table<def(), number>) { print(t); } // wrong
+one([1]); // wrong
+one(nil); // wrong
+one(1);
+passes([1]); // wrong
+passes("a");
+def e = Table {};
+e.set([1], 1); // wrong
+def f<K>(x: K) { def t: Table<K?, number> = Table {}; print(t); print(x); } // wrong

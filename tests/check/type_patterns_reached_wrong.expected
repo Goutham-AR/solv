@@ -1,0 +1,39 @@
+--- stdout
+--- stderr
+[line 3] The arms above already cover this, so this arm is never used
+    def f(x: any) = match x { n: number => 1, 5 => 2, _ => 3 }; // wrong
+                                              ^
+[line 4] The arms above already cover this, so this arm is never used
+    def g(x: any) = match x { s: Shape => 1, Shape.Empty => 2, _ => 3 }; // wrong
+                                             ^^^^^^^^^^^
+[line 5] The arms above already cover this, so this arm is never used
+    def h(x: any) = match x { true => 1, false => 2, _: bool => 3, _ => 4 }; // wrong
+                                                     ^^^^^^^
+[line 6] The arms above already cover this, so this arm is never used
+    def i(x: any) = match x { Shape.Empty => 1, Shape.Circle(_) => 2, _: Shape => 3, _ => 4 }; // wrong
+                                                                      ^^^^^^^^
+[line 7] The arms above already cover this, so this arm is never used
+    def j(x: any) = match x { _: number => 1, 1..5 => 2, _ => 3 }; // wrong
+                                              ^^^^
+[line 8] The arms above already cover this, so this arm is never used
+    def k(x: any) = match x { _: Dog => 1, _: Dog => 2, _ => 3 }; // wrong
+                                           ^^^^^^
+[line 9] The arms above already cover this, so this arm is never used
+    def l(x: number?) = match x { _: number => 1, nil => 2, _ => 3 }; // wrong
+                                                            ^
+[line 10] The arms above already cover this, so this arm is never used
+    def m(x: number) = match x { _: number => 1, _ => 2 }; // wrong
+                                                 ^
+[line 11] The arms above already cover this, so this arm is never used
+    def n(x: any) = match x { _: number | _: string => 1, "a" => 2, _ => 3 }; // wrong
+                                                          ^^^
+[line 12] The arms above already cover this, so this arm is never used
+    def o(s: Shape) = match s { Shape.Circle(_: number) => 1, Shape.Circle(5) => 2, _ => 3 }; // wrong
+                                                              ^^^^^^^^^^^^^^^
+[line 13] The arms above already cover this, so this arm is never used
+    def p(x: any) = match x { s: Shape => 1, Shape.Circle(_: number) => 2, _ => 3 }; // wrong
+                                             ^^^^^^^^^^^^^^^^^^^^^^^
+[line 14] The arms above already cover this, so this arm is never used
+    def q(x: any) = match x { nil => 1, nil => 2, _ => 3 }; // wrong
+                                        ^^^
+--- exit 65

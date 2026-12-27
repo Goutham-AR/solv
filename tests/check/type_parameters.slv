@@ -1,0 +1,60 @@
+// Functions, methods, structs and enums with type parameters
+struct Stack<T> { items: [T] = [] }
+def Stack.push(self, value: T) { push(self.items, value); }
+def Stack.last(self) -> T? = if len(self.items) == 0 { nil } else { self.items[len(self.items) - 1] };
+def Stack.map<U>(self, f: def(T) -> U) -> Stack<U> {
+  def result: Stack<U> = Stack {};
+  for x in self.items { result.push(f(x)); }
+  result
+}
+def Stack.of(first: T) -> Stack<T> = Stack { items: [first] };
+def Stack.size(self) = len(self.items);
+
+enum Option<T> { Some(value: T), None }
+def Option.or_else(self, other: T) -> T = match self { Option.Some(v) => v, Option.None => other };
+def Option.map<U>(self, f: def(T) -> U) -> Option<U> = match self {
+  Option.Some(v) => Option.Some(f(v)),
+  Option.None    => Option.None
+};
+
+def map<T, U>(list: [T], f: def(T) -> U) -> [U] {
+  def result = [];
+  for x in list { push(result, f(x)); }
+  result
+}
+
+def s: Stack<number> = Stack {};
+s.push(1);
+s.push(2);
+def last: number? = s.last();
+print(last);
+def words: Stack<string> = s.map(def(x) = if x == 1 { "one" } else { "more" });
+print(words.items);
+print(words.size() + s.size());
+def made = Stack.of(true);
+def flags: [bool] = made.items;
+print(flags);
+def o: Option<string> = Option.Some(5).map(def(n) = "five");
+print(o.or_else("none"));
+def lengths: [number] = map(["a", "bcd"], def(text) = len(text));
+print(lengths);
+
+// The same names in two of them, in blocks and inside each other
+def id<T>(x: T) = x;
+def id2<T>(x: T) -> T { def again<U>(y: U) -> U { y } again(x) }
+print(id(1) + id2(2));
+print(id("a") + id2("b"));
+{
+  struct Pair<A, B> { a: A, b: B }
+  def Pair.swap(self) = Pair { a: self.b, b: self.a };
+  def p = Pair { a: 1, b: "x" }.swap();
+  def text: string = p.a;
+  def number_: number = p.b;
+  print(text); print(number_);
+}
+
+// A type parameter that only the methods of a struct use
+struct Printer<T> { times: number = 1 }
+def Printer.show(self, value: T, text: def(T) -> string) = text(value);
+def printer: Printer<number> = Printer {};
+print(printer.show(5, def(x) = "five"));

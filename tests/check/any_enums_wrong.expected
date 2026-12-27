@@ -1,0 +1,12 @@
+--- stdout
+--- stderr
+[line 1] No value of E can get out of the block that E is in, because each time the block runs, it makes a new E
+    def list = if true { enum E { A } [E.A] } else { [] }; // wrong
+                                      ^^^^^
+[line 2] No value of E can get out of the block that E is in, because each time the block runs, it makes a new E
+    def make() = match 1 { _ => { enum E { A } E.A } }; // wrong
+                                               ^^^
+[line 3] all must be a list of type [any], but this is a list of type [E]
+    def all: [any] = if true { enum E { A } def l = [E.A]; l } else { [] }; // wrong
+                                                           ^
+--- exit 65

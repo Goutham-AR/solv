@@ -1,0 +1,33 @@
+--- stdout
+generic_bodies.slv: no type errors
+--- stderr
+--- exit 0
+=== run
+--- stdout
+1
+False
+True
+False
+False
+n!
+True
+[1, 2, 2, 2, 3, 3, 1, 2, 1]
+a
+False
+True
+False
+False
+a!
+True
+["a", "b", "aa", "b", "a", "a", "b", "a"]
+Nil
+False
+False
+False
+True
+maybe!
+True
+nothing
+[Nil, 1, Nil, 1, Nil, Nil, 1]
+--- stderr
+--- exit 0

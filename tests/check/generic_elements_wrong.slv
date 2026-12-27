@@ -1,0 +1,15 @@
+struct Pair<T> { a: T, b: T }
+enum Two<T> { Both(a: T, b: T) }
+def either<T>(a: T, b: T) -> T = if true { a } else { b };
+def three<T>(a: T, b: T, c: T) -> [T] = [a, b, c];
+def or_else<T>(a: T?, b: T) -> T = a or b;
+print(either(1, "a")); // wrong
+print(either(nil, nil)); // wrong
+print(three(nil, 1, "a")); // wrong
+print(three(1, "a", true)); // wrong
+print(either([1], ["a"])); // wrong
+print(Pair { a: 1, b: "a" }); // wrong
+print(Two.Both(1, "a")); // wrong
+print(either(1, nil) + 1); // wrong
+print(or_else("a", 1)); // wrong
+def pair: Pair<number> = Pair { a: 1, b: nil }; // wrong

@@ -13,6 +13,7 @@ set(
         checker.c
         check_base.c
         check_functions.c
+        check_generics.c
         check_types.c
         check_values.c
         check_match.c

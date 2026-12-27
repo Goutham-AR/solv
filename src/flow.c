@@ -74,7 +74,7 @@ static int enter_function(Walk* w) {
 }
 
 static void define_pattern(Walk* w, const Node* node) {
-    if (node->type == NODE_NAME_PATTERN) define(w, &node->as.pattern.name);
+    if (node->type == NODE_NAME_PATTERN || node->type == NODE_TYPE_PATTERN) define(w, &node->as.pattern.name);
     if (node->type != NODE_VARIANT_PATTERN) return; /* there are no names between '|' */
     for (const Node* part = node->as.pattern.parts.first; part != NULL; part = part->next) define_pattern(w, part);
 }

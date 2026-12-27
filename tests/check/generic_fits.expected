@@ -1,0 +1,13 @@
+--- stdout
+generic_fits.slv: no type errors
+--- stderr
+--- exit 0
+=== run
+--- stdout
+2
+True
+Rex
+True
+Stack {items: [Nil, Stack {items: [Nil, 1]}]}
+--- stderr
+--- exit 0

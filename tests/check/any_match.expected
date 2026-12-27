@@ -1,0 +1,25 @@
+--- stdout
+any_match.slv: no type errors
+--- stderr
+--- exit 0
+=== run
+--- stdout
+nil
+small
+middle
+number
+a
+b
+yes
+no
+one
+circle
+big
+no shape
+no color
+color
+other
+other
+1
+--- stderr
+--- exit 0

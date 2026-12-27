@@ -122,6 +122,8 @@ int debug_disassemble_instruction(ByteCode* bc, int offset) {
     case OP_VARIANT_VALUE: return variant_value_instr(bc, offset);
     case OP_NO_MATCH:      return simple_instr("NoMatch",       offset);
     case OP_NEEDS:         return constant_instr("Needs",       bc, offset);
+    case OP_IS_SIMPLE:     return byte_instr("IsSimple",        bc, offset);
+    case OP_IS_OF_TYPE:    return simple_instr("IsOfType",      offset);
     default:
         printf("unknown opcode %d\n", (int)instr);
         return offset + 1;

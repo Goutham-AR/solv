@@ -1,0 +1,27 @@
+--- stdout
+>>> >>> >>> >>> >>> >>> >>> >>> >>> >>> positive
+nothing
+Rex
+a bool
+something else
+>>> >>> New
+>>> >>> 1
+>>> plain
+>>> 
+--- stderr
+Only structs and enums can be the type of a pattern
+[line 1] in script
+Undefined variable 'Cat'.
+[line 1] in script
+nothing in this match fits 1
+[line 1] in script
+Only structs and enums can be the type of a pattern
+[line 1] in script
+nothing in this match fits Shape.Circle(1)
+[line 1] in script
+Only structs and enums can be the type of a pattern
+[line 1] in script
+nothing in this match fits Shape.Circle(1)
+[line 1] in script
+[line 1] Error at '[': A running program can't tell the types of what is inside a list or map. Put it in a variant of an enum of your own, and match that
+--- exit 0

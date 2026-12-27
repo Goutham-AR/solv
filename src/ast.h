@@ -51,6 +51,7 @@ typedef enum {
     NODE_RANGE_PATTERN,   /* low, high: a NUMBER, or NULL for an open end, inclusive */
     NODE_VARIANT_PATTERN, /* before: the name of the enum, name: that of the variant, parts: patterns */
     NODE_EITHER_PATTERN,  /* parts: the patterns between the '|' */
+    NODE_TYPE_PATTERN,    /* name, or '_', and type: a NAME_TYPE */
 
     /* Statements */
     NODE_EXPRESSION_STATEMENT, /* value, has_semicolon */
@@ -122,8 +123,10 @@ struct Node {
             Token    name;
             Node*    low;
             Node*    high;
+            Node*    type;
             bool     inclusive;
             NodeList parts;
+            struct Type* fits; /* of a variant or type: that of the values it can fit, which the checker finds */
         } pattern;
         struct {
             Token    name; /* for stack traces, empty for a function without a name */
@@ -163,6 +166,12 @@ void  node_arena_free(NodeArena* arena);
 Node* node_arena_add(NodeArena* arena, NodeType type); /* everything else in it is zero */
 
 void node_list_add(NodeList* list, Node* node);
+
+/* Whether a token is this word. */
+bool token_is(const Token* token, const char* word);
+
+/* Whether the name of a pattern is '_', which nothing can use. */
+bool is_underscore(const Token* name);
 
 /* Whether a match arm takes every value, so that no other arm can follow. */
 bool arm_fits_all(const Node* arm);

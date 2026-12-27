@@ -1,0 +1,23 @@
+struct Dog { name: string }
+enum Shape { Circle(r: number), Empty }
+enum Color { Red, Empty }
+def what(x: any) = match x {
+  nil                 => "nil",
+  1 | 2               => "small",
+  3..10               => "middle",
+  "a"                 => "a",
+  true                => "yes",
+  Shape.Circle(1)     => "one",
+  Shape.Circle(r)     => if r > 5 { "big" } else { "circle" },
+  Color.Empty         => "no color",
+  Shape.Empty         => "no shape",
+  n: number           => "number",
+  s: string           => s,
+  _: bool             => "no",
+  c: Color            => "color",
+  other               => "other"
+};
+def all: [any] = [nil, 1, 5, 50, "a", "b", true, false, Shape.Circle(1), Shape.Circle(2), Shape.Circle(9), Shape.Empty,
+                  Color.Empty, Color.Red, [1], Dog { name: "Rex" }];
+for x in all { print(what(x)); }
+print(match all[1] { _ => 1 });

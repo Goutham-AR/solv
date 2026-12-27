@@ -1,0 +1,22 @@
+def unused<T>(x: number) = x; // wrong
+def unused_result<T>() -> number = 1; // wrong
+def only_inside<T>(x: number) { def y: T? = nil; print(y); } // wrong
+struct Empty<T> { a: number } // wrong
+enum One<T> { A, B(x: number) } // wrong
+struct Two<A, B> { a: A } // wrong
+struct Stack<T> { items: [T] = [] }
+def Stack.other<T>(self, x: T) = x; // wrong
+def Stack.unused<U>(self) = len(self.items); // wrong
+struct Dog { name: string }
+def existing<Dog>(x: Dog) = x; // wrong
+def built_in<number>(x: number) = x; // wrong
+def built_in_any<any>(x: any) = x; // wrong
+struct Box<Later> { x: Later } // wrong
+struct Later { x: number }
+struct Itself<Itself> { x: number } // wrong
+enum Kind<string> { A(x: string) } // wrong
+def around<T>(x: T) {
+  def inside<T>(y: T) = y; // wrong
+  struct T { x: number } // wrong
+  print(x);
+}

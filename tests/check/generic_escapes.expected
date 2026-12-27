@@ -1,0 +1,14 @@
+--- stdout
+generic_escapes.slv: no type errors
+--- stderr
+--- exit 0
+=== run
+--- stdout
+2
+ab
+[1, "a"]
+6
+[1, 5, 5]
+2
+--- stderr
+--- exit 0

@@ -57,8 +57,13 @@ typedef enum {
     OP_IS_VARIANT, /* name, value count of the pattern: [value, enum] -> [value, bool] */
     OP_VARIANT_VALUE, /* distance, position: push what the variant that far below the top holds there */
     OP_NO_MATCH, /* stop with an error about the value on top */
-    OP_NEEDS     /* text: pop a condition, and stop with an error if it is false */
+    OP_NEEDS,    /* text: pop a condition, and stop with an error if it is false */
+    OP_IS_SIMPLE, /* simple type: [value] -> [value, bool] */
+    OP_IS_OF_TYPE /* [value, struct or enum] -> [value, bool] */
 } OpCode;
+
+/* The types without a value of their own, which OP_IS_SIMPLE looks for. */
+typedef enum { SIMPLE_NUMBER, SIMPLE_STRING, SIMPLE_BOOL } SimpleType;
 
 static inline u8     to_u8(OpCode code) { return (u8)code;    }
 static inline OpCode to_op(u8 byte)     { return (OpCode)byte; }

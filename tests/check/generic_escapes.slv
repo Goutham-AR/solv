@@ -1,0 +1,21 @@
+// A T can go anywhere inside of its function, and out as a result or in an argument
+def log: [any] = [];
+def note<T>(x: T) -> T { push(log, x); x }
+print(note(1) + 1);
+print(note("a") + "b");
+print(log);
+def keep<T>(list: [T], x: T) -> def() -> T {
+  push(list, x);
+  def get = def() = x;
+  { def inner = [x]; push(list, inner[0]); }
+  get
+}
+def numbers = [1];
+print(keep(numbers, 5)() + 1);
+print(numbers);
+def boxed<T>(x: T) -> T {
+  struct Box { value: T }
+  def Box.get(self) = self.value;
+  Box { value: x }.get()
+}
+print(boxed(1) + 1);

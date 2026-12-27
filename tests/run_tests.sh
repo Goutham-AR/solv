@@ -5,7 +5,8 @@
 #   tests/<name>.repl       typed into the REPL:   solv < <name>.repl
 #   tests/check/<name>.slv  checked:               solv check <name>.slv
 #                           and if that finds no errors, also run
-#   examples/checked.slv    the same, with its .expected file in tests/check
+#   examples/checked.slv, examples/generics.slv
+#                           the same, with their .expected files in tests/check
 #
 # stdout, stderr and the exit code are compared with <name>.expected. In a program
 # that the checker has accepted, no type error may show up while it runs.
@@ -69,7 +70,7 @@ for input in "$dir"/*.slv "$dir"/*.repl; do
     compare "$(basename "$input")" "${input%.*}.expected"
 done
 
-for input in "$dir"/check/*.slv "$dir"/../examples/checked.slv; do
+for input in "$dir"/check/*.slv "$dir"/../examples/checked.slv "$dir"/../examples/generics.slv; do
     [ -e "$input" ] || continue
     file=$(basename "$input")
     cd "$(dirname "$input")" || exit 2 # the output has the path as it was given

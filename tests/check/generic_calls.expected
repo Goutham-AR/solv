@@ -1,0 +1,33 @@
+--- stdout
+generic_calls.slv: no type errors
+--- stderr
+--- exit 0
+=== run
+--- stdout
+[1, 4]
+[1, 4]
+[1, 4]
+...
+2
+[2, 4]
+["a", "a"]
+[]
+[2]
+[Nil, 2]
+Option.Some(1)
+Option.Some(Option.None)
+Result.Ok(1)
+[Option.None, Option.Some(2)]
+[[1, "a"], [2, "a"]]
+[1, "a"]
+Nil
+[1]
+Stack {items: [1]}
+Result.Err([])
+7
+[Result.Ok(1), Result.Err("a")]
+3
+[True, True]
+2
+--- stderr
+--- exit 0

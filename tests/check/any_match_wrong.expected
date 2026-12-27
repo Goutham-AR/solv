@@ -1,0 +1,30 @@
+--- stdout
+--- stderr
+[line 4] This match doesn't cover every value. Put a _ or a name at the end
+    print(match a { n: number => 1 }); // wrong
+          ^^^^^
+[line 5] This match doesn't cover every value. Put a _ or a name at the end
+    print(match a { nil => 1, _: number | _: string | _: bool => 2 }); // wrong
+          ^^^^^
+[line 6] This match doesn't cover every value. Put a _ or a name at the end
+    print(match a { Shape.Circle(_) => 1, Shape.Empty => 2 }); // wrong
+          ^^^^^
+[line 7] A running program can't tell the types of what is inside the enum Option, because it has type parameters. Put it in a variant of an enum of your own, and match that
+    print(match a { Option.Some(_) => 1, _ => 2 }); // wrong
+                    ^^^^^^^^^^^^^^
+[line 8] A running program can't tell the types of what is inside the enum Option, because it has type parameters. Put it in a variant of an enum of your own, and match that
+    print(match a { Option.None => 1, _ => 2 }); // wrong
+                    ^^^^^^^^^^^
+[line 9] This pattern is for a string, but the value here is a number
+    print(match a { Shape.Circle("a") => 1, _ => 2 }); // wrong
+                                 ^^^
+[line 10] Shape has no variant called Square
+    print(match a { Shape.Square => 1, _ => 2 }); // wrong
+                          ^^^^^^
+[line 11] Shape.Circle holds 1 value (r: number), but this pattern has 0
+    print(match a { Shape.Circle => 1, _ => 2 }); // wrong
+                    ^^^^^^^^^^^^
+[line 12] This match doesn't cover every value. Put a _ or a name at the end
+    print(match a { x if true => 1 }); // wrong
+          ^^^^^
+--- exit 65

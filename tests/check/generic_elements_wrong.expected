@@ -1,0 +1,36 @@
+--- stdout
+--- stderr
+[line 6] b must be a number, like a, but this is a string
+    print(either(1, "a")); // wrong
+                    ^^^
+[line 7] Nothing before this tells what T of either stands for on line 7 besides nil. Write its type, as in def x: number? = either(nil, nil)
+    print(either(nil, nil)); // wrong
+                 ^^^
+[line 8] c must be a number or nil, like b, but this is a string
+    print(three(nil, 1, "a")); // wrong
+                        ^^^
+[line 9] b must be a number, like a, but this is a string
+    print(three(1, "a", true)); // wrong
+                   ^^^
+[line 9] c must be a number, like a, but this is a bool
+    print(three(1, "a", true)); // wrong
+                        ^^^^
+[line 10] Each element of this list must be a number, but this is a string
+    print(either([1], ["a"])); // wrong
+                       ^^^
+[line 11] b must be a number, like a, but this is a string
+    print(Pair { a: 1, b: "a" }); // wrong
+                          ^^^
+[line 12] b must be a number, like a, but this is a string
+    print(Two.Both(1, "a")); // wrong
+                      ^^^
+[line 13] This can be nil, so check that before using '+'. A check only counts for a variable, so copy this to one first, or use match
+    print(either(1, nil) + 1); // wrong
+          ^^^^^^^^^^^^^^
+[line 14] b must be a string, like a, but this is a number
+    print(or_else("a", 1)); // wrong
+                       ^
+[line 15] b must be a number, but this is nil. Only a type with '?' can hold nil, as in number?
+    def pair: Pair<number> = Pair { a: 1, b: nil }; // wrong
+                                             ^^^
+--- exit 65

@@ -1,0 +1,24 @@
+--- stdout
+--- stderr
+[line 5] p must be a Pair<string, string>, but this is a Pair<number, number>
+    def p: Pair<string, string> = with_number(1); // wrong
+                                  ^^^^^^^^^^^^^^
+[line 10] s must be a string, but this is a number or nil
+    def s: string = e; // wrong
+                    ^
+[line 15] t must be a string, but this is a list of type [any]
+    def t: string = things; // wrong
+                    ^^^^^^
+[line 19] one must be a function of type def(number) -> number, but this is a function of type def(number, number)
+    def one: def(number) -> number = two; // wrong
+                                     ^^^
+[line 21] f must be a function of type def(...), but this is a function of type def(number, number)
+    call(two); // wrong
+         ^^^
+[line 28] K of f3 is used for the keys of a map, so it must be a string, a number or a bool, and not a list of type [number]
+    f3([1]); // wrong
+    ^^^^^^^
+[line 33] No value of Entry can get out of the block that Entry is in, because each time the block runs, it makes a new Entry
+      add: def(T) -> number = def(x) -> number { struct Entry { v: T } push(log, Entry { v: x }); 1 } // wrong
+                                                                                 ^^^^^^^^^^^^^^
+--- exit 65

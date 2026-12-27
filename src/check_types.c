@@ -26,13 +26,14 @@ void check_default(Checker* c, TypeInfo* info, Field* field) {
     Scope*   outer_scope   = c->scope;
     c->context             = &context;
     c->scope               = new_scope(c, info->scope);
+    if (info->scope->parameter_count > 0) c->scope->enum_level = c->scope->level;
     flow_enter(&c->flow, &context.body, info->scope->outer != &c->globals);
 
     Want  want = {.use = NEEDED, .type = field->type, .what = "%N", .name = &field->name};
     Type* type = expression(c, field->node->as.value, &want);
     if (field->type == NULL) {
         if (is_kind(type, TYPE_NIL)) type = report_only_nil(c, field->node->as.value, &field->name);
-        const Type* leaving = leaves_block(type, info->type->as.declared.level);
+        const Type* leaving = leaves_block(type, info->type->as.declared.level, info->scope, NULL);
         field->type         = leaving == NULL ? kept(type) : report_leaving(c, field->node->as.value, leaving);
     }
 
@@ -42,6 +43,7 @@ void check_default(Checker* c, TypeInfo* info, Field* field) {
     field->progress = DONE;
 }
 
+/* Finds the type of a field, as it is in the struct's own code. */
 static Type* type_of_field(Checker* c, TypeInfo* info, Field* field) {
     if (field->type != NULL) return field->type;
     if (field->progress == NOT_STARTED && info->scope->outer == &c->globals && c->depth <= JUMP_DEPTH_MAX) {
@@ -55,15 +57,16 @@ static Type* type_of_field(Checker* c, TypeInfo* info, Field* field) {
     return field->type;
 }
 
-/* Finds the type of a method that `node` gets or calls. */
-Type* use_method(Checker* c, const Node* node, Function* method) {
+/* Finds the type of a method that `node` gets or calls on a value of type `receiver`, or on the struct if that is NULL. */
+Made use_method(Checker* c, const Node* node, Function* method, Type* receiver) {
     const Token* name = &node->as.name;
     if (c->context == NULL && method->code.global_method != NULL && c->statement->start < method->declaration->start)
         report_token(c, name, "%N is only defined on line %d, so it can't be called yet when this runs", name,
                      method->name.line);
     else
         calls_code(c, node, &method->code);
-    return type_of_function(c, method);
+    type_of_function(c, method);
+    return use_function(c, node, method, receiver);
 }
 
 bool is_enum(const TypeInfo* info) { return info->node->type == NODE_ENUM; }
@@ -92,7 +95,7 @@ void add_variant(Text* text, const TypeInfo* info, const Variant* variant) {
 }
 
 /* `Enum.Variant`, or with `node` being a call `Enum.Variant(...)`. */
-Type* variant_value(Checker* c, const Node* node, const TypeInfo* info, const Variant* variant) {
+Type* variant_value(Checker* c, const Node* node, const TypeInfo* info, const Variant* variant, const Want* want) {
     bool        has_brackets = node->type == NODE_INVOKE;
     int         given        = has_brackets ? node->as.parts.count : 0;
     const Node* argument     = has_brackets ? node->as.parts.first : NULL;
@@ -100,28 +103,31 @@ Type* variant_value(Checker* c, const Node* node, const TypeInfo* info, const Va
     if (has_brackets && variant->count == 0) {
         report_token(c, &node->as.name, "%N.%N holds no values, so it is used without brackets", &info->name, &variant->name);
         for (Want any = anything(); argument != NULL; argument = argument->next) expression(c, argument, &any);
-        return info->type;
+        return simple_type(TYPE_ERROR);
     }
+    Made      made = make_value(c, node, info);
+    Argument* list = POOL_ARRAY(&c->pool, Argument, given);
     for (int i = 0; argument != NULL; argument = argument->next, i++) {
-        Want want = anything();
-        if (value != NULL) {
-            want  = (Want){.use = NEEDED, .type = variant->values[i], .what = "%N", .name = &value->as.name};
-            value = value->next;
-        }
-        expression(c, argument, &want);
+        list[i] = (Argument){.node = argument, .want = anything()};
+        if (value == NULL) continue;
+        list[i].want = (Want){.use = NEEDED, .type = part_of_value(c, made.type, info, variant->values[i]), .what = "%N",
+                              .name = &value->as.name};
+        value        = value->next;
     }
+    check_arguments(c, &made, list, given, want);
     if (given != variant->count) {
         Text text = {.pool = &c->pool};
         add_variant(&text, info, variant);
         if (has_brackets) add_text(&text, ", but gets %d here", given);
         else              add_text(&text, ", so they have to follow in brackets");
         report_text(c, node->as.name.start, node->as.name.length, &text);
+        quiet(made.type);
     }
-    return info->type;
+    return made.type;
 }
 
 /* `left.name`, but not in front of brackets. */
-Type* get_field(Checker* c, const Node* node, Type* left) {
+Type* get_field(Checker* c, const Node* node, Type* left, const Want* want) {
     const Token* name   = &node->as.name;
     bool         itself = is_kind(left, TYPE_STRUCT_ITSELF) || is_kind(left, TYPE_ENUM_ITSELF);
     if (!itself) left = never_nil(c, node->left, finish(c, node->left, left, &ANY_VALUE), "using '.%N'", name);
@@ -129,7 +135,7 @@ Type* get_field(Checker* c, const Node* node, Type* left) {
     if (is_lost(left)) return simple_type(TYPE_ERROR);
     if (left->kind == TYPE_UNKNOWN) return report_unknown(c, node->left, left);
     if (!itself && left->kind != TYPE_STRUCT && left->kind != TYPE_ENUM) {
-        report(c, node->left, "Only structs have fields and methods, but this is %T", left);
+        report(c, node->left, "Only structs have fields and methods, but this is %H", left);
         return simple_type(TYPE_ERROR);
     }
 
@@ -137,8 +143,8 @@ Type* get_field(Checker* c, const Node* node, Type* left) {
     Field*         field   = find_field(info, name);
     Function*      method  = find_method(info, name);
     const Variant* variant = find_variant(info->type, name);
-    if (field != NULL && !itself)   return type_of_field(c, info, field);
-    if (variant != NULL && itself)  return variant_value(c, node, info, variant);
+    if (field != NULL && !itself)   return part_of_value(c, left, info, type_of_field(c, info, field));
+    if (variant != NULL && itself)  return variant_value(c, node, info, variant, want);
     if (field != NULL) {
         report_token(c, name, "%N is the struct itself, and only its values have the field %N", &info->name, name);
     } else if (variant != NULL) {
@@ -147,7 +153,7 @@ Type* get_field(Checker* c, const Node* node, Type* left) {
         return no_member(c, info, name, itself);
     } else if (itself && !method->has_self) {
         becomes_value(c, &method->code);
-        return use_method(c, node, method);
+        return use_method(c, node, method, NULL).type;
     } else if (method->has_self) {
         report_token(c, name, "%N is a method, so it can only be called on a value, as in value.%N()", name, name);
     } else {
@@ -160,7 +166,7 @@ Type* get_field(Checker* c, const Node* node, Type* left) {
 /* The type of a whole assignment to a place of type `type`. */
 Type* type_after(Type* type, Type* value) {
     if (is_lost(value)) return simple_type(TYPE_ERROR);
-    return is_kind(value, TYPE_OPTIONAL) || is_kind(value, TYPE_NIL) ? type : without_nil(type);
+    return is_not_nil(value) ? without_nil(type) : type;
 }
 
 Type* set_field(Checker* c, const Node* node, Type* left) {
@@ -178,11 +184,11 @@ Type* set_field(Checker* c, const Node* node, Type* left) {
     } else if (left->kind == TYPE_STRUCT) {
         TypeInfo* info  = left->as.declared.info;
         Field*      field = find_field(info, name);
-        if (field != NULL)                       want.type = type_of_field(c, info, field);
+        if (field != NULL)                       want.type = part_of_value(c, left, info, type_of_field(c, info, field));
         else if (find_method(info, name) != NULL) report_token(c, name, "%N is a method, so it can't be changed", name);
         else                                      report_token(c, name, "%N has no field called %N", &info->name, name);
     } else if (!is_lost(left)) {
-        report(c, node->left, "Only structs have fields, but this is %T", left);
+        report(c, node->left, "Only structs have fields, but this is %H", left);
     }
     Type* value = expression(c, node->as.value, &want);
     has_effect(c, node);
@@ -190,13 +196,17 @@ Type* set_field(Checker* c, const Node* node, Type* left) {
 }
 
 /* `Name { field: value, ... }`. */
-Type* struct_value(Checker* c, const Node* node, Type* left) {
+Type* struct_value(Checker* c, const Node* node, Type* left, const Want* needed) {
     left             = settled(left);
     TypeInfo* info = left->kind == TYPE_STRUCT_ITSELF ? left->as.declared.info : NULL;
     u8          given[(UINT8_MAX + 1) / 8] = {0};
     if (info == NULL && !is_lost(left))
         report(c, node->left, "%N isn't a struct, so it can't create a value with { }", &node->left->as.name);
 
+    Made      made  = {0};
+    Argument* list  = POOL_ARRAY(&c->pool, Argument, node->as.parts.count);
+    int       count = 0;
+    if (info != NULL) made = make_value(c, node, info);
     for (const Node* part = node->as.parts.first; part != NULL; part = part->next) {
         const Token* name  = &part->as.name;
         Field*       field = info != NULL ? find_field(info, name) : NULL;
@@ -204,13 +214,14 @@ Type* struct_value(Checker* c, const Node* node, Type* left) {
         if (field != NULL) {
             int position = (int)(field - info->fields);
             if (given[position / 8] & (1 << position % 8)) report_token(c, name, "%N already has a value here", name);
-            else                                           want.type = type_of_field(c, info, field);
+            else                                           want.type = part_of_value(c, made.type, info, type_of_field(c, info, field));
             given[position / 8] |= (u8)(1 << position % 8);
         } else if (info != NULL) {
             report_token(c, name, "%N has no field called %N", &info->name, name);
         }
-        expression(c, part->as.value, &want);
+        list[count++] = (Argument){.node = part->as.value, .want = want};
     }
+    check_arguments(c, &made, list, count, needed);
     if (info == NULL) return simple_type(TYPE_ERROR);
 
     Text missing       = {.pool = &c->pool};
@@ -226,6 +237,9 @@ Type* struct_value(Checker* c, const Node* node, Type* left) {
     }
     if (uses_defaults && (info->defaults.calls != NULL || info->defaults.calls_any || !info->defaults_checked))
         calls_code(c, node, &info->defaults);
-    if (missing.length > 0) report(c, node->left, "This %N needs a value for %s", &info->name, missing.chars);
-    return info->type;
+    if (missing.length > 0) {
+        report(c, node->left, "This %N needs a value for %s", &info->name, missing.chars);
+        quiet(made.type);
+    }
+    return made.type;
 }

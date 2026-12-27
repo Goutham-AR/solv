@@ -18,7 +18,57 @@ static bool wrong_pattern(Checker* c, const Node* node, Type* wanted, Type* type
     return false;
 }
 
+/* A pattern for a value of a type parameter's type, about which nothing is known. */
+static bool wrong_for_parameter(Checker* c, const Node* node, Type* type) {
+    const Token* name = &without_nil(type)->as.parameter.name;
+    report(c, node, "%N can be any type here, so only a name, _ or nil can be a pattern for it", name);
+    return false;
+}
+
+/* A pattern for a struct or enum that a running program can't tell from the same one with other types inside. */
+static bool wrong_inside(Checker* c, const Node* node, const TypeInfo* info) {
+    report(c, node, "A running program can't tell the types of what is inside %s%N, because it has type parameters. "
+                    "Put it in a variant of an enum of your own, and match that", is_enum(info) ? "the enum " : "the struct ", &info->name);
+    return false;
+}
+
 static bool check_pattern(Checker* c, const Node* node, Type* type);
+
+/* Keeps the type of the values that a pattern can fit, for cases.c. */
+static void set_fits(const Node* node, Type* type) { ((Node*)node)->as.pattern.fits = type; }
+
+/* `name: type`. */
+static bool check_type_pattern(Checker* c, const Node* node, Type* type) {
+    const Token* name     = &node->as.pattern.type->as.name;
+    Type*        its_type = built_in_type(name);
+    if (its_type == NULL) {
+        const TypeName* type_name = find_type_name(c, name);
+        if (type_name != NULL && type_name->info == NULL) {
+            report_token(c, name, "%N can be any type here, so a running program can't tell which values are of this type", name);
+            return false;
+        }
+        const Variable* variable = existing_variable(c, name);
+        Type* itself = variable != NULL && variable->type != NULL ? settled(variable->type) : NULL;
+        if (variable == NULL) return false;
+        if (itself == NULL || (itself->kind != TYPE_STRUCT_ITSELF && itself->kind != TYPE_ENUM_ITSELF)) {
+            if (!variable->ambiguous) report_token(c, name, "%N isn't a struct or an enum, so it can't be the type of a pattern", name);
+            return false;
+        }
+        const TypeInfo* info = itself->as.declared.info;
+        if (info->scope->parameter_count > 0) return wrong_inside(c, node, info);
+        its_type = info->type;
+    }
+    set_fits(node, its_type);
+    if (is_lost(type)) return false;
+    if (type->kind == TYPE_ANY) return true;
+    if (is_kind(without_nil(type), TYPE_PARAMETER)) return wrong_for_parameter(c, node, type);
+    return same_type(without_nil(type), its_type) || wrong_pattern(c, node, its_type, type);
+}
+
+/* The type of what a pattern with a variant finds at a position in a value of type `type`. */
+static Type* value_in_pattern(Checker* c, const Node* node, Type* type, const Variant* variant, int position) {
+    return value_of_variant(&c->types, is_kind(type, TYPE_ANY) ? node->as.pattern.fits : type, variant, position);
+}
 
 /* `Enum.Variant` or `Enum.Variant(...)`. */
 static bool check_variant_pattern(Checker* c, const Node* node, Type* type) {
@@ -34,7 +84,12 @@ static bool check_variant_pattern(Checker* c, const Node* node, Type* type) {
         variant        = find_variant(info->type, name);
         if (variant == NULL) {
             report_token(c, name, "%N has no variant called %N", &info->name, name);
-        } else if (!is_lost(type) && without_nil(type) != info->type) {
+        } else if (is_kind(without_nil(type), TYPE_PARAMETER)) {
+            wrong_for_parameter(c, node, type);
+        } else if (type->kind == TYPE_ANY && info->scope->parameter_count > 0) {
+            wrong_inside(c, node, info);
+        } else if (!is_lost(type) && type->kind != TYPE_ANY &&
+                   (without_nil(type)->kind != TYPE_ENUM || without_nil(type)->as.declared.info != info)) {
             wrong_pattern(c, node, info->type, type);
         } else if (count != variant->count) {
             Text text = {.pool = &c->pool};
@@ -43,6 +98,7 @@ static bool check_variant_pattern(Checker* c, const Node* node, Type* type) {
             report_text(c, node->start, node->length, &text);
         } else {
             correct = !is_lost(type);
+            set_fits(node, info->type);
         }
     } else if (!is_lost(itself)) {
         report_token(c, enum_name, "%N isn't an enum, so it has no variants", enum_name);
@@ -50,8 +106,9 @@ static bool check_variant_pattern(Checker* c, const Node* node, Type* type) {
 
     int i = 0;
     for (const Node* part = node->as.pattern.parts.first; part != NULL; part = part->next, i++) {
-        Type* value = variant != NULL && i < variant->count ? variant->values[i] : simple_type(TYPE_ERROR);
-        correct     = check_pattern(c, part, value) && correct;
+        Type* value = simple_type(TYPE_ERROR);
+        if (node->as.pattern.fits != NULL && i < variant->count) value = value_in_pattern(c, node, type, variant, i);
+        correct = check_pattern(c, part, value) && correct;
     }
     return correct;
 }
@@ -65,6 +122,8 @@ static bool check_pattern(Checker* c, const Node* node, Type* type) {
     switch (node->type) {
     case NODE_VARIANT_PATTERN:
         return check_variant_pattern(c, node, type);
+    case NODE_TYPE_PATTERN:
+        return check_type_pattern(c, node, type);
     case NODE_EITHER_PATTERN: {
         bool correct = true;
         for (const Node* part = node->as.pattern.parts.first; part != NULL; part = part->next)
@@ -83,11 +142,13 @@ static bool check_pattern(Checker* c, const Node* node, Type* type) {
             return false;
         }
         if (is_lost(type)) return false;
+        if (type->kind == TYPE_ANY) return true;
         if (kind == TYPE_NIL) {
-            if (can_be_nil(type)) return true;
+            if (can_be_nil(type) || type->kind == TYPE_PARAMETER) return true;
             report(c, node, "The value here is %T and can never be nil, so this pattern never fits", type);
             return false;
         }
+        if (is_kind(without_nil(type), TYPE_PARAMETER)) return wrong_for_parameter(c, node, type);
         return without_nil(type)->kind == kind || wrong_pattern(c, node, simple_type(kind), type);
     }
     default:
@@ -105,12 +166,14 @@ static void add_names(Checker* c, const Node* arm_pattern, const Node* node, Typ
         if (type->kind == TYPE_OPTIONAL && cases != NULL && !cases_reach(cases, arm_pattern, node)) type = without_nil(type);
         add_variable(c, c->scope, &node->as.pattern.name, kept(type));
     }
+    if (node->type == NODE_TYPE_PATTERN && !is_underscore(&node->as.pattern.name))
+        add_variable(c, c->scope, &node->as.pattern.name, node->as.pattern.fits != NULL ? node->as.pattern.fits : simple_type(TYPE_ERROR));
     if (node->type != NODE_VARIANT_PATTERN) return;
-    Type*          values  = without_nil(type);
-    const Variant* variant = values->kind == TYPE_ENUM ? find_variant(values, &node->as.pattern.name) : NULL;
+    Type*          fits    = node->as.pattern.fits;
+    const Variant* variant = fits != NULL ? find_variant(fits, &node->as.pattern.name) : NULL;
     int            i       = 0;
     for (const Node* part = node->as.pattern.parts.first; part != NULL; part = part->next, i++) {
-        Type* value = variant != NULL && i < variant->count ? variant->values[i] : simple_type(TYPE_ERROR);
+        Type* value = variant != NULL && i < variant->count ? value_in_pattern(c, node, type, variant, i) : simple_type(TYPE_ERROR);
         add_names(c, arm_pattern, part, value, cases);
     }
 }
@@ -155,8 +218,8 @@ Type* match_expression(Checker* c, const Node* node, const Want* want) {
     bool  is_known = declared != NULL && type->kind != TYPE_OPTIONAL;
     if (is_known) type = declared;
     Cases cases, others; /* the second has only the patterns of this match */
-    cases_init(&cases, c->heap, &c->pool, type);
-    cases_init(&others, c->heap, &c->pool, type);
+    cases_init(&cases, c->heap, &c->types, type);
+    cases_init(&others, c->heap, &c->types, type);
     if (is_known) cases_add_nil(&cases);
     const Variable* variable = declared != NULL ? find_variable(c, &subject->as.name) : NULL;
     Tracked*        tracked  = variable != NULL ? variable->tracked : NULL;

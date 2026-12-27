@@ -1,0 +1,27 @@
+--- stdout
+--- stderr
+[line 2] No value of type T can get out of note this way. T can be another type each time, so what keeps it could hold anything
+    def note<T>(x: T) { push(log, x); } // wrong
+                                  ^
+[line 4] No value of type T can get out of later this way. T can be another type each time, so what keeps it could hold anything
+    def later<T>(x: T) { push(getters, def() = x); } // wrong
+                                       ^^^^^^^^^
+[line 7] No value of type T can get out of fill this way. T can be another type each time, so what keeps it could hold anything
+    def fill<T>(x: T) { push(box.items, x); } // wrong
+                                        ^
+[line 9] No value of type T can get out of Shared this way. T can be another type each time, so what keeps it could hold anything
+    def Shared.add(self) { push(self.all, self.value); } // wrong
+                                          ^^^^^^^^^^
+[line 11] No value of type T can get out of store this way. T can be another type each time, so what keeps it could hold anything
+    def store<T>(x: T) { map["a"] = x; } // wrong
+                                    ^
+[line 17] No value of Local can get out of the block that Local is in, because each time the block runs, it makes a new Local
+    def result<T>(x: T) = match 1 { _ => { // wrong
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^
+[line 22] In the function needed here, y must be a number, but this is a T. T can be any type here, so take a function as a parameter that does this, as in f: def(T) -> number
+    def change<T>(x: T) { some = def(y: T) = y; print(x); } // wrong
+                                        ^
+[line 22] The result of this function must be a number, but this is a T. T can be any type here, so take a function as a parameter that does this, as in f: def(T) -> number
+    def change<T>(x: T) { some = def(y: T) = y; print(x); } // wrong
+                                             ^
+--- exit 65

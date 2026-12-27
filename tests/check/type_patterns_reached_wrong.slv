@@ -1,0 +1,14 @@
+struct Dog { name: string }
+enum Shape { Circle(r: any), Empty }
+def f(x: any) = match x { n: number => 1, 5 => 2, _ => 3 }; // wrong
+def g(x: any) = match x { s: Shape => 1, Shape.Empty => 2, _ => 3 }; // wrong
+def h(x: any) = match x { true => 1, false => 2, _: bool => 3, _ => 4 }; // wrong
+def i(x: any) = match x { Shape.Empty => 1, Shape.Circle(_) => 2, _: Shape => 3, _ => 4 }; // wrong
+def j(x: any) = match x { _: number => 1, 1..5 => 2, _ => 3 }; // wrong
+def k(x: any) = match x { _: Dog => 1, _: Dog => 2, _ => 3 }; // wrong
+def l(x: number?) = match x { _: number => 1, nil => 2, _ => 3 }; // wrong
+def m(x: number) = match x { _: number => 1, _ => 2 }; // wrong
+def n(x: any) = match x { _: number | _: string => 1, "a" => 2, _ => 3 }; // wrong
+def o(s: Shape) = match s { Shape.Circle(_: number) => 1, Shape.Circle(5) => 2, _ => 3 }; // wrong
+def p(x: any) = match x { s: Shape => 1, Shape.Circle(_: number) => 2, _ => 3 }; // wrong
+def q(x: any) = match x { nil => 1, nil => 2, _ => 3 }; // wrong

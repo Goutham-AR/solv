@@ -384,6 +384,18 @@ static Node* type(Parser* p) {
     return node;
 }
 
+/* Whether the next tokens are a ':' and what can be a type. */
+static bool at_annotation(const Parser* p) {
+    if (p->current.type != TokenColon) return false;
+    Scanner scanner = p->scanner; /* a copy, to look ahead */
+    switch (scanner_scan_token(&scanner).type) {
+    case TokenIdentifier: case TokenLeftBracket: case TokenLeftBrace: case TokenDef: case TokenLeftParen:
+        return true;
+    default:
+        return false;
+    }
+}
+
 /* The type after a name that is being defined, from ':', or NULL if there is none. */
 static Node* annotation(Parser* p) { return parser_match(p, TokenColon) ? type(p) : NULL; }
 
@@ -713,13 +725,11 @@ static Node* simple_pattern(Parser* p) {
 
 /*
  * Reads a name, if one is next. Returns whether it is a pattern by itself, which
- * fits anything. If not, it was that of an enum, and '.' is next.
+ * fits anything. If not, it was that of an enum, and '.' is next, or it has a type.
  */
 static bool match_bare_name(Parser* p) {
-    return parser_match(p, TokenIdentifier) && p->current.type != TokenDot;
+    return parser_match(p, TokenIdentifier) && p->current.type != TokenDot && !at_annotation(p);
 }
-
-static bool is_underscore(const Token* name) { return name->length == 1 && name->start[0] == '_'; }
 
 /* The pattern for the name that match_bare_name() has read. */
 static Node* bare_name(Parser* p) {
@@ -759,9 +769,53 @@ static Node* variant_pattern(Parser* p, bool in_pipe) {
     return finish(p, node);
 }
 
+/* Why a pattern can't have this type, or NULL if it can. */
+static const char* wrong_pattern_type(const Node* type) {
+    switch (type->type) {
+    case NODE_OPTIONAL_TYPE:
+        return "The type of a pattern can't end with '?'. Fit nil by itself, as in nil | _: number";
+    case NODE_LIST_TYPE:
+    case NODE_MAP_TYPE:
+        return "A running program can't tell the types of what is inside a list or map. "
+               "Put it in a variant of an enum of your own, and match that";
+    case NODE_FUNCTION_TYPE:
+        return "A running program can't tell the types of a function. "
+               "Put it in a variant of an enum of your own, and match that";
+    case NODE_NAME_TYPE:
+        if (type->as.parts.count > 0)
+            return "A running program can't tell the types between '<' and '>'. "
+                   "Put it in a variant of an enum of your own, and match that";
+        if (token_is(&type->as.name, "any"))
+            return "Everything fits any, so leave out the type here";
+        return NULL;
+    default: /* missing */
+        return NULL;
+    }
+}
+
+/* The rest of `name: type`, from ':'. */
+static Node* type_pattern(Parser* p, bool in_pipe) {
+    Node* node            = new_pattern(p, NODE_TYPE_PATTERN);
+    node->as.pattern.name = last_token(p);
+    if (!is_underscore(&p->previous)) {
+        if (in_pipe) error(p, NAMES_INSIDE_PIPE);
+        p->pattern_names++;
+    }
+    parser_advance(p);
+    Token start           = p->current;
+    node->as.pattern.type = type(p);
+    const char* problem   = wrong_pattern_type(node->as.pattern.type);
+    if (problem != NULL) error_at(p, &start, problem);
+    if (node->as.pattern.type->type != NODE_NAME_TYPE) node->type = NODE_MISSING;
+    return finish(p, node);
+}
+
 /* A pattern without '|', whose name has been read if it starts with one. */
 static Node* single_pattern(Parser* p, bool in_pipe) {
-    if (p->previous.type == TokenIdentifier && p->current.type == TokenDot) return variant_pattern(p, in_pipe);
+    if (p->previous.type == TokenIdentifier) {
+        if (p->current.type == TokenDot)   return variant_pattern(p, in_pipe);
+        if (p->current.type == TokenColon) return type_pattern(p, in_pipe);
+    }
     return simple_pattern(p);
 }
 

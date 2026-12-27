@@ -1,0 +1,16 @@
+// If T is number?, then T? is also number?
+def first<T>(list: [T]) -> T? = if len(list) == 0 { nil } else { list[0] };
+def wrap<T>(x: T?) -> [T?] = [x];
+struct Box<T> { value: T? = nil }
+def list: [number?] = [nil, 1];
+def n: number? = first(list);
+def all: [number?] = wrap(n);
+def again: number? = first(first([list]) or []);
+print(n); print(all); print(again);
+def b: Box<number?> = Box {};
+b.value = 5;
+def v: number? = b.value;
+print(v);
+def set<T>(x: T, y: T) -> T { def result: T? = nil; result = x; result or y }
+print(set(1, 2));
+print(set(nil, 2));

@@ -1,0 +1,15 @@
+--- stdout
+generic_keys.slv: no type errors
+--- stderr
+--- exit 0
+=== run
+--- stdout
+1
+Nil
+1
+a
+Table {data: {True: "yes"}}
+{False: [1], True: [2, 3]}
+{1: ["a"], 2: ["bc"]}
+--- stderr
+--- exit 0

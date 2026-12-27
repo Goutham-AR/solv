@@ -1,0 +1,16 @@
+--- stdout
+any_enums.slv: no type errors
+--- stderr
+--- exit 0
+=== run
+--- stdout
+Local.Two
+Local.One(2)
+[Local.Two, Local.Two]
+Local.Two
+False
+E.A
+another
+[F.A]
+--- stderr
+--- exit 0

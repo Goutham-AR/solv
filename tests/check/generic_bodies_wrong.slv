@@ -1,0 +1,27 @@
+struct Box<T> { value: T }
+def Box.wrong(self) = self.value + 1; // wrong
+enum Option<T> { Some(value: T), None }
+def Option.wrong(self) = match self { Option.Some(v) => v.name, Option.None => nil }; // wrong
+def add<T>(x: T, y: T) = x + y; // wrong
+def add_number<T>(x: T) = 1 + x; // wrong
+def less<T>(x: T, y: T) = x < y; // wrong
+def minus<T>(x: T) = -x; // wrong
+def field<T>(x: T) = x.name; // wrong
+def set<T>(x: T) { x.name = 1; } // wrong
+def method<T>(x: T) { x.show(); } // wrong
+def call<T>(x: T) = x(); // wrong
+def index<T>(x: T) = x[0]; // wrong
+def length<T>(x: T) = len(x); // wrong
+def add_to<T>(x: T) { push(x, 1); } // wrong
+def has_key<T>(x: T) = has(x, 1); // wrong
+def over<T>(x: T) { for y in x { print(y); } } // wrong
+def check<T>(x: T) { if x { print(1); } } // wrong
+def not_it<T>(x: T) = !x; // wrong
+def either<T>(x: T, y: T) = x or y; // wrong
+def give<T>(x: T) -> T { print(x); 5 } // wrong
+def compare<T>(x: T) = x == 1; // wrong
+def compare_two<T, U>(x: T, y: U) = x == y; // wrong
+def other<T, U>(x: T, y: U) -> T { print(x); y } // wrong
+def maybe<T>(x: T?) -> T = x; // wrong
+def keep<T>(x: T) { def n: number = x; print(n); } // wrong
+def nothing<T>() -> T = nil; // wrong

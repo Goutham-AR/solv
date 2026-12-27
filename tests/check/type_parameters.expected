@@ -1,0 +1,19 @@
+--- stdout
+type_parameters.slv: no type errors
+--- stderr
+--- exit 0
+=== run
+--- stdout
+2
+["one", "more"]
+4
+[True]
+five
+[1, 3]
+3
+ab
+x
+1
+five
+--- stderr
+--- exit 0

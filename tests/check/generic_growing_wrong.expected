@@ -1,0 +1,21 @@
+--- stdout
+--- stderr
+[line 2] value must be a list of type [number], but this is a number
+    def n: Nest<number> = Nest { value: 1, inner: Nest { value: 2 } }; // wrong
+                                                                ^
+[line 4] same must be a Nest<[number]>, but this is a Nest<number>
+    def same: Nest<[number]> = m; // wrong
+                               ^
+[line 5] inner must be a Nest<[number]> or nil, but this is a Nest<number>
+    m.inner = m; // wrong
+              ^
+[line 6] inner must be a Nest or nil, but this is a Nest<number>
+    def grow = def(x: Nest<number>) = Nest { value: 0, inner: x }; // wrong
+                                                              ^
+[line 7] deep calls itself, so its result needs a written type. Add '->' and the type after its parameters
+    def deep<T>(x: T) = deep([x]); // wrong
+        ^^^^
+[line 12] text must be a string, but this is a number
+    def text: string = p3.a.b.a; // wrong
+                       ^^^^^^^^
+--- exit 65

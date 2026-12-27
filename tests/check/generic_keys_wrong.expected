@@ -1,0 +1,33 @@
+--- stdout
+--- stderr
+[line 8] K of Table is used for the keys of a map, so it must be a string, a number or a bool, and not a list of type [number]
+    def a: Table<[number], number> = Table {}; // wrong
+                 ^^^^^^^^
+[line 9] K of Table is used for the keys of a map, so it must be a string, a number or a bool, and not a number or nil
+    def b: Table<number?, number> = Table {}; // wrong
+                 ^^^^^^^
+[line 10] K of Around is used for the keys of a map, so it must be a string, a number or a bool, and not an any
+    def c: Around<any> = Around {}; // wrong
+                  ^^^
+[line 10] A map key must be a string, a number or a bool, and not an any
+    def c: Around<any> = Around {}; // wrong
+                         ^^^^^^^^^
+[line 11] K of Table is used for the keys of a map, so it must be a string, a number or a bool, and not a function of type def()
+    def d(t: Table<def(), number>) { print(t); } // wrong
+                   ^^^^^
+[line 12] A map key must be a string, a number or a bool, but this is a list of type [number]
+    one([1]); // wrong
+        ^^^
+[line 13] Nothing before this tells what K of one stands for on line 13 besides nil. Put an argument that tells it in a variable with a written type first
+    one(nil); // wrong
+        ^^^
+[line 15] A map key must be a string, a number or a bool, but this is a list of type [number]
+    passes([1]); // wrong
+           ^^^
+[line 18] A map key must be a string, a number or a bool, but this is a list of type [number]
+    e.set([1], 1); // wrong
+          ^^^
+[line 19] K of Table is used for the keys of a map, so it must be a string, a number or a bool, and not a K or nil
+    def f<K>(x: K) { def t: Table<K?, number> = Table {}; print(t); print(x); } // wrong
+                                  ^^
+--- exit 65

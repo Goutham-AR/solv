@@ -1,0 +1,32 @@
+match 1 { x: [number] => 1 }
+match 1 { x: {string: number} => 1 }
+match 1 { x: def(number) -> number => 1 }
+match 1 { x: def() => 1 }
+match 1 { x: Stack<number> => 1 }
+match 1 { _: number? => 1 }
+match 1 { _: [number]? => 1 }
+match 1 { x: any => 1 }
+match 1 { _: any => 1 }
+match 1 { x: => 1 }
+match 1 { x: 5 => 1 }
+match 1 { x: nil => 1 }
+match 1 { x: Shape.Circle => 1 }
+match 1 { 5: number => 1 }
+match 1 { n: number | 5 => 1 }
+match 1 { 5 | n: number => 1 }
+match 1 { _: number | n: string => 1 }
+match 1 { n: number | s: string => 1 }
+match 1 { _: number | s => 1 }
+match 1 { _: number | _ => 1 }
+match 1 { _ | _: number => 1 }
+match 1 { A.B(n: number | _: string) => 1 }
+match 1 { A.B(_: number | n: string) => 1 }
+match 1 { A.B(n: number) | 5 => 1 }
+match 1 { 5 | A.B(n: number) => 1 }
+match 1 { A.B(x: [number]) => 1 }
+match 1 { A.B(1, x: Stack<number>, 2) => 1 }
+match 1 { _: string | _: [number] => 1 }
+match 1 { A.B(n: number, n: string) => 1 }
+match 1 { n: number 5 }
+match 1 { n: number, _ => 1 }
+print(match 1 { x: [number] => 1, y => 2 }); print(1 +);

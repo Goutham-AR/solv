@@ -1,0 +1,18 @@
+--- stdout
+--- stderr
+[line 4] This can be nil, so check that before using '+'. A check only counts for a variable, so copy this to one first, or use match
+    print(first(list) + 1); // wrong
+          ^^^^^^^^^^^
+[line 6] This can be nil, so check that before using '+'. A check only counts for a variable, so copy this to one first, or use match
+    print(b.value + 1); // wrong
+          ^^^^^^^
+[line 11] Nothing before this tells what the empty list on line 7 can hold besides nil. Write its type, as in def names: [string?] = []
+    push(l, nil); // wrong
+            ^^^
+[line 12] The result of set must be a T, but this can be nil, so check that first
+    def set<T>(x: T) -> T { def result: T? = nil; result } // wrong
+                                                  ^^^^^^
+[line 15] The type of this isn't known yet, because nothing before it tells what the empty list on line 13 holds. Write its type, as in def names: [string] = []
+    if got != nil { print(got.name); } // wrong
+                          ^^^
+--- exit 65

@@ -1,0 +1,38 @@
+struct Dog { name: string }
+def a: any = 5;
+def n: number = a; // wrong
+def maybe: number? = a; // wrong
+def list: [number] = a; // wrong
+def numbers = [1];
+def anys: [any] = numbers; // wrong
+def f: def(any) = def(x: number) { print(x); }; // wrong
+def named(x: number) { print(x); }
+def g: def(any) = named; // wrong
+def keys: {any: number} = {}; // wrong
+print([1, "a"]); // wrong
+print([1, a]); // wrong
+print({"a": 1, "b": "c"}); // wrong
+print(if true { 1 } else { "a" }); // wrong
+print(a + 1); // wrong
+print(1 + a); // wrong
+print("a" + a); // wrong
+print(a < 1); // wrong
+print(-a); // wrong
+print(!a); // wrong
+print(a and true); // wrong
+print(a or 1); // wrong
+if a { print(1); } // wrong
+print(a.name); // wrong
+a.name = "Rex"; // wrong
+print(a.show()); // wrong
+print(a()); // wrong
+print(a[0]); // wrong
+a[0] = 1; // wrong
+for x in a { print(x); } // wrong
+print(len(a)); // wrong
+push(a, 1); // wrong
+print(has(a, 1)); // wrong
+print({a: 1}); // wrong
+def d: Dog = a; // wrong
+def empty: any = []; // wrong
+if a != nil { print(a + 1); } // wrong

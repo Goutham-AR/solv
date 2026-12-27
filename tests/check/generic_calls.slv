@@ -1,0 +1,63 @@
+struct Stack<T> { items: [T] = [] }
+enum Option<T> { Some(value: T), None }
+enum Result<T, E> { Ok(value: T), Err(error: E) }
+def map<T, U>(list: [T], f: def(T) -> U) -> [U] {
+  def result = [];
+  for x in list { push(result, f(x)); }
+  result
+}
+def map2<T, U>(f: def(T) -> U, list: [T]) -> [U] = map(list, f);
+def fold<T, A>(list: [T], start: A, f: def(A, T) -> A) -> A {
+  def result = start;
+  for x in list { result = f(result, x); }
+  result
+}
+def id<T>(x: T) -> T = x;
+def first<T>(list: [T]) -> T? = if len(list) == 0 { nil } else { list[0] };
+def double(x: number) = x * 2;
+
+// Functions written in place are checked last, wherever they are
+print(map([1, 2], def(x) = x * x));
+print(map2(def(x) = x * x, [1, 2]));
+print(map2((def(x) = x * x), [1, 2]));
+print(fold([1, 2, 3], "", def(text, x) = text + "."));
+print(fold(["a", "b"], 0, def(sum, x) = sum + len(x)));
+print(map([1, 2], double));
+print(map([1, 2], def(x: number) = "a"));
+print(map([], def(x: number) = x));
+def compose<A, B, C>(f: def(A) -> B, g: def(B) -> C) -> def(A) -> C = def(x) = g(f(x));
+print(compose(def(x: number) = x + 1, def(y) = [y])(1));
+print(map([1, 2], def(x) = if x > 1 { x } else { nil }));
+
+// The place that the value goes to
+def o: Option<number?> = Option.Some(1);
+def n: Option<Option<string>> = Option.Some(Option.None);
+def r: Result<number, string> = if true { Result.Ok(1) } else { Result.Err("bad") };
+def list: [Option<number>] = [Option.None, Option.Some(2)];
+def nested: [[any]] = map([1, 2], def(x) = [x, "a"]);
+def kept: [any] = id([1, "a"]);
+def nothing: number? = id(nil);
+def wide: [number?] = map([1], def(x) = x);
+def stack: Stack<number?> = Stack { items: [1] };
+def give() -> Result<number, [string]> { if true { return Result.Err([]); } Result.Ok(1) }
+print(o); print(n); print(r); print(list); print(nested); print(kept); print(nothing); print(wide); print(stack); print(give());
+
+// Without a place, the arguments
+def x = id(5) + 1;
+def y = first([1, 2]);
+if y != nil { print(x + y); }
+def result = [Result.Ok(1), Result.Err("a")];
+def typed: [Result<number, string>] = result;
+print(typed);
+print(id(id)(3));
+
+// A method that calls itself with its own U as the T of the struct
+struct Holder<T> { held: T }
+def Holder.swap<U>(self, other: U, again: bool) -> T {
+  if again {
+    def back: U = Holder { held: other }.swap("text", false);
+    print([back, other]);
+  }
+  self.held
+}
+print(Holder { held: 1 }.swap(true, true) + 1);

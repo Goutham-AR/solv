@@ -1,0 +1,21 @@
+// Types that grow inside themselves
+struct Nest<T> { value: T, inner: Nest<[T]>? = nil }
+def n: Nest<number> = Nest { value: 1, inner: Nest { value: [2], inner: Nest { value: [[3]] } } };
+def inner = n.inner;
+if inner != nil { print(inner.value[0] + n.value); }
+print(n);
+enum Tree<T> { Leaf(value: T), Two(both: Tree<[T]>) }
+def t: Tree<number> = Tree.Two(Tree.Two(Tree.Leaf([[1]])));
+print(match t { Tree.Leaf(x) => x, Tree.Two(Tree.Leaf(x)) => x[0], Tree.Two(Tree.Two(_)) => 5 });
+struct A<T> { b: B<[T]>? = nil }
+struct B<T> { a: A<{string: T}>? = nil }
+def a: A<number> = A { b: B { a: A {} } };
+print(a);
+// A function that calls itself with another T
+def deep<T>(x: T, n: number) -> number = if n == 0 { 0 } else { 1 + deep([x], n - 1) };
+print(deep("a", 20));
+def depth<T>(n: Nest<T>) -> number {
+  def inner = n.inner;
+  if inner == nil { 1 } else { 1 + depth(inner) }
+}
+print(depth(n));

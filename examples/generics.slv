@@ -1,0 +1,130 @@
+// =============================================
+//  Type parameters and any in solv
+// =============================================
+// This program passes `solv check examples/generics.slv`.
+
+// ── Enums with type parameters ────────────────
+// T stands for any type
+enum Option<T> { Some(value: T), None }
+
+def Option.or_else(self, other: T) -> T = match self {
+  Option.Some(value) => value,
+  Option.None        => other,
+};
+// A method can add type parameters of its own
+def Option.map<U>(self, f: def(T) -> U) -> Option<U> = match self {
+  Option.Some(value) => Option.Some(f(value)),
+  Option.None        => Option.None,
+};
+def name = Option.Some("solv");
+print(name.map(def(text) = len(text)).or_else(0));    // 4
+
+enum Result<T, E> { Ok(value: T), Err(error: E) }
+
+def Result.then<U>(self, next: def(T) -> Result<U, E>) -> Result<U, E> = match self {
+  Result.Ok(value)  => next(value),
+  Result.Err(error) => Result.Err(error),
+};
+def Result.is_ok(self) -> bool = match self { Result.Ok(_) => true, Result.Err(_) => false };
+
+def divide(a: number, b: number) -> Result<number, string> =
+  if b == 0 { Result.Err("division by zero") } else { Result.Ok(a / b) };
+print(divide(12, 2).then(def(x) = divide(x, 3)));    // Result.Ok(2)
+print(divide(12, 0).then(def(x) = divide(x, 3)));    // Result.Err("division by zero")
+print(divide(1, 0).is_ok());                         // False
+
+// ── Structs with type parameters ──────────────
+// Each stack has its own T
+struct Stack<T> { items: [T] = [], size = 0 }
+
+def Stack.push(self, value: T) {
+  if self.size < len(self.items) { self.items[self.size] = value; } else { push(self.items, value); }
+  self.size = self.size + 1;
+}
+def Stack.pop(self) -> T needs self.size > 0 {
+  self.size = self.size - 1;
+  self.items[self.size]
+}
+def Stack.top(self) -> Option<T> =
+  if self.size == 0 { Option.None } else { Option.Some(self.items[self.size - 1]) };
+
+// Nobody writes the types: they come from what goes in ...
+def numbers = Stack {};
+numbers.push(1);
+numbers.push(2);
+print(numbers.pop() + numbers.pop());    // 3
+
+// ... or from where the value goes to
+def words: Stack<string> = Stack {};
+print(words.top());                      // Option.None
+words.push("hello");
+print(words.top());                      // Option.Some("hello")
+
+// ── Functions with type parameters ────────────
+def map<T, U>(list: [T], f: def(T) -> U) -> [U] {
+  def result = [];
+  for x in list { push(result, f(x)); }
+  result
+}
+def filter<T>(list: [T], keep: def(T) -> bool) -> [T] {
+  def result = [];
+  for x in list { if keep(x) { push(result, x); } }
+  result
+}
+def fold<T, U>(list: [T], start: U, f: def(U, T) -> U) -> U {
+  def result = start;
+  for x in list { result = f(result, x); }
+  result
+}
+print(map([1, 2, 3], def(x) = x * x));                          // [1, 4, 9]
+print(map(["a", "bcd"], def(text) = len(text)));                // [1, 3]
+print(filter([1, 5, 2, 7], def(x) = x > 2));                    // [5, 7]
+print(fold([1, 2, 3], 0, def(sum, x) = sum + x));               // 6
+print(fold([1, 2, 3], "", def(text, x) = text + "*"));          // ***
+
+// T can be any type, so for more than storing and comparing, take a function
+def index_of<T>(list: [T], wanted: T) -> number? {
+  for def i = 0; i < len(list); i = i + 1 { if list[i] == wanted { return i; } }
+  nil
+}
+def largest<T>(first: T, others: [T], is_less: def(T, T) -> bool) -> T =
+  fold(others, first, def(best, x) = if is_less(best, x) { x } else { best });
+print(index_of(["a", "b"], "b"));                               // 1
+print(largest(3, [9, 4], def(a, b) = a < b));                   // 9
+
+// They can also be used as values where the type is known
+def double(x: number) -> number = x * 2;
+def same<T>(x: T) -> T = x;
+print(map([1, 2], double));                                     // [2, 4]
+print(map(["a"], same));                                        // ["a"]
+
+// ── A table with any types for keys and values ──
+struct Table<K, V> { data: {K: V} = {}, default: V }
+
+def Table.get(self, key: K) -> V = if has(self.data, key) { self.data[key] } else { self.default };
+def Table.set(self, key: K, value: V) { self.data[key] = value; }
+def Table.update(self, key: K, change: def(V) -> V) { self.set(key, change(self.get(key))); }
+
+def count<K>(list: [K]) -> Table<K, number> {
+  def table = Table { default: 0 };
+  for x in list { table.update(x, def(n) = n + 1); }
+  table
+}
+def counts = count(["a", "b", "a"]);
+print(counts.get("a"));    // 2
+print(counts.get("z"));    // 0
+
+// ── any ───────────────────────────────────────
+// Every value fits any. To use it, take it out with a pattern that has a type.
+struct Dog { name: string }
+
+def describe(x: any) -> string = match x {
+  nil       => "nothing",
+  n: number => if n > 0 { "positive" } else { "not positive" },
+  d: Dog    => d.name,
+  _: bool   => "a bool",
+  _         => "something else",
+};
+def things: [any] = [nil, 5, -5, Dog { name: "Rex" }, true, [1]];
+for thing in things { print(describe(thing)); }
+// nothing, positive, not positive, Rex, a bool, something else

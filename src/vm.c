@@ -392,6 +392,28 @@ static bool is_variant(VM* vm, Value value, Value type, ObjString* name, int val
     return true;
 }
 
+static bool is_simple(Value value, SimpleType type) {
+    switch (type) {
+    case SIMPLE_NUMBER: return IS_NUMBER(value);
+    case SIMPLE_STRING: return IS_STRING(value);
+    case SIMPLE_BOOL:   return IS_BOOL(value);
+    }
+    return false;
+}
+
+/* Whether `value` is one of the struct or enum `type`. Returns false after reporting an error if it is neither. */
+static bool is_of_type(VM* vm, Value value, Value type, bool* result) {
+    if (IS_STRUCT(type)) {
+        *result = IS_INSTANCE(value) && AS_INSTANCE(value)->type == AS_STRUCT(type);
+    } else if (IS_ENUM(type)) {
+        *result = IS_VARIANT(value) && AS_VARIANT(value)->type == AS_ENUM(type);
+    } else {
+        runtime_error(vm, "Only structs and enums can be the type of a pattern");
+        return false;
+    }
+    return true;
+}
+
 /*
  * Finishes [struct, new value]. If fields are missing, this calls the closure that
  * sets the defaults and returns the value. Otherwise it leaves the value itself.
@@ -480,6 +502,19 @@ static Result vm_run(VM* vm) {
         case OP_VARIANT_VALUE: {
             const ObjVariant* variant = AS_VARIANT(vm_peek(vm, READ_BYTE()));
             PUSH(variant->values[READ_BYTE()]);
+            break;
+        }
+
+        case OP_IS_SIMPLE: {
+            SimpleType type = (SimpleType)READ_BYTE();
+            PUSH(BOOL_VAL(is_simple(vm_peek(vm, 0), type)));
+            break;
+        }
+
+        case OP_IS_OF_TYPE: {
+            bool fits;
+            if (!is_of_type(vm, vm_peek(vm, 1), vm_peek(vm, 0), &fits)) return RESULT_RUNTIME_ERROR;
+            vm->stack_top[-1] = BOOL_VAL(fits);
             break;
         }
 

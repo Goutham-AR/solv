@@ -1,0 +1,19 @@
+// A value of an enum can leave the enum's block as an any
+def all: [any] = [];
+def kept: any = nil;
+def make(n: number) -> any {
+  enum Local { One(n: number), Two }
+  push(all, Local.Two);
+  kept = Local.Two;
+  if n == 1 { return Local.Two; }
+  Local.One(n)
+}
+print(make(1)); print(make(2));
+print(all); print(kept);
+print(make(2) == make(2));
+def value: any = if true { enum E { A } E.A } else { nil };
+print(value);
+enum E { A }
+print(match value { E.A => "the same", _ => "another" });
+def list: [any] = if true { enum F { A } [F.A] } else { [] };
+print(list);

@@ -1,0 +1,16 @@
+--- stdout
+generic_order.slv: no type errors
+--- stderr
+--- exit 0
+=== run
+--- stdout
+1
+[1, "a"]
+[1]
+[1, "a"]
+11
+Nil
+1
+[1, Nil]
+--- stderr
+--- exit 0

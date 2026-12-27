@@ -1,0 +1,34 @@
+// The types that a call finds out, as the messages show them
+
+struct Pair<A, B> { a: A, b: B }
+def with_number<T>(a: T) -> Pair<T, number> { Pair { a: a, b: 1 } }
+def p: Pair<string, string> = with_number(1); // wrong
+
+// If T is number?, T? is number? and not number??
+def either<T>(x: T?, y: T) -> T? { if x != nil { x } else { y } }
+def e = either(nil, if true { 1 } else { nil });
+def s: string = e; // wrong
+
+def add_to<T>(l: [T?], y: T) -> [T?] { push(l, y); l }
+def thing: any = 1;
+def things = add_to([], thing);
+def t: string = things; // wrong
+
+// The number of parameters has to be the same
+def two(a: number, b: number) { print(a + b); }
+def one: def(number) -> number = two; // wrong
+def call<T>(f: def(T)) { print(f); }
+call(two); // wrong
+
+// K is a key through all of these, in whichever order they are written
+def f2<K>(k: K) { f1(k); }
+def f1<K>(k: K) { f0(k); }
+def f3<K>(k: K) { f2(k); }
+def f0<K>(k: K) { print({k: 1}); }
+f3([1]); // wrong
+
+// T can't get out of the default of a field either
+def log = [];
+struct Logs<T> {
+  add: def(T) -> number = def(x) -> number { struct Entry { v: T } push(log, Entry { v: x }); 1 } // wrong
+}

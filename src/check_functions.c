@@ -27,17 +27,24 @@ static Type* parameter_type(Checker* c, const Node* node, Type* self, Type* know
 
 /*
  * Prepares a function: finds its type, except for a result that has to be worked
- * out. `self` is the type of that parameter if this is a method, or else NULL.
+ * out. `info` is that of its struct or enum if this is a method, and `self` the type
+ * of that parameter, or else they are NULL.
  * `known` is the type needed where the function is used, an error or NULL.
  */
-Function* prepare_function(Checker* c, const Node* node, const Token* name, Scope* outer, Type* self, Type* known) {
+Function* prepare_function(Checker* c, const Node* node, const Token* name, Scope* outer, TypeInfo* info,
+                           Type* self, Type* known) {
     const NodeList* parameters = &node->as.function.parameters;
     bool            lost       = known != NULL && known->kind == TYPE_ERROR;
     Function*       function   = POOL_NEW(&c->pool, Function);
     function->node  = node;
     function->scope = new_scope(c, outer);
+    function->info  = info;
     if (name != NULL) function->name = *name;
-    add_type_parameters(c, function->scope, &node->as.function.type_parameters);
+    add_type_parameters(c, function->scope, &function->name, &node->as.function.type_parameters, true);
+    check_parameter_names(c, function->scope);
+    /* What is declared inside can depend on the type parameters, so it can't leave. */
+    if (function->scope->parameter_count > 0 || (info != NULL && info->scope->parameter_count > 0))
+        function->scope->enum_level = function->scope->level;
 
     Scope* scope = c->scope;
     c->scope     = function->scope;
@@ -59,6 +66,7 @@ Function* prepare_function(Checker* c, const Node* node, const Token* name, Scop
     function->code.start    = node->start;
     type->as.function.about = function;
     function->type          = type;
+    check_used_in_function(c, function);
     return function;
 }
 
@@ -95,14 +103,14 @@ static Type* found_result(Checker* c, const Function* function, Type* value) {
         report(c, body, "This function can give back a value or nothing, but not one or the other");
         return returned;
     } else {
-        if (fit(returned, result) != FITS) {
+        if (fit_value(&c->types, returned, result, true) != FITS) {
             Want want = result_want(function, returned);
             want.like = ", like after the first return";
             report_mismatch(c, body, value, &want);
         }
         result = returned;
     }
-    result = settled(or_nil(c, body, result, can_be_nil));
+    result = settled(or_nil(c, result, can_be_nil));
     if (result->kind != TYPE_NIL) return result;
     report(c, body, "This function always gives back nil, which doesn't tell what else it can be. "
                     "Write the type of its result, as in -> number?");
@@ -113,7 +121,8 @@ static Type* found_result(Checker* c, const Function* function, Type* value) {
 static Type* leaving_result(Checker* c, const Function* function, const Node* node, Type* result) {
     /* What a method gives back can get to all places that a value of its type can get to. */
     const Scope* outer   = function->scope->outer;
-    const Type*  leaving = leaves_block(result, function->declaration != NULL ? outer->enum_level : outer->level);
+    bool         is_method = function->declaration != NULL;
+    const Type*  leaving = leaves_block(result, is_method ? outer->enum_level : outer->level, function->scope, is_method ? outer : NULL);
     return leaving == NULL ? result : report_leaving(c, node, leaving);
 }
 
@@ -152,6 +161,7 @@ void check_function(Checker* c, Function* function) {
         function->last_value = leaving_result(c, function, body, value);
         /* It is an error by now if the function needs its own result. */
         if (type->as.function.result == NULL) type->as.function.result = function->last_value;
+        check_used_in_function(c, function);
     } else if (is_kind(result, TYPE_ERROR)) {
         function->last_value = expression(c, body, &ANY_RESULT);
     } else if (is_kind(result, TYPE_NOTHING)) {
@@ -201,7 +211,7 @@ Type* function_value(Checker* c, const Node* node, const Want* want) {
         report(c, node, "The function needed here takes %A, but this one takes %A", known->as.function.count, count);
         known = simple_type(TYPE_ERROR);
     }
-    Function* function = prepare_function(c, node, NULL, c->scope, NULL, known);
+    Function* function = prepare_function(c, node, NULL, c->scope, NULL, NULL, known);
     Type*     type     = function->type;
     becomes_value(c, &function->code);
 
@@ -212,19 +222,27 @@ Type* function_value(Checker* c, const Node* node, const Want* want) {
         if (written != NULL) {
             if (is_kind(needed, TYPE_NOTHING))
                 report(c, written, "The function needed here gives nothing back, so there can be no '->'");
-            else if (fit(needed, result) != FITS)
+            else if (fit(&c->types, needed, result) != FITS)
                 report(c, written, "The function needed here gives back %T, but this one gives back %T", needed, result);
         } else if (result == NULL) {
-            if (!is_kind(needed, TYPE_ERROR)) type->as.function.result = needed;
+            /* One that isn't known yet tells nothing, but the code can. */
+            if (!is_kind(needed, TYPE_ERROR) && !is_kind(needed, TYPE_UNKNOWN)) type->as.function.result = needed;
         } else if (is_kind(needed, TYPE_NOTHING)) {
             function->must_give_nothing = true;
         } else if (is_value_type(needed)) {
-            report(c, node, "The function needed here gives back %T, so add '-> %Y' after the parameters", needed, needed);
+            if (has_gaps(needed)) report(c, node, "The function needed here gives back a value, so add '->' and its type after the parameters");
+            else report(c, node, "The function needed here gives back %T, so add '-> %Y' after the parameters", needed, needed);
             type->as.function.result = needed;
         }
     }
     bool wrong = c->errors.count > mistakes;
     check_function(c, function);
+    if (!wrong && known != NULL && known->kind == TYPE_FUNCTION && is_kind(known->as.function.result, TYPE_UNKNOWN) &&
+        is_kind(type->as.function.result, TYPE_NOTHING)) {
+        report(c, node, "The function needed here gives back a value, but this one gives nothing back");
+        quiet(known);
+        return simple_type(TYPE_ERROR);
+    }
     return wrong ? simple_type(TYPE_ERROR) : type;
 }
 
@@ -304,6 +322,7 @@ static void other_arguments(Checker* c, const Node* argument) {
 /* The parameters of a function from position `first` on, as in "(name: string, age: number)". */
 static void add_parameters(Text* text, const Type* type, int first) {
     const Function* function = type->as.function.about;
+    if (function != NULL) type = function->type; /* with its type parameters */
     text_add_string(text, "(");
     for (int i = first; i < type->as.function.count; i++) {
         if (i > first) text_add_string(text, ", ");
@@ -321,29 +340,30 @@ static void add_parameters(Text* text, const Type* type, int first) {
  * as arguments. `name` is that of the function, or NULL. The caller tells which code
  * this runs.
  */
-static Type* call_function(Checker* c, const Node* node, Type* type, const Token* name, int skip) {
+static Type* call_function(Checker* c, const Node* node, const Made* made, const Token* name, int skip, const Want* want) {
+    Type*           type     = made->type;
     const Function* function = type->as.function.about;
     int             expected = type->as.function.count - skip;
     int             count    = node->as.parts.count;
     const Node*     argument = node->as.parts.first;
-    const Node*     extra    = NULL;
+    int             given    = 0;
+    Argument*       list     = POOL_ARRAY(&c->pool, Argument, expected);
 
-    for (int i = 0; argument != NULL; argument = argument->next, i++) {
-        if (i == expected) {
-            extra = argument;
-            break;
-        }
-        Want want = {.use = NEEDED, .type = type->as.function.parameters[skip + i],
-                     .what = "Argument %d", .position = i + 1};
+    for (; argument != NULL && given < expected; argument = argument->next, given++) {
+        list[given].node = argument;
+        list[given].want = (Want){.use = NEEDED, .type = type->as.function.parameters[skip + given],
+                                  .what = "Argument %d", .position = given + 1};
         if (function != NULL) {
-            want.what = "%N";
-            want.name = &parameter_of(function, skip + i)->as.name;
+            list[given].want.what = "%N";
+            list[given].want.name = &parameter_of(function, skip + given)->as.name;
         }
-        expression(c, argument, &want);
     }
+    const Node* extra = argument;
+    check_arguments(c, made, list, given, want);
     other_arguments(c, extra);
 
     if (count != expected) {
+        for (int i = 0; i < made->count; i++) quiet(made->unknowns[i]);
         Text text = {.pool = &c->pool};
         if (name != NULL) add_text(&text, "%N", name);
         else              add_text(&text, "This function");
@@ -363,7 +383,7 @@ static Type* call_function(Checker* c, const Node* node, Type* type, const Token
 static Type* wrong_argument(Checker* c, const Node* node, const Token* name, Type* type, const char* rule) {
     if (type->kind == TYPE_UNKNOWN)  return report_unknown(c, node, type);
     if (type->kind == TYPE_OPTIONAL) return never_nil(c, node, type, "using %N", name);
-    if (!is_lost(type)) report(c, node, "%s, but this is %T", rule, type);
+    if (!is_lost(type)) report(c, node, "%s, but this is %H", rule, type);
     return simple_type(TYPE_ERROR);
 }
 
@@ -413,7 +433,7 @@ static const Token* name_of(const Node* node) {
 }
 
 /* `left(...)`. */
-Type* call_value(Checker* c, const Node* node, Type* left) {
+Type* call_value(Checker* c, const Node* node, Type* left, const Want* want) {
     const Node* callee = node->left;
     left               = settled(left);
     if (left->kind == TYPE_BUILT_IN) return call_built_in(c, node, left->as.built_in);
@@ -431,16 +451,18 @@ Type* call_value(Checker* c, const Node* node, Type* left) {
     if (left->kind == TYPE_FUNCTION) {
         const Variable* variable = callee->type == NODE_VARIABLE ? find_variable(c, &callee->as.name) : NULL;
         calls_code(c, node, variable != NULL && variable->function != NULL ? &variable->function->code : NULL);
-        return call_function(c, node, left, name_of(callee), 0);
+        Made made = {.type = left};
+        if (variable != NULL && variable->function != NULL) made = use_function(c, node, variable->function, NULL);
+        return call_function(c, node, &made, name_of(callee), 0, want);
     }
     if (left->kind == TYPE_UNKNOWN) report_unknown(c, callee, left);
-    else if (!is_lost(left))        report(c, callee, "Only functions can be called, but this is %T", left);
+    else if (!is_lost(left))        report(c, callee, "Only functions can be called, but this is %H", left);
     other_arguments(c, node->as.parts.first);
     return simple_type(TYPE_ERROR);
 }
 
 /* `left.name(...)`. */
-Type* invoke_method(Checker* c, const Node* node, Type* left) {
+Type* invoke_method(Checker* c, const Node* node, Type* left, const Want* want) {
     const Token* name = &node->as.name;
     left              = settled(left);
     bool itself       = left->kind == TYPE_STRUCT_ITSELF || left->kind == TYPE_ENUM_ITSELF;
@@ -448,9 +470,11 @@ Type* invoke_method(Checker* c, const Node* node, Type* left) {
         TypeInfo*      info    = left->as.declared.info;
         Function*      method  = find_method(info, name);
         const Variant* variant = find_variant(info->type, name);
-        if (itself && variant != NULL) return variant_value(c, node, info, variant);
-        if (method != NULL && method->has_self != itself)
-            return call_function(c, node, use_method(c, node, method), name, itself ? 0 : 1);
+        if (itself && variant != NULL) return variant_value(c, node, info, variant, want);
+        if (method != NULL && method->has_self != itself) {
+            Made made = use_method(c, node, method, itself ? NULL : left);
+            return call_function(c, node, &made, name, itself ? 0 : 1, want);
+        }
         if (method != NULL) {
             if (itself) report_token(c, name, "%N has self, so it is called on a value and not on %N itself", name, &info->name);
             else        report_token(c, name, is_enum(info) ? "%N has no self, so it is called on the enum: %N.%N()"
@@ -461,10 +485,11 @@ Type* invoke_method(Checker* c, const Node* node, Type* left) {
         }
     }
     /* A field can hold a function, too. */
-    Type* type = settled(get_field(c, node, left));
+    Type* type = settled(get_field(c, node, left, &ANY_VALUE));
     if (type->kind == TYPE_FUNCTION) {
         calls_code(c, node, NULL);
-        return call_function(c, node, type, name, 0);
+        Made made = {.type = type};
+        return call_function(c, node, &made, name, 0, want);
     }
     if (type->kind == TYPE_UNKNOWN) {
         report_unknown(c, node->left, type);
@@ -472,7 +497,7 @@ Type* invoke_method(Checker* c, const Node* node, Type* left) {
         report_token(c, name, "%N can be nil. A check only counts for a variable, so copy it to one and check that before calling it",
                      name);
     } else if (!is_lost(type)) {
-        report_token(c, name, "Only functions can be called, but %N is %T", name, type);
+        report_token(c, name, "Only functions can be called, but %N is %H", name, type);
     }
     other_arguments(c, node->as.parts.first);
     return simple_type(TYPE_ERROR);
@@ -542,12 +567,20 @@ Type* variable_use(Checker* c, const Node* node) {
     bool is_called = node->outer != NULL && node->outer->type == NODE_CALL;
     if (variable->function != NULL && !is_called) becomes_value(c, &variable->function->code);
     Type* type = settled(type_of_variable(c, variable));
+    if (variable->function != NULL && !is_called) return use_function(c, node, variable->function, NULL).type;
     if (type->kind != TYPE_OPTIONAL || variable->tracked == NULL) return type;
     return flow_not_nil(&c->flow, variable->tracked, node->start) ? without_nil(type) : type;
 }
 
 /* Whether a value of this type can be nil. After a mistake, the answer that leads to no other error. */
 bool can_be_nil(Type* value) { return is_kind(value, TYPE_NIL) || is_kind(value, TYPE_OPTIONAL); }
+
+/*
+ * Whether a variable is known not to be nil after it got a value of this type. If
+ * that isn't known yet, it can still turn out to be a T?. A type parameter doesn't have
+ * that problem, because it stays the same type here, whatever it stands for.
+ */
+bool is_not_nil(Type* value) { return !can_be_nil(value) && !is_kind(value, TYPE_UNKNOWN); }
 
 Type* assign(Checker* c, const Node* node) {
     const Token* name     = &node->as.name;
@@ -559,10 +592,16 @@ Type* assign(Checker* c, const Node* node) {
                                                                : "%N is a struct, so it can't be changed", name);
         type = simple_type(TYPE_ERROR);
     }
-    if (variable != NULL && variable->function != NULL) variable->function->code.is_replaced = true;
+    if (variable != NULL && variable->function != NULL) {
+        variable->function->code.is_replaced = true;
+        if (variable->function->scope->parameter_count > 0) {
+            report_token(c, name, "%N has type parameters, so it can't be changed", name);
+            type = simple_type(TYPE_ERROR);
+        }
+    }
     Want  want  = {.use = NEEDED, .type = type, .what = "%N", .name = name};
     Type* value = expression(c, node->as.value, &want);
     has_effect(c, node);
-    if (variable != NULL && variable->tracked != NULL) flow_set(&c->flow, variable->tracked, !can_be_nil(value));
+    if (variable != NULL && variable->tracked != NULL) flow_set(&c->flow, variable->tracked, is_not_nil(value));
     return type_after(type, value);
 }

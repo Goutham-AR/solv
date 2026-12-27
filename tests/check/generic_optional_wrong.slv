@@ -1,0 +1,15 @@
+def first<T>(list: [T]) -> T? = if len(list) == 0 { nil } else { list[0] };
+struct Box<T> { value: T? = nil }
+def list: [number?] = [nil, 1];
+print(first(list) + 1); // wrong
+def b: Box<number?> = Box {};
+print(b.value + 1); // wrong
+def l = [];
+def f: number? = nil;
+def x = first(l);
+def y = first([x]);
+push(l, nil); // wrong
+def set<T>(x: T) -> T { def result: T? = nil; result } // wrong
+def empty = [];
+def got = first(empty);
+if got != nil { print(got.name); } // wrong

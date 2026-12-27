@@ -1,0 +1,30 @@
+--- stdout
+type_patterns.slv: no type errors
+--- stderr
+--- exit 0
+=== run
+--- stdout
+nothing
+positive
+not positive
+Rex
+a bool
+big
+shape
+something else
+something else
+8
+3
+Bo
+none
+True
+True
+False
+16
+11
+10
+0
+10
+2
+--- stderr
+--- exit 0

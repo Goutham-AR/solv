@@ -6,8 +6,8 @@
 
 /*
  * Checks the types in a program that compiles without errors, without running it.
- * Prints all mistakes, and also each part that it can't check yet. Only if there
- * are neither does it return true: no type error can show up when the program runs.
+ * Prints all mistakes. Only if there are none does it return true: then no type
+ * error can show up when the program runs.
  */
 bool check_types(Heap* heap, const Node* program, const char* source);
 

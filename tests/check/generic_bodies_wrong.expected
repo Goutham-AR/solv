@@ -1,0 +1,84 @@
+--- stdout
+--- stderr
+[line 2] '+' adds two numbers or two strings, but this is a T. T can be any type here, so take a function as a parameter that does this, as in f: def(T) -> number
+    def Box.wrong(self) = self.value + 1; // wrong
+                          ^^^^^^^^^^
+[line 4] Only structs have fields and methods, but this is a T. T can be any type here, so take a function as a parameter that does this, as in f: def(T) -> number
+    def Option.wrong(self) = match self { Option.Some(v) => v.name, Option.None => nil }; // wrong
+                                                            ^
+[line 5] '+' adds two numbers or two strings, but this is a T. T can be any type here, so take a function as a parameter that does this, as in f: def(T) -> number
+    def add<T>(x: T, y: T) = x + y; // wrong
+                             ^
+[line 6] '+' adds two numbers or two strings. The left side is a number, but this is a T. T can be any type here, so take a function as a parameter that does this, as in f: def(T) -> number
+    def add_number<T>(x: T) = 1 + x; // wrong
+                                  ^
+[line 7] '<' needs two numbers, but this is a T. T can be any type here, so take a function as a parameter that does this, as in f: def(T) -> number
+    def less<T>(x: T, y: T) = x < y; // wrong
+                              ^
+[line 7] '<' needs two numbers, but this is a T. T can be any type here, so take a function as a parameter that does this, as in f: def(T) -> number
+    def less<T>(x: T, y: T) = x < y; // wrong
+                                  ^
+[line 8] '-' needs a number, but this is a T. T can be any type here, so take a function as a parameter that does this, as in f: def(T) -> number
+    def minus<T>(x: T) = -x; // wrong
+                          ^
+[line 9] Only structs have fields and methods, but this is a T. T can be any type here, so take a function as a parameter that does this, as in f: def(T) -> number
+    def field<T>(x: T) = x.name; // wrong
+                         ^
+[line 10] Only structs have fields, but this is a T. T can be any type here, so take a function as a parameter that does this, as in f: def(T) -> number
+    def set<T>(x: T) { x.name = 1; } // wrong
+                       ^
+[line 11] Only structs have fields and methods, but this is a T. T can be any type here, so take a function as a parameter that does this, as in f: def(T) -> number
+    def method<T>(x: T) { x.show(); } // wrong
+                          ^
+[line 12] Only functions can be called, but this is a T. T can be any type here, so take a function as a parameter that does this, as in f: def(T) -> number
+    def call<T>(x: T) = x(); // wrong
+                        ^
+[line 13] Only lists and maps have elements, but this is a T. T can be any type here, so take a function as a parameter that does this, as in f: def(T) -> number
+    def index<T>(x: T) = x[0]; // wrong
+                         ^
+[line 14] len takes a string, a list or a map, but this is a T. T can be any type here, so take a function as a parameter that does this, as in f: def(T) -> number
+    def length<T>(x: T) = len(x); // wrong
+                              ^
+[line 15] push adds to a list, but this is a T. T can be any type here, so take a function as a parameter that does this, as in f: def(T) -> number
+    def add_to<T>(x: T) { push(x, 1); } // wrong
+                               ^
+[line 16] has looks for a key in a map, but this is a T. T can be any type here, so take a function as a parameter that does this, as in f: def(T) -> number
+    def has_key<T>(x: T) = has(x, 1); // wrong
+                               ^
+[line 17] A for goes over a list or a map, but this is a T. T can be any type here, so take a function as a parameter that does this, as in f: def(T) -> number
+    def over<T>(x: T) { for y in x { print(y); } } // wrong
+                                 ^
+[line 18] The condition of an if must be a bool, but this is a T. T can be any type here, so take a function as a parameter that does this, as in f: def(T) -> number
+    def check<T>(x: T) { if x { print(1); } } // wrong
+                            ^
+[line 19] '!' needs a bool, but this is a T. T can be any type here, so take a function as a parameter that does this, as in f: def(T) -> number
+    def not_it<T>(x: T) = !x; // wrong
+                           ^
+[line 20] 'or' needs a bool on both sides, but this is a T. T can be any type here, so take a function as a parameter that does this, as in f: def(T) -> number
+    def either<T>(x: T, y: T) = x or y; // wrong
+                                ^
+[line 20] 'or' needs a bool on both sides, but this is a T. T can be any type here, so take a function as a parameter that does this, as in f: def(T) -> number
+    def either<T>(x: T, y: T) = x or y; // wrong
+                                     ^
+[line 21] The result of give must be a T, but this is a number. T can be any type here, so this needs a value that came in as a T, or a function as a parameter that gives one, as in f: def() -> T
+    def give<T>(x: T) -> T { print(x); 5 } // wrong
+                                       ^
+[line 22] '==' compares two values of the same type. The left side is a T, but this is a number. T can be any type here, so take a function as a parameter that does this, as in f: def(T) -> number
+    def compare<T>(x: T) = x == 1; // wrong
+                                ^
+[line 23] '==' compares two values of the same type. The left side is a T, but this is a U. U can be any type here, so take a function as a parameter that does this, as in f: def(U) -> number
+    def compare_two<T, U>(x: T, y: U) = x == y; // wrong
+                                             ^
+[line 24] The result of other must be a T, but this is a U. U can be any type here, so take a function as a parameter that does this, as in f: def(U) -> number
+    def other<T, U>(x: T, y: U) -> T { print(x); y } // wrong
+                                                 ^
+[line 25] The result of maybe must be a T, but this can be nil, so check that first
+    def maybe<T>(x: T?) -> T = x; // wrong
+                               ^
+[line 26] n must be a number, but this is a T. T can be any type here, so take a function as a parameter that does this, as in f: def(T) -> number
+    def keep<T>(x: T) { def n: number = x; print(n); } // wrong
+                                        ^
+[line 27] The result of nothing must be a T, but this is nil. T can be any type here, so this needs a value that came in as a T, or a function as a parameter that gives one, as in f: def() -> T. Only a type with '?' can hold nil, as in T?
+    def nothing<T>() -> T = nil; // wrong
+                            ^^^
+--- exit 65

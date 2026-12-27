@@ -1,6 +1,0 @@
-enum Result<T, E> { Ok(value: T), Err(error: E) } // wrong
-def Result.or_else(self, other: number) = match self { Result.Ok(v) => v, Result.Err(_) => other };
-def r: Result<number, string>? = Result.Ok(5);
-if r != nil { print(r.or_else(1)); }
-def first<T>(list: [T]) -> T? { if len(list) == 0 { return nil; } list[0] } // wrong
-print(first([1]));

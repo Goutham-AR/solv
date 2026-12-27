@@ -1,0 +1,51 @@
+--- stdout
+--- stderr
+[line 5] Stack needs a type after it, as in Stack<number>
+    def a: Stack = Stack {}; // wrong
+           ^^^^^
+[line 6] Dog has no type parameters, so no '<' can follow
+    def b: Dog<number> = Dog { name: "Rex" }; // wrong
+           ^^^^^^^^^^^
+[line 7] Pair needs 2 types and not 1, as in Pair<number, number>
+    def c: Pair<number> = Pair { a: 1, b: 2 }; // wrong
+           ^^^^^^^^^^^^
+[line 8] Pair needs 2 types and not 3, as in Pair<number, number>
+    def d: Pair<number, number, number> = Pair { a: 1, b: 2 }; // wrong
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+[line 9] number has no type parameters, so no '<' can follow
+    def e: number<string> = 1; // wrong
+           ^^^^^^^^^^^^^^
+[line 10] any has no type parameters, so no '<' can follow
+    def f: any<string> = 1; // wrong
+           ^^^^^^^^^^^
+[line 11] Option needs a type after it, as in Option<number>
+    def g(s: Option) { print(s); } // wrong
+             ^^^^^^
+[line 12] T has no type parameters, so no '<' can follow
+    def h<T>(x: T<number>) { print(x); } // wrong
+                ^^^^^^^^^
+[line 14] words must be a Stack<string>, but this is a Stack<number>
+    def words: Stack<string> = numbers; // wrong
+                               ^^^^^^^
+[line 15] maybe must be a Stack<number?>, but this is a Stack<number>
+    def maybe: Stack<number?> = numbers; // wrong
+                                ^^^^^^^
+[line 16] anything must be a Stack<any>, but this is a Stack<number>
+    def anything: Stack<any> = numbers; // wrong
+                               ^^^^^^^
+[line 17] Each element of this list must be a Stack<string>, but this is a Stack<number>
+    def list: [Stack<string>] = [numbers]; // wrong
+                                 ^^^^^^^
+[line 18] option must be an Option<number>, but this is a Stack<number>
+    def option: Option<number> = numbers; // wrong
+                                 ^^^^^^^
+[line 19] '==' compares two values of the same type. The left side is a Stack<number>, but this is a Stack<string>
+    print(numbers == words); // wrong
+                     ^^^^^
+[line 20] value must be a number, but this is a string
+    print(Option.Some(1) == Option.Some("a")); // wrong
+                                        ^^^
+[line 21] Node needs a type after it, as in Node<number>
+    struct Node<T> { value: T, next: Node? = nil } // wrong
+                                     ^^^^
+--- exit 65

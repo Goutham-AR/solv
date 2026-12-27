@@ -1,0 +1,31 @@
+// What a body can do with a T
+struct Box<T> { value: T }
+def Box.get(self) = self.value;
+def Box.set(self, value: T) { self.value = value; }
+def Box.same(self, other: T) = self.value == other;
+def all<T>(x: T, y: T, maybe: T?, show: def(T) -> string, twice: def(T) -> T) -> [T] {
+  print(x);
+  print(x == y);
+  print(x != nil);
+  print(nil == y);
+  print(maybe == x);
+  print(show(x) + "!");
+  def list = [x, y];
+  push(list, twice(x));
+  def box = Box { value: x };
+  box.set(y);
+  print(box.same(y));
+  push(list, box.get());
+  if maybe != nil { push(list, maybe); }
+  push(list, maybe or x);
+  def f = def() = x;
+  push(list, f());
+  def z = x;
+  z = y;
+  push(list, z);
+  match x { nil => print("nothing"), other => push(list, other) }
+  list
+}
+print(all(1, 2, 3, def(x) = "n", def(x) = x * 2));
+print(all("a", "b", nil, def(x) = x, def(x) = x + x));
+print(all(nil, 1, nil, def(x) = "maybe", def(x) = x));

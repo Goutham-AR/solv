@@ -1,0 +1,19 @@
+enum Option<T> { Some(value: T), None }
+enum Result<T, E> { Ok(value: T), Err(error: E) }
+def is_nil<T>(x: T) = match x { nil => true, _ => false };
+def name<T>(x: T) -> T = match x { y => y };
+def get<T>(x: Option<T>, other: T) -> T = match x { Option.Some(v) => v, Option.None => other };
+def maybe<T>(x: T?) -> [T] = match x { nil => [], y => [y] };
+def nothing: number? = nil;
+print(is_nil(nothing)); print(is_nil(1)); print(name(5) + 1); print(get(Option.None, 2) + get(Option.Some(1), 2));
+print(maybe(1)); print(maybe("a"));
+def nested(x: Option<Result<number, string>>) = match x {
+  Option.None                 => 0,
+  Option.Some(Result.Ok(0..5)) => 1,
+  Option.Some(Result.Ok(n: number)) => n,
+  Option.Some(Result.Err("a")) => 2,
+  Option.Some(Result.Err(e))  => len(e)
+};
+print(nested(Option.Some(Result.Ok(9)))); print(nested(Option.Some(Result.Err("abc")))); print(nested(Option.None));
+def flag(x: Option<bool?>) = match x { Option.Some(true) => 1, Option.Some(false) => 2, Option.Some(nil) => 3, Option.None => 4 };
+print(flag(Option.Some(nil)));

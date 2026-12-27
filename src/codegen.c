@@ -119,7 +119,7 @@ static int stack_effect(OpCode code) {
     case OP_GET_GLOBAL: case OP_GET_LOCAL: case OP_GET_UPVALUE:
     case OP_CLOSURE: case OP_DUP: case OP_LIST: case OP_MAP:
     case OP_FOR_NEXT: /* unless it jumps */ case OP_NEW:
-    case OP_ENUM: case OP_VARIANT_VALUE:
+    case OP_ENUM: case OP_VARIANT_VALUE: case OP_IS_SIMPLE:
         return 1;
     case OP_ADD: case OP_SUBTRACT: case OP_MULTIPLY: case OP_DIVIDE:
     case OP_EQUAL: case OP_GREATER: case OP_LESS:
@@ -134,7 +134,7 @@ static int stack_effect(OpCode code) {
     case OP_JMP_IF_FALSE: case OP_JMP: case OP_LOOP:
     case OP_CALL: case OP_SLIDE: case OP_NO_MATCH: case OP_INVOKE:
     case OP_STRUCT: case OP_FIELD: case OP_DEFAULT: case OP_GET_FIELD:
-    case OP_VARIANT: case OP_IS_VARIANT:
+    case OP_VARIANT: case OP_IS_VARIANT: case OP_IS_OF_TYPE:
         return 0;
     }
     return 0;
@@ -287,17 +287,22 @@ static void hidden_local(Generator* g) {
     mark_initialized(g);
 }
 
-/* Adds a local called like the last token, unless this is the top level. */
-static void declare_variable(Generator* g) {
-    if (g->compiler->scope_depth == 0) return;
-    Token* name = &g->previous;
+/* Reports an error if the scope already has a local called like the last token. */
+static void check_new_name(Generator* g) {
+    const Token* name = &g->previous;
     for (int i = g->compiler->local_count - 1; i >= 0; i--) {
         Local* local = &g->compiler->locals[i];
         if (local->depth < g->compiler->scope_depth) break;
         if (identifiers_equal(name, &local->name))
             error(g, "Already variable with this name in this scope");
     }
-    add_local(g, *name);
+}
+
+/* Adds a local called like the last token, unless this is the top level. */
+static void declare_variable(Generator* g) {
+    if (g->compiler->scope_depth == 0) return;
+    check_new_name(g);
+    add_local(g, g->previous);
 }
 
 /* Declares a variable called like the last token. Returns the name's constant for a global. */
@@ -561,6 +566,27 @@ static Value range_end(const Node* number) {
 
 static void pattern(Generator* g, const Node* node, JumpList* fails);
 
+/* Whether a pattern is `name: type` and not `_: type`. */
+static bool is_typed_name(const Node* node) {
+    return node->type == NODE_TYPE_PATTERN && !is_underscore(&node->as.pattern.name);
+}
+
+/* Pushes whether the value on top of the stack has the type of the pattern. */
+static void type_pattern(Generator* g, const Node* node) {
+    const Token* type = &node->as.pattern.type->as.name;
+    at(g, *type);
+    if (token_is(type, "number")) {
+        emit_opcode_and_operand(g, OP_IS_SIMPLE, SIMPLE_NUMBER);
+    } else if (token_is(type, "string")) {
+        emit_opcode_and_operand(g, OP_IS_SIMPLE, SIMPLE_STRING);
+    } else if (token_is(type, "bool")) {
+        emit_opcode_and_operand(g, OP_IS_SIMPLE, SIMPLE_BOOL);
+    } else {
+        get_variable(g, type);
+        emit_opcode(g, OP_IS_OF_TYPE);
+    }
+}
+
 /*
  * One place in the brackets of a variant pattern. What the variant holds there is
  * pushed as a local, unless the pattern is '_'. `variant` is the variant's slot.
@@ -579,6 +605,12 @@ static void variant_place(Generator* g, const Node* node, JumpList* fails, int v
     emit_opcode_and_operand(g, OP_VARIANT_VALUE, (u8)distance);
     emit_byte(g, position);
     if (node->type != NODE_NAME_PATTERN) pattern(g, node, fails);
+    if (is_typed_name(node)) {
+        /* Only now, because the type may have the same name. */
+        at(g, node->as.pattern.name);
+        check_new_name(g);
+        g->compiler->locals[g->compiler->local_count - 1].name = node->as.pattern.name;
+    }
 }
 
 static void variant_pattern(Generator* g, const Node* node, JumpList* fails) {
@@ -617,6 +649,9 @@ static void single_pattern(Generator* g, const Node* node, JumpList* fails) {
         emit_opcode(g, OP_EQUAL);
         break;
     }
+    case NODE_TYPE_PATTERN:
+        type_pattern(g, node);
+        break;
     default: /* missing */
         break;
     }
@@ -666,14 +701,13 @@ static void match_arm(Generator* g, const Node* node, JumpList* ends) {
     const Node* value    = node->as.arm.value;
 
     begin_scope(g);
-    if (fits->type == NODE_NAME_PATTERN) {
+    if (fits->type != NODE_ANY_PATTERN && fits->type != NODE_NAME_PATTERN) pattern(g, fits, &fails);
+    if (fits->type == NODE_NAME_PATTERN || is_typed_name(fits)) {
         /* A copy, so that changing the name leaves the subject alone. */
         at(g, fits->as.pattern.name);
         declare_variable(g);
         emit_opcode(g, OP_DUP);
         mark_initialized(g);
-    } else if (fits->type != NODE_ANY_PATTERN) {
-        pattern(g, fits, &fails);
     }
 
     if (node->as.arm.condition != NULL) {

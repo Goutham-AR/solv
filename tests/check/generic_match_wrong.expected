@@ -1,0 +1,42 @@
+--- stdout
+--- stderr
+[line 3] T can be any type here, so only a name, _ or nil can be a pattern for it
+    def a<T>(x: T) = match x { 1 => 1, _ => 2 }; // wrong
+                               ^
+[line 4] T can be any type here, so only a name, _ or nil can be a pattern for it
+    def b<T>(x: T) = match x { "a" => 1, _ => 2 }; // wrong
+                               ^^^
+[line 5] T can be any type here, so only a name, _ or nil can be a pattern for it
+    def c<T>(x: T) = match x { n: number => 1, _ => 2 }; // wrong
+                               ^^^^^^^^^
+[line 6] T can be any type here, so only a name, _ or nil can be a pattern for it
+    def d<T>(x: T) = match x { Option.None => 1, _ => 2 }; // wrong
+                               ^^^^^^^^^^^
+[line 7] This match doesn't cover every value. Put a _ or a name at the end
+    def e<T>(x: T) = match x { nil => 1 }; // wrong
+                     ^^^^^
+[line 8] T can be any type here, so only a name, _ or nil can be a pattern for it
+    def f<T>(x: T?) = match x { 1..5 => 1, _ => 2 }; // wrong
+                                ^^^^
+[line 9] T can be any type here, so only a name, _ or nil can be a pattern for it
+    def g<T>(x: Option<T>) = match x { Option.Some(1) => 1, _ => 2 }; // wrong
+                                                   ^
+[line 10] This pattern is for a string, but the value here is a number
+    def h(x: Option<number>) = match x { Option.Some("a") => 1, _ => 2 }; // wrong
+                                                     ^^^
+[line 11] This match doesn't cover Option.None
+    def i(x: Option<number>) = match x { Option.Some(_) => 1 }; // wrong
+                               ^^^^^
+[line 12] This match doesn't cover Option.Some(false)
+    def j(x: Option<bool>) = match x { Option.Some(true) => 1, Option.None => 2 }; // wrong
+                             ^^^^^
+[line 13] This match doesn't cover Option.Some(Result.Err(false))
+    def k(x: Option<Result<number, bool>>) = match x { Option.None => 1, Option.Some(Result.Err(true)) => 2, Option.Some(Result.Ok(_)) => 3 }; // wrong
+                                             ^^^^^
+[line 14] This pattern is for a Result<T, E>, but the value here is an Option<number>
+    def l(x: Option<number>) = match x { Result.Ok(_) => 1, _ => 2 }; // wrong
+                                         ^^^^^^^^^^^^
+[line 15] The arms above already cover this, so this arm is never used
+    def n<T>(x: T) = match x { nil => 1, nil => 2, _ => 3 }; // wrong
+                                         ^^^
+--- exit 65

@@ -12,7 +12,7 @@
  */
 typedef struct {
     Heap*        heap;
-    Pool*        pool;
+    TypeMaker*   types;
     Type*        type;  /* of the value that is matched */
     const Node** rows;  /* the patterns that were added */
     int          count;
@@ -24,7 +24,7 @@ typedef struct {
     bool         gave_up;  /* there are too many cases inside each other to tell */
 } Cases;
 
-void cases_init(Cases* cases, Heap* heap, Pool* pool, Type* type);
+void cases_init(Cases* cases, Heap* heap, TypeMaker* types, Type* type);
 void cases_free(Cases* cases);
 void cases_add(Cases* cases, const Node* pattern);
 void cases_add_nil(Cases* cases);
