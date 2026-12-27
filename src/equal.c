@@ -7,7 +7,7 @@ typedef struct {
 } Pair;
 
 /*
- * The pairs of lists, maps and structs that have to be equal, each only once.
+ * The pairs of lists, maps, structs and enums that have to be equal, each only once.
  * This ends for values that contain themselves and stays fast for ones that
  * share parts. It is no recursion, because deep values would overflow the C stack.
  */
@@ -46,7 +46,9 @@ static void grow(Comparison* c) {
     for (int i = 0; i < c->count; i++) *find_slot(c, c->pairs[i]) = i;
 }
 
-static bool has_contents(Value value) { return IS_LIST(value) || IS_MAP(value) || IS_INSTANCE(value); }
+static bool has_contents(Value value) {
+    return IS_LIST(value) || IS_MAP(value) || IS_INSTANCE(value) || IS_VARIANT(value);
+}
 
 /* Returns false if the values differ. If that depends on what they hold, it adds the pair. */
 static bool compare(Comparison* c, Value a, Value b) {
@@ -79,6 +81,11 @@ static bool compare_contents(Comparison* c, Pair pair) {
         const ObjInstance* a = (const ObjInstance*)pair.a;
         const ObjInstance* b = (const ObjInstance*)pair.b;
         return a->type == b->type && compare_values(c, a->fields, b->fields, a->field_count);
+    }
+    if (pair.a->type == OBJ_VARIANT) {
+        const ObjVariant* a = (const ObjVariant*)pair.a;
+        const ObjVariant* b = (const ObjVariant*)pair.b;
+        return a->type == b->type && a->index == b->index && compare_values(c, a->values, b->values, a->count);
     }
     const Map* a = &((const ObjMap*)pair.a)->map;
     const Map* b = &((const ObjMap*)pair.b)->map;

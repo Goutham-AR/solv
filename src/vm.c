@@ -117,6 +117,11 @@ static bool call_value(VM* vm, Value callee, int arg_count) {
         runtime_error(vm, "%s is a struct, so it is created with its fields: %s { ... }", name, name);
         return false;
     }
+    if (IS_ENUM(callee)) {
+        const char* name = AS_ENUM(callee)->name->chars;
+        runtime_error(vm, "%s is an enum, so its values are created with a variant: %s.Name(...)", name, name);
+        return false;
+    }
     if (!IS_CLOSURE(callee)) {
         runtime_error(vm, "Can only call functions");
         return false;
@@ -210,10 +215,33 @@ static bool set_element(VM* vm, Value collection, Value index, Value value) {
     return true;
 }
 
-/* ── Structs ── */
+/* ── Structs and enums ── */
 
-static bool struct_error(VM* vm, const char* format, const ObjStruct* type, const ObjString* name) {
-    runtime_error(vm, format, type->name->chars, name->chars);
+/* A struct or an enum, as far as the names in it are concerned. */
+typedef struct {
+    const char* kind;
+    ObjString*  name;
+    Table*      members;
+    bool        is_value; /* whether it was found through a value of it */
+} TypeInfo;
+
+/* Finds the struct or enum that `value` is, or is a value of. Returns false if there is none. */
+static bool find_type(Value value, TypeInfo* info) {
+    if (IS_STRUCT(value) || IS_INSTANCE(value)) {
+        ObjStruct* type = IS_STRUCT(value) ? AS_STRUCT(value) : AS_INSTANCE(value)->type;
+        *info = (TypeInfo){"struct", type->name, &type->members, IS_INSTANCE(value)};
+        return true;
+    }
+    if (IS_ENUM(value) || IS_VARIANT(value)) {
+        ObjEnum* type = IS_ENUM(value) ? AS_ENUM(value) : AS_VARIANT(value)->type;
+        *info = (TypeInfo){"enum", type->name, &type->members, IS_VARIANT(value)};
+        return true;
+    }
+    return false;
+}
+
+static bool member_error(VM* vm, const char* format, const ObjString* type, const ObjString* name) {
+    runtime_error(vm, format, type->chars, name->chars);
     return false;
 }
 
@@ -221,11 +249,11 @@ static bool struct_error(VM* vm, const char* format, const ObjStruct* type, cons
 static Value* find_field(VM* vm, ObjInstance* instance, ObjString* name) {
     Value member;
     if (!table_get(&instance->type->members, name, &member)) {
-        struct_error(vm, "%s has no field called %s", instance->type, name);
+        member_error(vm, "%s has no field called %s", instance->type->name, name);
         return NULL;
     }
     if (!IS_NUMBER(member)) {
-        struct_error(vm, "%s.%s is a method, not a field", instance->type, name);
+        member_error(vm, "%s.%s is a method, not a field", instance->type->name, name);
         return NULL;
     }
     return &instance->fields[(int)AS_NUMBER(member)];
@@ -234,68 +262,133 @@ static Value* find_field(VM* vm, ObjInstance* instance, ObjString* name) {
 static bool init_field(VM* vm, ObjInstance* instance, ObjString* name, Value value) {
     Value* field = find_field(vm, instance, name);
     if (field == NULL) return false;
-    if (!IS_UNSET(*field)) return struct_error(vm, "This %s gets the field %s twice", instance->type, name);
+    if (!IS_UNSET(*field)) return member_error(vm, "This %s gets the field %s twice", instance->type->name, name);
     *field = value;
     return true;
 }
 
+/*
+ * Creates a variant that holds the values on top of the stack, and leaves them there.
+ * `brackets` tells `Name.variant()` from `Name.variant`.
+ */
+static bool create_variant(VM* vm, ObjEnum* type, int index, bool brackets, int value_count, Value* result) {
+    const EnumVariant* variant  = &type->variants[index];
+    int                expected = variant->value_count;
+    if (expected == 0 && brackets)
+        return member_error(vm, "%s.%s holds no values, so it is used without brackets", type->name, variant->name);
+    if (value_count != expected) {
+        runtime_error(vm, "%s.%s needs %d value%s but got %d", type->name->chars, variant->name->chars,
+                      expected, expected == 1 ? "" : "s", value_count);
+        return false;
+    }
+    *result = OBJ_VAL(new_variant(&vm->heap, type, index, vm->stack_top - value_count));
+    return true;
+}
+
+static bool no_member_error(VM* vm, Value value, const TypeInfo* type, const ObjString* name) {
+    const char* format = "%s has no field or method called %s";
+    if (IS_ENUM(value)) format = "%s has no variant or method called %s";
+    if (IS_VARIANT(value))
+        format = "%s has no method called %s, and what a variant holds is only read with match";
+    return member_error(vm, format, type->name, name);
+}
+
 /* Finds what `value.name` stands for, unless it is a method with `self`. */
 static bool get_member(VM* vm, Value value, ObjString* name, Value* result) {
-    if (!IS_INSTANCE(value) && !IS_STRUCT(value)) {
+    TypeInfo type;
+    if (!find_type(value, &type)) {
         runtime_error(vm, "Only structs have fields and methods");
         return false;
     }
-    ObjStruct* type = IS_STRUCT(value) ? AS_STRUCT(value) : AS_INSTANCE(value)->type;
-    Value      member;
-    if (!table_get(&type->members, name, &member))
-        return struct_error(vm, "%s has no field or method called %s", type, name);
+    Value member;
+    if (!table_get(type.members, name, &member)) return no_member_error(vm, value, &type, name);
 
     if (IS_NUMBER(member)) {
+        int index = (int)AS_NUMBER(member);
+        if (IS_ENUM(value)) return create_variant(vm, AS_ENUM(value), index, false, 0, result);
+        if (IS_VARIANT(value))
+            return member_error(vm, "%s.%s is a variant, so it is used on the enum and not on a value", type.name, name);
         if (IS_STRUCT(value))
-            return struct_error(vm, "%s is the struct itself, only its values have the field %s", type, name);
-        *result = AS_INSTANCE(value)->fields[(int)AS_NUMBER(member)];
+            return member_error(vm, "%s is the struct itself, only its values have the field %s", type.name, name);
+        *result = AS_INSTANCE(value)->fields[index];
         return true;
     }
     bool has_self = AS_CLOSURE(member)->function->has_self;
-    if (IS_STRUCT(value) && has_self)
-        return struct_error(vm, "%s.%s has self, so it is called on a value and not on the struct", type, name);
-    if (IS_INSTANCE(value) && has_self)
-        return struct_error(vm, "%s.%s is a method, so it can only be called", type, name);
-    if (IS_INSTANCE(value))
-        return struct_error(vm, "%s.%s has no self, so it is called on the struct and not on a value", type, name);
+    if (type.is_value && has_self)
+        return member_error(vm, "%s.%s is a method, so it can only be called", type.name, name);
+    if (type.is_value || has_self) {
+        runtime_error(vm, has_self ? "%s.%s has self, so it is called on a value and not on the %s"
+                                   : "%s.%s has no self, so it is called on the %s and not on a value",
+                      type.name->chars, name->chars, type.kind);
+        return false;
+    }
     *result = member;
     return true;
 }
 
-/* Calls `value.name(...)`, with the value and the arguments on the stack. */
+/* Runs `value.name(...)`, with the value and the arguments on the stack. */
 static bool invoke(VM* vm, ObjString* name, int arg_count) {
-    Value* receiver = vm->stack_top - arg_count - 1;
-    Value  member;
-    if (IS_INSTANCE(*receiver) && table_get(&AS_INSTANCE(*receiver)->type->members, name, &member) &&
-        IS_CLOSURE(member) && AS_CLOSURE(member)->function->has_self) {
-        /* Before counting `self`, which isn't written as an argument. */
-        if (!check_arity(vm, AS_CLOSURE(member)->function->arity - 1, arg_count)) return false;
-        /* The function goes below its arguments, the first of which is the value. */
-        if (!vm_push(vm, NIL_VAL)) return false;
-        memmove(receiver + 1, receiver, sizeof(Value) * (size_t)(arg_count + 1));
-        *receiver = member;
-        return call_value(vm, member, arg_count + 1);
+    Value*   receiver = vm->stack_top - arg_count - 1;
+    TypeInfo type;
+    Value    member;
+    if (find_type(*receiver, &type) && table_get(type.members, name, &member)) {
+        if (type.is_value && IS_CLOSURE(member) && AS_CLOSURE(member)->function->has_self) {
+            /* Before counting `self`, which isn't written as an argument. */
+            if (!check_arity(vm, AS_CLOSURE(member)->function->arity - 1, arg_count)) return false;
+            /* The function goes below its arguments, the first of which is the value. */
+            if (!vm_push(vm, NIL_VAL)) return false;
+            memmove(receiver + 1, receiver, sizeof(Value) * (size_t)(arg_count + 1));
+            *receiver = member;
+            return call_value(vm, member, arg_count + 1);
+        }
+        if (IS_ENUM(*receiver) && IS_NUMBER(member)) {
+            Value variant;
+            if (!create_variant(vm, AS_ENUM(*receiver), (int)AS_NUMBER(member), true, arg_count, &variant)) return false;
+            *receiver     = variant;
+            vm->stack_top = receiver + 1;
+            return true;
+        }
     }
     if (!get_member(vm, *receiver, name, &member)) return false;
     *receiver = member;
     return call_value(vm, member, arg_count);
 }
 
-static bool add_method(VM* vm, Value type, ObjString* name, Value closure) {
-    if (!IS_STRUCT(type)) {
+static bool add_method(VM* vm, Value value, ObjString* name, Value closure) {
+    TypeInfo type;
+    if (!find_type(value, &type) || type.is_value) {
         runtime_error(vm, "Only structs can have methods");
         return false;
     }
-    Table* members = &AS_STRUCT(type)->members;
-    Value  member;
-    if (table_get(members, name, &member) && IS_NUMBER(member))
-        return struct_error(vm, "%s already has a field called %s", AS_STRUCT(type), name);
-    table_set(&vm->heap, members, name, closure);
+    Value member;
+    if (table_get(type.members, name, &member) && IS_NUMBER(member))
+        return member_error(vm, IS_ENUM(value) ? "%s already has a variant called %s"
+                                               : "%s already has a field called %s", type.name, name);
+    table_set(&vm->heap, type.members, name, closure);
+    return true;
+}
+
+/*
+ * Whether `value` is the variant of `type` called `name`, which the pattern says holds
+ * `value_count` values. Returns false after reporting an error if there is no such variant.
+ */
+static bool is_variant(VM* vm, Value value, Value type, ObjString* name, int value_count, bool* result) {
+    if (!IS_ENUM(type)) {
+        runtime_error(vm, "Only enums have variants to match");
+        return false;
+    }
+    ObjEnum* wanted = AS_ENUM(type);
+    Value    member;
+    if (!table_get(&wanted->members, name, &member) || !IS_NUMBER(member))
+        return member_error(vm, "%s has no variant called %s", wanted->name, name);
+    int index    = (int)AS_NUMBER(member);
+    int expected = wanted->variants[index].value_count;
+    if (value_count != expected) {
+        runtime_error(vm, "%s.%s holds %d value%s but this pattern has %d", wanted->name->chars, name->chars,
+                      expected, expected == 1 ? "" : "s", value_count);
+        return false;
+    }
+    *result = IS_VARIANT(value) && AS_VARIANT(value)->type == wanted && AS_VARIANT(value)->index == index;
     return true;
 }
 
@@ -311,7 +404,7 @@ static bool finish_new(VM* vm) {
     for (int i = 0; i < instance->field_count; i++) {
         if (!IS_UNSET(instance->fields[i])) continue;
         if (!type->fields[i].has_default)
-            return struct_error(vm, "This %s needs a value for %s", type, type->fields[i].name);
+            return member_error(vm, "This %s needs a value for %s", type->name, type->fields[i].name);
         complete = false;
     }
     if (complete) {
@@ -373,6 +466,20 @@ static Result vm_run(VM* vm) {
             Value high      = vm_pop(vm);
             Value low       = vm_pop(vm);
             PUSH(BOOL_VAL(in_range(vm_peek(vm, 0), low, high, inclusive)));
+            break;
+        }
+
+        case OP_IS_VARIANT: {
+            ObjString* name = READ_STRING();
+            bool       fits;
+            if (!is_variant(vm, vm_peek(vm, 1), vm_peek(vm, 0), name, READ_BYTE(), &fits)) return RESULT_RUNTIME_ERROR;
+            vm->stack_top[-1] = BOOL_VAL(fits);
+            break;
+        }
+
+        case OP_VARIANT_VALUE: {
+            const ObjVariant* variant = AS_VARIANT(vm_peek(vm, READ_BYTE()));
+            PUSH(variant->values[READ_BYTE()]);
             break;
         }
 
@@ -569,6 +676,14 @@ static Result vm_run(VM* vm) {
             if (!add_method(vm, vm_peek(vm, 1), READ_STRING(), vm_peek(vm, 0))) return RESULT_RUNTIME_ERROR;
             vm->stack_top -= 2;
             break;
+
+        case OP_ENUM: PUSH(OBJ_VAL(new_enum(&vm->heap, READ_STRING()))); break;
+
+        case OP_VARIANT: {
+            ObjString* name = READ_STRING();
+            enum_add_variant(&vm->heap, AS_ENUM(vm_peek(vm, 0)), name, READ_BYTE());
+            break;
+        }
 
         case OP_NEW:
             if (!IS_STRUCT(vm_peek(vm, 0))) {

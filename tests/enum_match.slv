@@ -1,0 +1,75 @@
+enum E { No, One(a), Two(a, b), }
+enum Other { No, One(a) }
+
+// Literals, ranges, strings, _ and names in the brackets
+def show(v) = match v {
+  E.No            => "no",
+  E.One(0)        => "zero",
+  E.One(-1)       => "minus one",
+  E.One(1..5)     => "low",
+  E.One(5..=9)    => "high",
+  E.One(100..)    => "huge",
+  E.One("a")      => "text",
+  E.One(nil)      => "nil",
+  E.One(true)     => "true",
+  E.One(2 | "b" | 50..60) => "mixed",
+  E.One(x)        => x,
+  E.Two(_, 7)     => "seven",
+  E.Two(1, h)     => h,
+  E.Two(w, h)     => [w, h],
+  other           => "other",
+};
+print(show(E.No)); print(show(E.One(0))); print(show(E.One(-1))); print(show(E.One(4.5))); print(show(E.One(5))); print(show(E.One(9))); print(show(E.One(100)));
+print(show(E.One("a"))); print(show(E.One(nil))); print(show(E.One(true))); print(show(E.One("b"))); print(show(E.One(55))); print(show(E.One(false)));
+print(show(E.Two(1, 7))); print(show(E.Two(1, 8))); print(show(E.Two(2, 8)));
+
+// Anything else just doesn't fit, also a variant of the same name in another enum
+print(show(1)); print(show(nil)); print(show("no")); print(show([E.No])); print(show(E)); print(show(Other.No)); print(show(Other.One(0))); print(show(show));
+
+// Variants inside variants
+def deep(v) = match v {
+  E.One(E.One(E.One(x)))        => ["three", x],
+  E.One(E.One(0))               => "two with 0",
+  E.One(E.One(x))               => ["two", x],
+  E.Two(E.One(a), E.Two(b, c))  => [a, b, c],
+  E.Two(E.Two(a, b), E.One(c))  => [c, b, a],
+  E.Two(a, E.Two(E.No, b))      => [a, b],
+  E.Two(E.No, E.No)             => "both",
+  E.Two(E.No, _) | E.Two(_, E.No) => "either",
+  E.Two(E.One(1 | 2) | E.No, n) => n,
+  E.Two(E.One(_), n)            => [n],
+  _                             => "none",
+};
+print(deep(E.One(E.One(E.One(7))))); print(deep(E.One(E.One(0)))); print(deep(E.One(E.One(E.No)))); print(deep(E.One(E.No)));
+print(deep(E.Two(E.One(1), E.Two(2, 3)))); print(deep(E.Two(E.Two(1, 2), E.One(3)))); print(deep(E.Two(0, E.Two(E.No, 5))));
+print(deep(E.Two(E.No, E.No))); print(deep(E.Two(E.No, 1))); print(deep(E.Two(1, E.No))); print(deep(E.Two(E.One(2), 9))); print(deep(E.Two(E.One(3), 9))); print(deep(E.Two(3, 9)));
+
+// '|' between variants, with values and without, first, in the middle and last
+def kind(v) = match v { E.No | E.One(0) | 5 => "a", "x" | E.Two(E.One(1), 2) | E.Two(3, E.One(E.No)) | Other.No => "b", E.One(_) | E.Two(_, _) if v != E.One(9) => "c", _ => "d" };
+for v in [E.No, E.One(0), 5, "x", E.Two(E.One(1), 2), E.Two(3, E.One(E.No)), Other.No, E.One(1), E.Two(E.One(1), 3), E.One(9), Other.One(0), 6] { print(kind(v)); }
+
+// The condition uses the names, is only tried if the pattern fits, and lets later arms try
+def cond(v) = match v { E.Two(a, b) if a > b => a, E.Two(a, b) if a == b => "same", E.Two(E.One(a), b) if a == b => 0, E.One(x) if x and x != 1 => x, E.Two(_, b) => b, _ if v == E.No => "no", _ => "rest" };
+print(cond(E.Two(2, 1))); print(cond(E.Two(2, 2))); print(cond(E.Two(1, 2))); print(cond(E.One(3))); print(cond(E.One(1))); print(cond(E.One(false))); print(cond(E.No)); print(cond(nil));
+print(match E.One(1) { E.Two(a, b) if nil + 1 => a, E.One(2) if nil + 1 => 0, E.One(x) => x });
+
+// Names are copies: changing one leaves the variant alone
+def one = E.One(1); print(match one { E.One(x) if (x = 5) == 6 => 0, E.One(x) => { x = x + 1; x } }); print(one);
+def x = "outside"; print(match one { E.One(x) => x }); print(x);
+
+// Closures capture names, in the arm and in a condition that fails or not
+def fs = []; for v in [E.Two(1, 2), E.Two(E.One(3), 4)] { match v { E.Two(E.One(a), b) => push(fs, def() { a = a + 1; [a, b] }), E.Two(a, b) => push(fs, def() { b = b + 1; [a, b] }), _ => nil } }
+print(fs[0]()); print(fs[0]()); print(fs[1]()); print(fs[1]());
+def kept = []; def keep(f) { push(kept, f); true }
+def r = match E.Two(1, E.Two(2, 3)) { E.Two(a, E.Two(b, c)) if keep(def() = [a, b, c]) and false => 0, E.Two(a, E.Two(b, 9)) if keep(def() = a) => 0, E.Two(a, E.Two(b, c)) if keep(def() = a * 100 + b * 10 + c) => { a = 9; c }, _ => 0 };
+print(r); print(kept[0]()); print(kept[1]()); print(len(kept));
+
+// The enum itself can be local or captured
+{ enum L { P(v), Q } def f(v) = match v { L.P(L.Q) => "pq", L.P(v) => v, L.Q => "q", _ => 0 }; print(f(L.Q)); print(f(L.P(L.Q))); print(f(L.P(1))); print(f(E.No)); print(match L.P(2) { L.Q => 0, L.P(n) => n }); }
+
+// As a statement, in loops, and with blocks and no commas
+match E.One(1) { E.One(n) => { print(n); } E.No => {} }
+def tree = E.Two(E.Two(1, 2), E.Two(E.No, 3)); def sum(t) = match t { E.Two(l, r) => sum(l) + sum(r), E.No => 0, n => n }; print(sum(tree));
+def l = E.No; for def i = 0; i < 3; i = i + 1 { l = E.Two(i, l); } while l != E.No { match l { E.Two(v, rest) => { print(v); l = rest; } } }
+def get(v) { match v { E.One(x) => { return x; } E.Two(a, E.One(b)) => return_it(a + b), _ => nil } "end" } def return_it(x) = print(x);
+print(get(E.One(4))); print(get(E.Two(1, E.One(2)))); print(get(0));

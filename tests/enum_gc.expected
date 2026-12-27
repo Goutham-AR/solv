@@ -1,0 +1,17 @@
+--- stdout
+<enum Thing>
+[Thing.Pair("aa!", Thing.Has("default!")), "arg", "default"]
+Thing.Pair("b!", ["c!", Thing.Has("d!")])
+[Thing.Has("list")]
+{"k": Thing.Has("map")}
+Thing.Has(Thing.Has("inner"))
+first!second
+["captured", Thing.Has("too")]
+Thing.Pair("only", Thing.None)
+[Thing.Pair("only", Thing.None), 1, "default"]
+True
+[Thing.Has("temp"), "last", "default"]
+300
+["loop", List.Node(1, [...])]
+--- stderr
+--- exit 0

@@ -5,8 +5,8 @@
 #include "value.h"
 
 /*
- * What `==` does in a program: lists, maps and structs are equal if what they
- * hold is, and anything else as in values_equal(). `heap` only provides memory.
+ * What `==` does in a program: lists, maps, structs and enums are equal if what
+ * they hold is, and anything else as in values_equal(). `heap` only provides memory.
  */
 bool contents_equal(Heap* heap, Value a, Value b);
 

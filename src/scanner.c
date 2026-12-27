@@ -95,7 +95,14 @@ static TokenType identifier_type(Scanner* s) {
     switch (s->start[0]) {
     case 'a': return check_keyword(s, 1, 2, "nd",    TokenAnd);
     case 'd': return check_keyword(s, 1, 2, "ef",    TokenDef);
-    case 'e': return check_keyword(s, 1, 3, "lse",   TokenElse);
+    case 'e':
+        if (s->current - s->start > 1) {
+            switch (s->start[1]) {
+            case 'l': return check_keyword(s, 2, 2, "se", TokenElse);
+            case 'n': return check_keyword(s, 2, 2, "um", TokenEnum);
+            }
+        }
+        break;
     case 'f':
         if (s->current - s->start > 1) {
             switch (s->start[1]) {

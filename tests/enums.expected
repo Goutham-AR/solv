@@ -1,0 +1,68 @@
+--- stdout
+20
+Shape.Rect(4, 5)
+Shape.Circle(1)
+3.14
+Shape.Empty
+0
+<enum Shape>
+A.Y(1)
+B.Y(2)
+<enum None>
+One.Only
+A.Y("text")
+A.Y(Nil)
+A.Y([1, "a", {"k": A.X}])
+A.Y(Dog {name: "Rex"})
+A.Y(A.Y(A.X))
+[A.X, A.Y("b")]
+Dog {name: A.Y(1)}
+A.Y(<enum A>)
+A.Y([1, A.Y(...)])
+True
+False
+False
+True
+False
+False
+False
+True
+False
+False
+False
+False
+True
+False
+True
+True
+False
+Shape.Rect(8, 15)
+Shape.Rect(4, 5)
+80
+Shape.Empty
+Shape.Rect(3, 3)
+Shape.Rect(2, 2)
+<fn Shape.square>
+1
+6
+7
+3
+A.Y(A.X)
+A.Y(<fn>)
+A.Y(1)
+no brackets needed
+A.X
+A.Y(1)
+Shape.Circle(2)
+Shape.Empty
+11
+10
+21
+20
+15
+25
+False
+In.V(3)
+15
+--- stderr
+--- exit 0

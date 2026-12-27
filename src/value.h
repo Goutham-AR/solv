@@ -17,7 +17,9 @@ typedef enum {
     OBJ_LIST,
     OBJ_MAP,
     OBJ_STRUCT,
-    OBJ_INSTANCE
+    OBJ_INSTANCE,
+    OBJ_ENUM,
+    OBJ_VARIANT
 } ObjType;
 
 typedef enum {
@@ -70,7 +72,7 @@ void value_array_free(Heap* heap, ValueArray* array);
 void value_print(FILE* out, Value value);
 /* Puts strings in quotes, which tells "9" from the number 9. */
 void value_print_quoted(FILE* out, Value value);
-/* Lists, maps and structs are only equal to themselves here, see equal.h. */
+/* Lists, maps, structs and enums are only equal to themselves here, see equal.h. */
 bool values_equal(Value a, Value b);
 
 #endif /* SOLV_VALUE_H */

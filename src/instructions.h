@@ -39,19 +39,23 @@ typedef enum {
     OP_FOR_NEXT,  /* offset: [list or map, position] -> [same, position + 1, element], or jump at the end */
     OP_STRUCT,     /* name: [closure that sets defaults] -> [struct] */
     OP_FIELD,      /* name, whether it has a default: add a field to the struct on top */
-    OP_METHOD,     /* name: [struct, closure] -> [] */
+    OP_METHOD,     /* name: [struct or enum, closure] -> [] */
+    OP_ENUM,       /* name: push an enum without variants */
+    OP_VARIANT,    /* name, value count: add a variant to the enum on top */
     OP_NEW,        /* [struct] -> [struct, value of it without fields] */
     OP_INIT_FIELD, /* name: [new value, field] -> [new value] */
     OP_DEFAULT,    /* name, offset: jump if the new value on top has that field already */
     OP_NEW_DONE,   /* [struct, new value] -> [value], after setting defaults */
-    OP_GET_FIELD,  /* name: [value] -> [field], or a function of a struct */
+    OP_GET_FIELD,  /* name: [value] -> [field], or a function of a struct or enum, or a variant */
     OP_SET_FIELD,  /* name: [value, field] -> [field] */
-    OP_INVOKE,     /* name, argument count: like OP_GET_FIELD and OP_CALL, but passes `self` */
+    OP_INVOKE,     /* name, argument count: like OP_GET_FIELD and OP_CALL, but passes `self` or creates a variant */
     OP_JMP_IF_FALSE,
     OP_JMP,
     OP_LOOP,
     OP_CALL,
     OP_IN_RANGE, /* inclusive: [value, low, high] -> [value, bool], nil is an open end */
+    OP_IS_VARIANT, /* name, value count of the pattern: [value, enum] -> [value, bool] */
+    OP_VARIANT_VALUE, /* distance, position: push what the variant that far below the top holds there */
     OP_NO_MATCH, /* stop with an error about the value on top */
     OP_NEEDS     /* text: pop a condition, and stop with an error if it is false */
 } OpCode;

@@ -131,6 +131,41 @@ ObjInstance* new_instance(Heap* heap, ObjStruct* type) {
     return instance;
 }
 
+ObjEnum* new_enum(Heap* heap, ObjString* name) {
+    ObjEnum* type          = (ObjEnum*)heap_allocate_object(heap, sizeof(ObjEnum), OBJ_ENUM);
+    type->name             = name;
+    type->variant_count    = 0;
+    type->variant_capacity = 0;
+    type->variants         = NULL;
+    table_init(&type->members);
+    return type;
+}
+
+void enum_add_variant(Heap* heap, ObjEnum* type, ObjString* name, int value_count) {
+    if (type->variant_count == type->variant_capacity) {
+        int old                = type->variant_capacity;
+        type->variant_capacity = GROW_CAPACITY(old);
+        type->variants         = GROW_ARRAY(heap, EnumVariant, type->variants, old, type->variant_capacity);
+    }
+    table_set(heap, &type->members, name, NUMBER_VAL(type->variant_count));
+    type->variants[type->variant_count++] = (EnumVariant){.name = name, .value_count = value_count};
+}
+
+size_t variant_size(int value_count) {
+    return sizeof(ObjVariant) + sizeof(Value) * (size_t)value_count;
+}
+
+ObjVariant* new_variant(Heap* heap, ObjEnum* type, int index, const Value* values) {
+    int         count   = type->variants[index].value_count;
+    ObjVariant* variant = (ObjVariant*)heap_allocate_object(heap, variant_size(count), OBJ_VARIANT);
+    variant->type       = type;
+    variant->index      = index;
+    variant->printing   = false;
+    variant->count      = count;
+    for (int i = 0; i < count; i++) variant->values[i] = values[i];
+    return variant;
+}
+
 static void print_function(FILE* out, const ObjFunction* function) {
     if (function->name != NULL) fprintf(out, "<fn %s>", function->name->chars);
     else                        fprintf(out, "<fn>");
@@ -142,11 +177,13 @@ static void print_function(FILE* out, const ObjFunction* function) {
 static void print_list(FILE* out, ObjList* list, int depth);
 static void print_map(FILE* out, ObjMap* map, int depth);
 static void print_instance(FILE* out, ObjInstance* instance, int depth);
+static void print_variant(FILE* out, ObjVariant* variant, int depth);
 
 static void print_element(FILE* out, Value value, int depth) {
     if      (IS_LIST(value))     print_list(out, AS_LIST(value), depth);
     else if (IS_MAP(value))      print_map(out, AS_MAP(value), depth);
     else if (IS_INSTANCE(value)) print_instance(out, AS_INSTANCE(value), depth);
+    else if (IS_VARIANT(value))  print_variant(out, AS_VARIANT(value), depth);
     else                         value_print_quoted(out, value);
 }
 
@@ -198,6 +235,24 @@ static void print_instance(FILE* out, ObjInstance* instance, int depth) {
     instance->printing = false;
 }
 
+static void print_variant(FILE* out, ObjVariant* variant, int depth) {
+    const ObjEnum* type = variant->type;
+    fprintf(out, "%s.%s", type->name->chars, type->variants[variant->index].name->chars);
+    if (variant->count == 0) return;
+    if (variant->printing || depth == PRINT_DEPTH_MAX) {
+        fprintf(out, "(...)");
+        return;
+    }
+    variant->printing = true;
+    fprintf(out, "(");
+    for (int i = 0; i < variant->count; i++) {
+        if (i > 0) fprintf(out, ", ");
+        print_element(out, variant->values[i], depth + 1);
+    }
+    fprintf(out, ")");
+    variant->printing = false;
+}
+
 void obj_print(FILE* out, Value value) {
     switch (OBJ_TYPE(value)) {
     case OBJ_STRING:
@@ -226,6 +281,12 @@ void obj_print(FILE* out, Value value) {
         break;
     case OBJ_INSTANCE:
         print_instance(out, AS_INSTANCE(value), 0);
+        break;
+    case OBJ_ENUM:
+        fprintf(out, "<enum %s>", AS_ENUM(value)->name->chars);
+        break;
+    case OBJ_VARIANT:
+        print_variant(out, AS_VARIANT(value), 0);
         break;
     }
 }

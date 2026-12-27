@@ -1,0 +1,45 @@
+--- stdout
+--- stderr
+[line 1] Error at '{': Expect enum name
+[line 2] Error at '=': Expect enum name
+[line 3] Error at 'enum': Expect variable name.
+[line 3] Error at '=': Expect enum name
+[line 4] Error at 'enum': Expect expression
+[line 5] Error at 'B': Expect '{' after enum name
+[line 6] Error at '1': Expect variant name
+[line 7] Error at ',': Expect variant name
+[line 8] Error at ',': Expect variant name
+[line 9] Error at 'C': Expect ',' or '}' after variant
+[line 10] Error at 'B': This enum already has a variant with this name
+[line 11] Error at ')': Expect value name
+[line 12] Error at '1': Expect value name
+[line 13] Error at 'x': This variant already has a value with this name
+[line 14] Error at 'y': Expect ',' or ')' after value name
+[line 15] Error at '}': Expect ',' or ')' after value name
+[line 16] Error at '=': Expect ',' or '}' after variant
+[line 17] Error at 'F': Already variable with this name in this scope
+[line 18] Error at '=>': Expect variant name after '.'
+[line 19] Error at '1': Expect variant name after '.'
+[line 20] Error at ')': Expect a pattern
+[line 21] Error at '=>': Expect ',' or ')' in pattern
+[line 22] Error at ')': Expect a pattern
+[line 23] Error at '+': Expect a pattern
+[line 24] Error at 'x': Already variable with this name in this scope
+[line 25] Error at 'x': Already variable with this name in this scope
+[line 26] Error at '|': A pattern with '|' can't introduce names
+[line 27] Error at 'y': A pattern with '|' can't introduce names
+[line 28] Error at 'y': A pattern with '|' can't introduce names
+[line 29] Error at '|': A pattern with '|' can't introduce names
+[line 30] Error at '|': A pattern with '|' can't introduce names
+[line 31] Error at 'x': A pattern with '|' can't introduce names
+[line 32] Error at '|': A name fits anything, so it can't be combined with '|'
+[line 33] Error at 'x': A name fits anything, so it can't be combined with '|'
+[line 34] Error at '|': A name fits anything, so it can't be combined with '|'
+[line 35] Error at '|': A name fits anything, so it can't be combined with '|'
+[line 36] Error at 'x': A name fits anything, so it can't be combined with '|'
+[line 37] Error at '"a"': Expect ',' or ')' in pattern
+[line 38] Error at '1': Expect '=>' after pattern
+[line 39] Error at 'A': Expect ',' between match arms
+[line 40] Error at 'A': This can't be reached, because the arm above fits anything
+[line 41] Error at '}': Unmatched '}'
+--- exit 65

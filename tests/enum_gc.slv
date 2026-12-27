@@ -1,0 +1,28 @@
+// Enums, their variants and methods, and what variants hold survive garbage collections
+def churn() { def s = ""; for def i = 0; i < 2000; i = i + 1 { s = s + "x"; } nil }
+def slow(x) { churn(); x + "!" }
+def make_type() {
+  def word = "de" + "fault";
+  enum Thing { None, Has(a), Pair(a, b) }
+  def Thing.show(self, x) { churn(); [self, x, word] }
+  def Thing.make(a) = Thing.Pair(slow(a), Thing.Has(slow(word)));
+  Thing
+}
+def Thing = make_type(); churn(); print(Thing); print(Thing.make("a" + "a").show("ar" + "g"));
+
+// Values that are being made, and one that only a list, a map or another variant holds
+print(Thing.Pair(slow("b"), [slow("c"), Thing.Has(slow("d"))]));
+def list = [Thing.Has("li" + "st")]; def map = {"k": Thing.Has("m" + "ap")}; def inner = Thing.Has(Thing.Has("in" + "ner")); churn(); print(list); print(map); print(inner);
+
+// The value matched, and the names from the pattern, while the condition and the arm run
+print(match Thing.Pair("fi" + "rst", Thing.Has("sec" + "ond")) { Thing.Pair(a, Thing.Has(b)) if (if true { churn(); a == b }) => 0, Thing.Pair(a, Thing.Has(b)) if (if true { churn(); a != b }) => { churn(); slow(a) + b } });
+def get(v) = match v { Thing.Pair(a, b) => def() = [a, b], _ => nil }; def f = get(Thing.Pair("cap" + "tured", Thing.Has("to" + "o"))); churn(); print(f());
+
+// A value keeps its enum, with the names and methods, when nothing else does
+def only = Thing.Pair("on" + "ly", Thing.None); Thing = nil; churn(); print(only); print(only.show(1)); print(only == only);
+{ def T = make_type(); def v = T.Has("te" + "mp"); T = nil; churn(); print(v.show("la" + "st")); }
+
+// A long chain, and one that holds itself
+enum List { End, Node(value, next) } def chain = List.End; for def i = 0; i < 300; i = i + 1 { chain = List.Node(i, chain); } churn();
+def length(l) { def n = 0; while l != List.End { l = match l { List.Node(_, next) => next }; n = n + 1; } n } print(length(chain));
+def loop = ["lo" + "op"]; push(loop, List.Node(1, loop)); churn(); print(loop); loop = nil; churn();

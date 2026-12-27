@@ -57,6 +57,16 @@ static void free_object(Heap* heap, Obj* object) {
     case OBJ_INSTANCE: /* its type may be gone already */
         reallocate(heap, object, instance_size(((ObjInstance*)object)->field_count), 0);
         break;
+    case OBJ_ENUM: {
+        ObjEnum* type = (ObjEnum*)object;
+        FREE_ARRAY(heap, EnumVariant, type->variants, type->variant_capacity);
+        table_free(heap, &type->members);
+        reallocate(heap, type, sizeof(ObjEnum), 0);
+        break;
+    }
+    case OBJ_VARIANT: /* by its own count, so that no other object is needed to free it */
+        reallocate(heap, object, variant_size(((ObjVariant*)object)->count), 0);
+        break;
     }
 }
 
@@ -161,6 +171,18 @@ static void mark_references(Heap* heap, Obj* object) {
         const ObjInstance* instance = (ObjInstance*)object;
         heap_mark_object(heap, (Obj*)instance->type);
         for (int i = 0; i < instance->field_count; i++) heap_mark_value(heap, instance->fields[i]);
+        break;
+    }
+    case OBJ_ENUM: {
+        const ObjEnum* type = (ObjEnum*)object;
+        heap_mark_object(heap, (Obj*)type->name);
+        heap_mark_table(heap, &type->members); /* this includes the names of all variants */
+        break;
+    }
+    case OBJ_VARIANT: {
+        const ObjVariant* variant = (ObjVariant*)object;
+        heap_mark_object(heap, (Obj*)variant->type);
+        for (int i = 0; i < variant->count; i++) heap_mark_value(heap, variant->values[i]);
         break;
     }
     }

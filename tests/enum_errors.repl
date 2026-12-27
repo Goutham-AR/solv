@@ -1,0 +1,54 @@
+enum Shape { Circle(radius), Rect(width, height), Empty }
+def Shape.area(self) = match self { Shape.Circle(r) => r, Shape.Rect(w, h) => w * h };
+def Shape.unit() = Shape.Circle(1); def s = Shape.Rect(4, 5);
+Shape.Rect(1);
+Shape.Circle(1, 2);
+Shape.Circle();
+Shape.Rect;
+Shape.Empty();
+Shape.Empty(1);
+Shape.Square(1);
+Shape.Square;
+Shape(1);
+Shape { radius: 1 };
+s(1);
+s.width;
+s.width();
+s.width = 1;
+Shape.Empty = 1;
+s.Empty;
+s.Rect(1, 2);
+s[0];
+for x in s { x }
+len(s);
+({s: 1});
+s + 1;
+s.area;
+s.area(1);
+s.unit();
+Shape.area();
+Shape.unit(1);
+def Shape.Rect(self) = 1;
+def Shape.Empty() = 1;
+def s.area(self) = 1;
+Shape.Empty.area();
+match s { Shape.Rect(1, _) => 1, Shape.Rect(w, h) if w > h => 2, Shape.Circle(_) | 5 => 3 }
+match Shape.Circle(Shape.Circle("a")) { Shape.Circle(Shape.Circle(1)) => 1 }
+match 5 { Shape.Empty => 1 }
+match s { Shape.Rect(w) => w, _ => 0 }
+match s { Shape.Rect(_, _, _) => 1, _ => 0 }
+match s { Shape.Rect => 1, _ => 0 }
+match s { Shape.Empty(_) => 1, _ => 0 }
+match nil { Shape.Circle(a, b) => 1, _ => 0 }
+match Shape.Circle(1) { Shape.Circle(Shape.Rect(1)) => 1, _ => 0 }
+match s { Shape.Square(1) => 1, _ => 0 }
+match s { Shape.area => 1, _ => 0 }
+struct Dog { name } match s { Dog.name => 1, _ => 0 }
+match s { s.Empty => 1, _ => 0 }
+match s { Nothing.Empty => 1, _ => 0 }
+match s { Shape.Rect(w, h) if w + nil => 1, _ => 0 }
+def f(v) = match v { Shape.Rect(w, h) => w + nil }; 1 + f(s);
+def old = s; enum Shape { Rect(width, height) }
+match old { Shape.Rect(_, _) => 1 }
+print(old == Shape.Rect(4, 5)); print(old); old.area();
+print(match Shape.Rect(1, 2) { Shape.Rect(a, b) => [b, a] });

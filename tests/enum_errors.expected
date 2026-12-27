@@ -1,0 +1,108 @@
+--- stdout
+>>> >>> >>> >>> >>> >>> >>> >>> >>> >>> >>> >>> >>> >>> >>> >>> >>> >>> >>> >>> >>> >>> >>> >>> >>> >>> >>> >>> >>> >>> >>> >>> >>> >>> >>> >>> >>> >>> >>> >>> >>> >>> >>> >>> >>> >>> >>> >>> >>> >>> >>> >>> >>> False
+Shape.Rect(4, 5)
+>>> [2, 1]
+>>> 
+--- stderr
+Shape.Rect needs 2 values but got 1
+[line 1] in script
+Shape.Circle needs 1 value but got 2
+[line 1] in script
+Shape.Circle needs 1 value but got 0
+[line 1] in script
+Shape.Rect needs 2 values but got 0
+[line 1] in script
+Shape.Empty holds no values, so it is used without brackets
+[line 1] in script
+Shape.Empty holds no values, so it is used without brackets
+[line 1] in script
+Shape has no variant or method called Square
+[line 1] in script
+Shape has no variant or method called Square
+[line 1] in script
+Shape is an enum, so its values are created with a variant: Shape.Name(...)
+[line 1] in script
+Only a struct can be created with { }
+[line 1] in script
+Can only call functions
+[line 1] in script
+Shape has no method called width, and what a variant holds is only read with match
+[line 1] in script
+Shape has no method called width, and what a variant holds is only read with match
+[line 1] in script
+Only the fields of a struct's values can be changed
+[line 1] in script
+Only the fields of a struct's values can be changed
+[line 1] in script
+Shape.Empty is a variant, so it is used on the enum and not on a value
+[line 1] in script
+Shape.Rect is a variant, so it is used on the enum and not on a value
+[line 1] in script
+Only lists and maps have elements
+[line 1] in script
+Can only loop over lists and maps
+[line 1] in script
+len needs a list, a map or a string
+[line 1] in script
+A map key must be a string, a number or a boolean
+[line 1] in script
+Operands must be two numbers or two strings
+[line 1] in script
+Shape.area is a method, so it can only be called
+[line 1] in script
+Expected 0 arguments but got 1
+[line 1] in script
+Shape.unit has no self, so it is called on the enum and not on a value
+[line 1] in script
+Shape.area has self, so it is called on a value and not on the enum
+[line 1] in script
+Expected 0 arguments but got 1
+[line 1] in script
+Shape already has a variant called Rect
+[line 1] in script
+Shape already has a variant called Empty
+[line 1] in script
+Only structs can have methods
+[line 1] in script
+nothing in this match fits Shape.Empty
+[line 1] in Shape.area()
+[line 1] in script
+nothing in this match fits Shape.Rect(4, 5)
+[line 1] in script
+nothing in this match fits Shape.Circle(Shape.Circle("a"))
+[line 1] in script
+nothing in this match fits 5
+[line 1] in script
+Shape.Rect holds 2 values but this pattern has 1
+[line 1] in script
+Shape.Rect holds 2 values but this pattern has 3
+[line 1] in script
+Shape.Rect holds 2 values but this pattern has 0
+[line 1] in script
+Shape.Empty holds 0 values but this pattern has 1
+[line 1] in script
+Shape.Circle holds 1 value but this pattern has 2
+[line 1] in script
+Shape.Rect holds 2 values but this pattern has 1
+[line 1] in script
+Shape has no variant called Square
+[line 1] in script
+Shape has no variant called area
+[line 1] in script
+Only enums have variants to match
+[line 1] in script
+Only enums have variants to match
+[line 1] in script
+Undefined variable 'Nothing'.
+[line 1] in script
+Operands must be two numbers or two strings
+[line 1] in script
+Operands must be two numbers or two strings
+[line 1] in f()
+[line 1] in script
+nothing in this match fits Shape.Rect(4, 5)
+[line 1] in script
+Shape has no variant called Circle
+[line 1] in Shape.area()
+[line 1] in script
+--- exit 0

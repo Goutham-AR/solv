@@ -65,6 +65,7 @@ static const ParseRule rules[] = {
     [TokenNumber]       = {parse_number,   NULL,         PREC_NONE},
     [TokenAnd]          = {NULL,           parse_and,    PREC_AND},
     [TokenElse]         = {NULL,           NULL,         PREC_NONE},
+    [TokenEnum]         = {NULL,           NULL,         PREC_NONE},
     [TokenFalse]        = {parse_literal,  NULL,         PREC_NONE},
     [TokenFor]          = {NULL,           NULL,         PREC_NONE},
     [TokenIf]           = {parse_if,       NULL,         PREC_NONE},
@@ -201,6 +202,7 @@ static int stack_effect(OpCode code) {
     case OP_GET_GLOBAL: case OP_GET_LOCAL: case OP_GET_UPVALUE:
     case OP_CLOSURE: case OP_DUP: case OP_LIST: case OP_MAP:
     case OP_FOR_NEXT: /* unless it jumps */ case OP_NEW:
+    case OP_ENUM: case OP_VARIANT_VALUE:
         return 1;
     case OP_ADD: case OP_SUBTRACT: case OP_MULTIPLY: case OP_DIVIDE:
     case OP_EQUAL: case OP_GREATER: case OP_LESS:
@@ -215,6 +217,7 @@ static int stack_effect(OpCode code) {
     case OP_JMP_IF_FALSE: case OP_JMP: case OP_LOOP:
     case OP_CALL: case OP_SLIDE: case OP_NO_MATCH: case OP_INVOKE:
     case OP_STRUCT: case OP_FIELD: case OP_DEFAULT: case OP_GET_FIELD:
+    case OP_VARIANT: case OP_IS_VARIANT:
         return 0;
     }
     return 0;
@@ -364,6 +367,12 @@ static void add_local(Parser* p, Token name) {
     local->slot        = p->compiler->stack_height;
     local->initialized = false;
     local->captured    = false;
+}
+
+/* Adds a local without a name, for the next value pushed. */
+static void hidden_local(Parser* p) {
+    add_local(p, NO_NAME);
+    mark_initialized(p);
 }
 
 /* Adds a local called like the last token, unless this is the top level. */
@@ -698,27 +707,72 @@ static void parse_if(Parser* p, bool can_assign) {
 
 /* ── match ── */
 
-/* Jumps that all lead to the same place, which isn't known yet. */
+/* A jump whose target isn't known yet. */
 typedef struct {
-    int* offsets;
-    int  count;
-    int  capacity;
+    int offset;
+    int height; /* of the stack when it jumps */
+} Jump;
+
+typedef struct {
+    Jump* jumps;
+    int   count;
+    int   capacity;
 } JumpList;
 
-static void jump_list_add(Parser* p, JumpList* list, int offset) {
+/* Emits a jump and adds it to the list. */
+static void jump_list_emit(Parser* p, JumpList* list, OpCode opcode) {
     if (list->count == list->capacity) {
         int old        = list->capacity;
         list->capacity = GROW_CAPACITY(old);
-        list->offsets  = GROW_ARRAY(p->heap, int, list->offsets, old, list->capacity);
+        list->jumps    = GROW_ARRAY(p->heap, Jump, list->jumps, old, list->capacity);
     }
-    list->offsets[list->count++] = offset;
+    int offset = parser_emit_jump(p, opcode);
+    list->jumps[list->count++] = (Jump){.offset = offset, .height = p->compiler->stack_height};
+}
+
+static void jump_list_free(Parser* p, JumpList* list) {
+    FREE_ARRAY(p->heap, Jump, list->jumps, list->capacity);
+    *list = (JumpList){0};
 }
 
 /* Points every jump at the current position, and empties the list. */
 static void jump_list_patch(Parser* p, JumpList* list) {
-    for (int i = 0; i < list->count; i++) parser_patch_jump(p, list->offsets[i]);
-    FREE_ARRAY(p->heap, int, list->offsets, list->capacity);
-    *list = (JumpList){0};
+    for (int i = 0; i < list->count; i++) parser_patch_jump(p, list->jumps[i].offset);
+    jump_list_free(p, list);
+}
+
+static void drop_to(Parser* p, int height) {
+    while (p->compiler->stack_height > height) parser_emit_opcode(p, OP_POP);
+}
+
+/*
+ * Points the jumps from index `first` on at code that drops everything above
+ * `height`, and removes them from the list. The code is a row of OP_POPs, which
+ * each jump enters where the stack is as high as it was at the jump. With
+ * `captured`, variables above `height` were captured before the last of the jumps.
+ */
+static void jump_list_drop(Parser* p, JumpList* list, int first, int height, bool captured) {
+    int top = height;
+    for (int i = first; i < list->count; i++) {
+        if (list->jumps[i].height > top) top = list->jumps[i].height;
+    }
+    int close_at = captured ? list->jumps[list->count - 1].height : -1;
+
+    for (p->compiler->stack_height = top; p->compiler->stack_height > height;) {
+        int here = p->compiler->stack_height;
+        for (int i = first; i < list->count; i++) {
+            if (list->jumps[i].height == here) parser_patch_jump(p, list->jumps[i].offset);
+        }
+        if (here == close_at) parser_emit_opcode_and_operand(p, OP_CLOSE_UPVALUES, (u8)height);
+        parser_emit_opcode(p, OP_POP);
+    }
+    list->count = first;
+}
+
+/* Takes the bool on top of the stack, and jumps to `fails` if it is false. */
+static void continue_if_true(Parser* p, JumpList* fails) {
+    jump_list_emit(p, fails, OP_JMP_IF_FALSE);
+    parser_emit_opcode(p, OP_POP);
 }
 
 static bool at_number(Parser* p) {
@@ -780,20 +834,114 @@ static void simple_pattern(Parser* p) {
     }
 }
 
-#define NAME_WITH_PIPE "A name fits anything, so it can't be combined with '|'"
+#define NAME_WITH_PIPE    "A name fits anything, so it can't be combined with '|'"
+#define NAMES_INSIDE_PIPE "A pattern with '|' can't introduce names"
 
-/* One or more patterns separated by '|': [subject] -> [subject, bool]. */
-static void pattern(Parser* p) {
-    JumpList fits = {0};
-    simple_pattern(p);
-    while (parser_match(p, TokenPipe)) {
-        if (p->current.type == TokenIdentifier) error_at_current(p, NAME_WITH_PIPE);
-        int next = parser_emit_jump(p, OP_JMP_IF_FALSE);
-        jump_list_add(p, &fits, parser_emit_jump(p, OP_JMP));
-        parser_patch_jump(p, next);
-        parser_emit_opcode(p, OP_POP);
-        simple_pattern(p);
+/*
+ * Reads a name, if one is next. Returns whether it is a pattern by itself, which
+ * fits anything. If not, it was that of an enum, and '.' is next.
+ */
+static bool match_bare_name(Parser* p) {
+    return parser_match(p, TokenIdentifier) && p->current.type != TokenDot;
+}
+
+static bool is_underscore(const Token* name) { return name->length == 1 && name->start[0] == '_'; }
+
+static bool any_named(const Compiler* compiler, int first) {
+    for (int i = first; i < compiler->local_count; i++) {
+        if (compiler->locals[i].name.length > 0) return true;
     }
+    return false;
+}
+
+static void pattern(Parser* p, JumpList* fails, bool in_pipe);
+
+/*
+ * One place in the brackets of a variant pattern. What the variant holds there is
+ * pushed as a local, unless the pattern is '_'. `variant` is the variant's slot.
+ */
+static void variant_place(Parser* p, JumpList* fails, bool in_pipe, int variant, u8 position) {
+    bool bare = match_bare_name(p);
+    if (bare) {
+        if (p->current.type == TokenPipe) error_at_current(p, NAME_WITH_PIPE);
+        if (is_underscore(&p->previous)) return;
+        if (in_pipe) error(p, NAMES_INSIDE_PIPE);
+        declare_variable(p);
+        mark_initialized(p);
+    } else {
+        hidden_local(p);
+    }
+    /* No more than 255, because everything above the variant is a local. */
+    int distance = p->compiler->stack_height - 1 - variant;
+    parser_emit_opcode_and_operand(p, OP_VARIANT_VALUE, (u8)distance);
+    parser_emit_byte(p, position);
+    if (!bare) pattern(p, fails, in_pipe);
+}
+
+/* The rest of `Enum.variant` or `Enum.variant(pattern, ...)`, from '.'. */
+static void variant_pattern(Parser* p, JumpList* fails, bool in_pipe) {
+    int variant = p->compiler->stack_height - 1;
+    named_variable(p, p->previous, false);
+    parser_advance(p);
+    parser_consume(p, TokenIdentifier, "Expect variant name after '.'");
+    parser_emit_opcode_and_operand(p, OP_IS_VARIANT, identifier_constant(p, &p->previous));
+    int count_offset = current_bytecode(p)->count;
+    parser_emit_byte(p, 0);
+    continue_if_true(p, fails);
+    if (!parser_match(p, TokenLeftParen)) return;
+
+    int count = 0;
+    do {
+        if (count == UINT8_MAX) {
+            error_at_current(p, "Can't have more than 255 values in a variant");
+            break;
+        }
+        variant_place(p, fails, in_pipe, variant, (u8)count++);
+    } while (parser_match(p, TokenComma));
+    parser_consume(p, TokenRightParen, "Expect ',' or ')' in pattern");
+    current_bytecode(p)->code[count_offset] = (u8)count;
+}
+
+/* A pattern without '|', whose name has been read if it starts with one. */
+static void single_pattern(Parser* p, JumpList* fails, bool in_pipe) {
+    if (p->previous.type == TokenIdentifier && p->current.type == TokenDot) {
+        variant_pattern(p, fails, in_pipe);
+    } else {
+        simple_pattern(p);
+        continue_if_true(p, fails);
+    }
+}
+
+/*
+ * One or more patterns separated by '|', for the value on top of the stack, after
+ * match_bare_name(). If one fits, the code goes on, with the pattern's locals
+ * above the value. If not, it jumps to `fails`, with any number of them there.
+ * `in_pipe` tells that this is inside a pattern with '|', so it can't have names.
+ */
+static void pattern(Parser* p, JumpList* fails, bool in_pipe) {
+    Compiler* compiler    = p->compiler;
+    int       height      = compiler->stack_height;
+    int       first_local = compiler->local_count;
+    int       first_fail  = fails->count;
+
+    single_pattern(p, fails, in_pipe);
+    if (p->current.type != TokenPipe) return;
+    if (any_named(compiler, first_local)) error_at_current(p, NAMES_INSIDE_PIPE);
+
+    JumpList fits = {0};
+    while (parser_match(p, TokenPipe)) {
+        drop_to(p, height);
+        compiler->local_count = first_local;
+        jump_list_emit(p, &fits, OP_JMP);
+        jump_list_drop(p, fails, first_fail, height, false);
+        if (match_bare_name(p)) {
+            error(p, NAME_WITH_PIPE);
+            break;
+        }
+        single_pattern(p, fails, true);
+    }
+    drop_to(p, height);
+    compiler->local_count = first_local;
     jump_list_patch(p, &fits);
 }
 
@@ -807,11 +955,12 @@ static bool match_arm(Parser* p, JumpList* ends) {
     Compiler* compiler = p->compiler;
     int       height   = compiler->stack_height;
     int       first    = compiler->local_count;
-    bool      tested   = false; /* whether a bool that decides the arm is on the stack */
+    JumpList  fails    = {0};
 
     begin_scope(p);
-    if (parser_match(p, TokenIdentifier)) {
-        if (p->previous.length != 1 || p->previous.start[0] != '_') {
+    bool fits_all = match_bare_name(p);
+    if (fits_all) {
+        if (!is_underscore(&p->previous)) {
             /* A copy, so that changing the name leaves the subject alone. */
             declare_variable(p);
             parser_emit_opcode(p, OP_DUP);
@@ -819,29 +968,15 @@ static bool match_arm(Parser* p, JumpList* ends) {
         }
         if (p->current.type == TokenPipe) error_at_current(p, NAME_WITH_PIPE);
     } else {
-        pattern(p);
-        tested = true;
+        pattern(p, &fails, false);
     }
-    int names = compiler->stack_height - height - (tested ? 1 : 0);
 
     if (parser_match(p, TokenIf)) {
-        /* Like `and`: the condition is only worked out if the pattern fits. */
-        int skip = -1;
-        if (tested) {
-            skip = parser_emit_jump(p, OP_JMP_IF_FALSE);
-            parser_emit_opcode(p, OP_POP);
-        }
         parser_expression(p);
-        if (tested) parser_patch_jump(p, skip);
-        tested = true;
+        continue_if_true(p, &fails);
+        fits_all = false;
     }
     bool captured = any_captured(compiler, first); /* by the condition, so even if the arm fails */
-
-    int fail_jump = -1;
-    if (tested) {
-        fail_jump = parser_emit_jump(p, OP_JMP_IF_FALSE);
-        parser_emit_opcode(p, OP_POP);
-    }
 
     parser_consume(p, TokenFatArrow, "Expect '=>' after pattern");
     bool is_block = parser_match(p, TokenLeftBrace);
@@ -849,18 +984,14 @@ static bool match_arm(Parser* p, JumpList* ends) {
     else          parser_expression(p);
     end_scope(p, true);
     parser_emit_opcode_and_operand(p, OP_SLIDE, 1); /* the subject */
-    jump_list_add(p, ends, parser_emit_jump(p, OP_JMP));
+    jump_list_emit(p, ends, OP_JMP);
 
-    if (tested) {
-        parser_patch_jump(p, fail_jump);
-        compiler->stack_height = height + names + 1;
-        if (captured) parser_emit_opcode_and_operand(p, OP_CLOSE_UPVALUES, (u8)height);
-        for (int i = 0; i < names + 1; i++) parser_emit_opcode(p, OP_POP);
-    }
+    jump_list_drop(p, &fails, 0, height, captured);
+    jump_list_free(p, &fails);
 
     if (!parser_match(p, TokenComma) && !is_block && p->current.type != TokenRightBrace)
         error_at_current(p, "Expect ',' between match arms");
-    return !tested;
+    return fits_all;
 }
 
 /* Everything after 'match'. Leaves one value: that of the first arm that fits. */
@@ -1053,9 +1184,11 @@ static void def_declaration(Parser* p) {
         variable_declaration(p, global);
 }
 
-static void hidden_local(Parser* p) {
-    add_local(p, NO_NAME);
-    mark_initialized(p);
+/* Reports an error if the last token is one of the `count` names. */
+static void check_new_name(Parser* p, const Token* names, int count, const char* error_msg) {
+    for (int i = 0; i < count; i++) {
+        if (identifiers_equal(&p->previous, &names[i])) error(p, error_msg);
+    }
 }
 
 /*
@@ -1079,9 +1212,7 @@ static int struct_fields(Parser* p, const Token* name, Token* fields, bool* has_
         parser_consume(p, TokenIdentifier, "Expect field name");
         if (p->panic_mode) break;
         Token field = p->previous;
-        for (int i = 0; i < count; i++) {
-            if (identifiers_equal(&field, &fields[i])) error(p, "This struct already has a field with this name");
-        }
+        check_new_name(p, fields, count, "This struct already has a field with this name");
         if (count == UINT8_MAX) {
             error(p, "Can't have more than 255 fields");
             break;
@@ -1119,6 +1250,53 @@ static void struct_declaration(Parser* p) {
         parser_emit_opcode_and_operand(p, OP_FIELD, identifier_constant(p, &fields[i]));
         parser_emit_byte(p, has_default[i]);
     }
+    define_variable(p, global);
+}
+
+/*
+ * The names of what a variant holds, after '('. They only document the enum, so
+ * all that is kept is how many there are, which this returns.
+ */
+static u8 variant_values(Parser* p) {
+    Token names[UINT8_MAX];
+    int   count = 0;
+    do {
+        if (count == UINT8_MAX) {
+            error_at_current(p, "Can't have more than 255 values in a variant");
+            break;
+        }
+        parser_consume(p, TokenIdentifier, "Expect value name");
+        if (p->panic_mode) break;
+        check_new_name(p, names, count, "This variant already has a value with this name");
+        names[count++] = p->previous;
+    } while (parser_match(p, TokenComma));
+    parser_consume(p, TokenRightParen, "Expect ',' or ')' after value name");
+    return (u8)count;
+}
+
+static void enum_declaration(Parser* p) {
+    Token variants[UINT8_MAX];
+    int   count  = 0;
+    u8    global = parse_variable_name(p, "Expect enum name");
+    parser_emit_opcode_and_operand(p, OP_ENUM, identifier_constant(p, &p->previous));
+
+    parser_consume(p, TokenLeftBrace, "Expect '{' after enum name");
+    while (p->current.type != TokenRightBrace) {
+        parser_consume(p, TokenIdentifier, "Expect variant name");
+        if (p->panic_mode) break;
+        check_new_name(p, variants, count, "This enum already has a variant with this name");
+        if (count == UINT8_MAX) {
+            error(p, "Can't have more than 255 variants");
+            break;
+        }
+        variants[count++] = p->previous;
+        u8 name           = identifier_constant(p, &p->previous);
+        u8 value_count    = parser_match(p, TokenLeftParen) ? variant_values(p) : 0;
+        parser_emit_opcode_and_operand(p, OP_VARIANT, name);
+        parser_emit_byte(p, value_count);
+        if (!parser_match(p, TokenComma)) break;
+    }
+    parser_consume(p, TokenRightBrace, "Expect ',' or '}' after variant");
     define_variable(p, global);
 }
 
@@ -1223,7 +1401,7 @@ static void for_statement(Parser* p) {
 
 static bool starts_statement(TokenType type) {
     switch (type) {
-    case TokenStruct: case TokenDef: case TokenFor: case TokenIf:
+    case TokenStruct: case TokenEnum: case TokenDef: case TokenFor: case TokenIf:
     case TokenMatch: case TokenWhile: case TokenReturn:
         return true;
     default:
@@ -1271,6 +1449,9 @@ static bool statement(Parser* p) {
         }
     } else if (parser_match(p, TokenStruct)) {
         struct_declaration(p);
+        parser_match(p, TokenSemiColon);
+    } else if (parser_match(p, TokenEnum)) {
+        enum_declaration(p);
         parser_match(p, TokenSemiColon);
     } else if (parser_match(p, TokenReturn)) {
         return_statement(p);

@@ -108,6 +108,32 @@ typedef struct {
     Value      fields[];
 } ObjInstance;
 
+/* One of the forms that a value of an enum can have. */
+typedef struct {
+    ObjString* name;
+    int        value_count;
+} EnumVariant;
+
+/* What `enum Name { ... }` creates. */
+typedef struct {
+    struct Obj   obj;
+    ObjString*   name;
+    int          variant_count;
+    int          variant_capacity;
+    EnumVariant* variants;
+    Table        members; /* names to the position of a variant, or to the closure of a method */
+} ObjEnum;
+
+/* A value of an enum: which variant it is, and what that holds. */
+typedef struct {
+    struct Obj obj;
+    ObjEnum*   type;
+    int        index; /* in type->variants */
+    bool       printing;
+    int        count;
+    Value      values[];
+} ObjVariant;
+
 #define OBJ_TYPE(value)   (AS_OBJ(value)->type)
 #define IS_STRING(value)  is_obj_type(value, OBJ_STRING)
 #define AS_STRING(value)  ((ObjString*)AS_OBJ(value))
@@ -134,6 +160,12 @@ typedef struct {
 #define IS_INSTANCE(value) is_obj_type(value, OBJ_INSTANCE)
 #define AS_INSTANCE(value) ((ObjInstance*)AS_OBJ(value))
 
+#define IS_ENUM(value) is_obj_type(value, OBJ_ENUM)
+#define AS_ENUM(value) ((ObjEnum*)AS_OBJ(value))
+
+#define IS_VARIANT(value) is_obj_type(value, OBJ_VARIANT)
+#define AS_VARIANT(value) ((ObjVariant*)AS_OBJ(value))
+
 static inline bool is_obj_type(Value value, ObjType type) {
     return IS_OBJ(value) && AS_OBJ(value)->type == type;
 }
@@ -154,5 +186,9 @@ ObjStruct*   new_struct(Heap* heap, ObjString* name, ObjClosure* defaults);
 void         struct_add_field(Heap* heap, ObjStruct* type, ObjString* name, bool has_default);
 size_t       instance_size(int field_count);
 ObjInstance* new_instance(Heap* heap, ObjStruct* type); /* its fields are unset */
+ObjEnum*     new_enum(Heap* heap, ObjString* name);
+void         enum_add_variant(Heap* heap, ObjEnum* type, ObjString* name, int value_count);
+size_t       variant_size(int value_count);
+ObjVariant*  new_variant(Heap* heap, ObjEnum* type, int index, const Value* values);
 
 #endif /* SOLV_OBJECT_H */

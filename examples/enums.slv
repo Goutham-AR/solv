@@ -1,0 +1,75 @@
+// =============================================
+//  Enums that hold data, and match, in solv
+// =============================================
+
+// A value of an enum is one of its variants, together with what that holds
+enum Shape {
+  Circle(radius),
+  Rect(width, height),
+  Empty,
+}
+
+// Methods work as they do on structs
+def Shape.unit() = Shape.Circle(1);
+def Shape.area(self) = match self {
+  Shape.Circle(r)  => 3.14 * r * r,
+  Shape.Rect(w, h) => w * h,
+  Shape.Empty      => 0,
+};
+
+def s = Shape.Rect(4, 5);
+print(s.area());              // 20
+print(s);                     // Shape.Rect(4, 5)
+print(Shape.unit().area());   // 3.14
+print(Shape.Empty.area());    // 0
+
+// Two values are equal if the variant and what it holds are
+print(s == Shape.Rect(4, 5));             // True
+print(Shape.Circle(0) == Shape.Empty);    // False
+
+// Each place in the brackets takes any pattern
+def describe(shape) = match shape {
+  Shape.Circle(0) | Shape.Rect(0, _) | Shape.Rect(_, 0) => "nothing to see",
+  Shape.Circle(..1)          => "a small circle",
+  Shape.Rect(w, h) if w == h => "a square",
+  Shape.Rect(_, h)           => if h > 100 { "a tower" } else { "a box" },
+  Shape.Circle(_)            => "a circle",
+  _                          => "no shape at all",
+};
+print(describe(Shape.Rect(3, 0)));      // nothing to see
+print(describe(Shape.Circle(0.5)));     // a small circle
+print(describe(Shape.Rect(2, 2)));      // a square
+print(describe(Shape.Rect(2, 200)));    // a tower
+print(describe(nil));                   // no shape at all
+
+// Variants can hold each other: a small calculator
+enum Expr {
+  Num(value),
+  Var(name),
+  Neg(expr),
+  Add(left, right),
+  Mul(left, right),
+}
+
+def Expr.eval(self, vars) = match self {
+  Expr.Num(n)    => n,
+  Expr.Var(name) => vars[name],
+  Expr.Neg(e)    => -e.eval(vars),
+  Expr.Add(a, b) => a.eval(vars) + b.eval(vars),
+  Expr.Mul(a, b) => a.eval(vars) * b.eval(vars),
+};
+
+// Patterns inside patterns find what can be left out
+def Expr.simplify(self) = match self {
+  Expr.Neg(Expr.Neg(e))                            => e.simplify(),
+  Expr.Add(Expr.Num(0), e)                         => e.simplify(),
+  Expr.Mul(Expr.Num(1), e)                         => e.simplify(),
+  Expr.Mul(Expr.Num(0), _) | Expr.Neg(Expr.Num(0)) => Expr.Num(0),
+  e                                                => e,
+};
+
+// (x + 2) * -3
+def sum = Expr.Mul(Expr.Add(Expr.Var("x"), Expr.Num(2)), Expr.Neg(Expr.Num(3)));
+print(sum.eval({"x": 5}));    // -21
+print(sum);                   // Expr.Mul(Expr.Add(Expr.Var("x"), Expr.Num(2)), Expr.Neg(Expr.Num(3)))
+print(Expr.Add(Expr.Num(0), Expr.Neg(Expr.Neg(Expr.Var("x")))).simplify());    // Expr.Var("x")

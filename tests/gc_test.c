@@ -70,6 +70,10 @@ int main(void) {
     check_garbage("structs and their values",
         "for def i = 0; i < 50000; i = i + 1 { struct S { me = nil, i = i } def S.get(self) = self.i;"
         "  def s = S {}; s.me = s; s.get(); }", 1, RESULT_OK);
+    check_garbage("enums and their values",
+        "for def i = 0; i < 50000; i = i + 1 { enum E { No, Has(v) } def E.get(self) = match self {"
+        "  E.Has(v) => v, E.No => 0 }; def l = []; def e = E.Has(l); push(l, e); e.get(); E.No.get(); }",
+        1, RESULT_OK);
     check_garbage("comparisons",
         "def a = [[1], [2]]; def b = [[1], [2]]; for def i = 0; i < 100000; i = i + 1 { a == b; }",
         1, RESULT_OK);
@@ -83,6 +87,12 @@ int main(void) {
     check_garbage("comparing lists 100000 deep",
         "def deep() { def l = []; for def i = 0; i < 100000; i = i + 1 { l = [l]; } l }"
         "{ def a = deep(); def b = deep(); if a != b or a == [b] { nil() } } for def i = 0; i < 600000; i = i + 1 { [i]; }",
+        1, RESULT_OK);
+
+    /* The same for variants that hold each other. */
+    check_garbage("comparing variants 100000 deep",
+        "enum E { No, Has(v) } def deep() { def e = E.No; for def i = 0; i < 100000; i = i + 1 { e = E.Has(e); } e }"
+        "{ def a = deep(); def b = deep(); if a != b or a == E.Has(b) { nil() } } for def i = 0; i < 600000; i = i + 1 { [i]; }",
         1, RESULT_OK);
 
     check_garbage("finished scripts",

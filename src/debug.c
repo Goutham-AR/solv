@@ -33,6 +33,11 @@ static int field_instr(const char* name, ByteCode* bc, int offset) {
     return next + 1;
 }
 
+static int variant_value_instr(ByteCode* bc, int offset) {
+    printf("VariantValue %d operand %d\n", bc->code[offset + 1], bc->code[offset + 2]);
+    return offset + 3;
+}
+
 static int default_instr(ByteCode* bc, int offset) {
     int next = constant_instr("Default", bc, offset);
     u16 jump = (u16)((bc->code[next] << 8) | bc->code[next + 1]);
@@ -99,6 +104,8 @@ int debug_disassemble_instruction(ByteCode* bc, int offset) {
     case OP_STRUCT:        return constant_instr("Struct",      bc, offset);
     case OP_FIELD:         return field_instr("Field",          bc, offset);
     case OP_METHOD:        return constant_instr("Method",      bc, offset);
+    case OP_ENUM:          return constant_instr("Enum",        bc, offset);
+    case OP_VARIANT:       return field_instr("Variant",        bc, offset);
     case OP_NEW:           return simple_instr("New",           offset);
     case OP_INIT_FIELD:    return constant_instr("InitField",   bc, offset);
     case OP_DEFAULT:       return default_instr(bc, offset);
@@ -111,6 +118,8 @@ int debug_disassemble_instruction(ByteCode* bc, int offset) {
     case OP_LOOP:          return jump_instr("Loop",         -1, bc, offset);
     case OP_CALL:          return byte_instr("Call",            bc, offset);
     case OP_IN_RANGE:      return byte_instr("InRange",         bc, offset);
+    case OP_IS_VARIANT:    return field_instr("IsVariant",      bc, offset);
+    case OP_VARIANT_VALUE: return variant_value_instr(bc, offset);
     case OP_NO_MATCH:      return simple_instr("NoMatch",       offset);
     case OP_NEEDS:         return constant_instr("Needs",       bc, offset);
     default:
