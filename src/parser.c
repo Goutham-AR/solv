@@ -1,36 +1,82 @@
 #include "parser.h"
-#include "object.h"
-#include "compiler.h"
-#ifdef DEBUG_PRINT_BYTECODE
-#include "debug.h"
-#endif
-#include <stdio.h>
 #include <stdlib.h>
-#include <string.h>
+
+typedef enum {
+    PREC_NONE,
+    PREC_ASSIGNMENT,
+    PREC_OR,
+    PREC_AND,
+    PREC_EQUALITY,
+    PREC_COMPARISON,
+    PREC_TERM,
+    PREC_FACTOR,
+    PREC_UNARY,
+    PREC_CALL,
+    PREC_PRIMARY
+} Precedence;
+
+/*
+ * How many expressions, blocks and patterns can be inside each other. Parsing and
+ * generating code take a few C function calls for each, which must fit the C stack.
+ */
+#define NESTING_MAX 1000
+
+typedef struct {
+    Scanner          scanner;
+    NodeArena*       arena;
+    ErrorList*       errors;
+    ErrorList*       known;      /* see parse() */
+    int              next_known; /* the first of them that hasn't been reached */
+    Error*           raised;     /* the one that started panic_mode, or NULL */
+    Token            current;
+    Token            previous;
+    bool             panic_mode; /* no more errors are reported before the next statement */
+    bool             skipping;   /* the same, but only if the parser itself found the error */
+    int              brace_depth; /* '{' read so far without their '}' */
+    int              nesting;     /* the same for brackets of any kind */
+    /*
+     * Where a '{' starts the block after a condition and not a struct value: the
+     * nesting that the innermost `if`, `while`, `for`, `match` or `needs` around
+     * this point began at, or -1. Inside brackets, structs are allowed again.
+     */
+    int              header_nesting;
+    int              depth;          /* how many expressions, blocks and patterns are around this point */
+    int              block_depth;    /* how many blocks */
+    int              function_depth; /* how many functions, or structs with their defaults */
+    int              pattern_names;  /* how many names patterns have introduced so far */
+} Parser;
+
+typedef Node* (*PrefixFn)(Parser* p, bool can_assign);
+typedef Node* (*InfixFn)(Parser* p, Node* left, bool can_assign);
+
+typedef struct {
+    PrefixFn   prefix;
+    InfixFn    infix;
+    Precedence precedence;
+} ParseRule;
 
 /* ── Forward declarations for parse functions referenced in the rules table ── */
-static void parse_number(Parser* p, bool can_assign);
-static void parse_grouping(Parser* p, bool can_assign);
-static void parse_unary(Parser* p, bool can_assign);
-static void parse_binary(Parser* p, bool can_assign);
-static void parse_literal(Parser* p, bool can_assign);
-static void parse_string(Parser* p, bool can_assign);
-static void parse_variable(Parser* p, bool can_assign);
-static void parse_and(Parser* p, bool can_assign);
-static void parse_or(Parser* p, bool can_assign);
-static void parse_function(Parser* p, bool can_assign);
-static void parse_call(Parser* p, bool can_assign);
-static void parse_if(Parser* p, bool can_assign);
-static void parse_match(Parser* p, bool can_assign);
-static void parse_list(Parser* p, bool can_assign);
-static void parse_map(Parser* p, bool can_assign);
-static void parse_index(Parser* p, bool can_assign);
-static void parse_dot(Parser* p, bool can_assign);
+static Node* parse_number(Parser* p, bool can_assign);
+static Node* parse_grouping(Parser* p, bool can_assign);
+static Node* parse_unary(Parser* p, bool can_assign);
+static Node* parse_binary(Parser* p, Node* left, bool can_assign);
+static Node* parse_literal(Parser* p, bool can_assign);
+static Node* parse_string(Parser* p, bool can_assign);
+static Node* parse_variable(Parser* p, bool can_assign);
+static Node* parse_and(Parser* p, Node* left, bool can_assign);
+static Node* parse_or(Parser* p, Node* left, bool can_assign);
+static Node* parse_function(Parser* p, bool can_assign);
+static Node* parse_call(Parser* p, Node* left, bool can_assign);
+static Node* parse_if(Parser* p, bool can_assign);
+static Node* parse_match(Parser* p, bool can_assign);
+static Node* parse_list(Parser* p, bool can_assign);
+static Node* parse_map(Parser* p, bool can_assign);
+static Node* parse_index(Parser* p, Node* left, bool can_assign);
+static Node* parse_dot(Parser* p, Node* left, bool can_assign);
 
 /* ── Forward declarations for blocks, which expressions can contain ── */
-static void block_body(Parser* p, bool want_value);
-static void block(Parser* p, bool want_value);
-static void required_block(Parser* p, bool want_value, const char* error_msg);
+static Node* block(Parser* p);
+static Node* required_block(Parser* p, const char* error_msg);
 
 /* ── Pratt parser rules table (indexed by TokenType) ── */
 static const ParseRule rules[] = {
@@ -83,46 +129,37 @@ static const ParseRule rules[] = {
     [TokenEof]          = {NULL,           NULL,         PREC_NONE},
 };
 
-/* For locals that a program can't use, because no identifier matches it. */
-static const Token NO_NAME = {.type = TokenIdentifier, .start = "", .length = 0, .line = 0};
-/* An ordinary name, except that a function with it as first parameter is called on a value. */
-static const Token SELF = {.type = TokenIdentifier, .start = "self", .length = 4, .line = 0};
-
 static const ParseRule* get_rule(TokenType type) { return &rules[type]; }
 
 /* ── Error helpers ── */
 
-static void error_at(Parser* p, Token* token, const char* msg) {
-    if (p->panic_mode) return;
-    p->panic_mode = true;
-    fprintf(stderr, "[line %d] Error", token->line);
-    if (token->type == TokenEof) {
-        fprintf(stderr, " at end");
-    } else if (token->type != TokenError) {
-        fprintf(stderr, " at '%.*s'", token->length, token->start);
+static void error_at(Parser* p, const Token* token, const char* msg) {
+    if (p->panic_mode) {
+        if (!p->skipping) p->raised->hides_another = true;
+        return;
     }
-    fprintf(stderr, ": %s\n", msg);
-    p->had_error = true;
+    p->panic_mode = true;
+    p->skipping   = true;
+    error_list_add(p->arena->heap, p->errors, *token, msg);
     DEBUG_BREAK();
 }
 
 static void error_at_current(Parser* p, const char* msg) { error_at(p, &p->current,  msg); }
-static void error(Parser* p, const char* msg)             { error_at(p, &p->previous, msg); }
+static void error(Parser* p, const char* msg)            { error_at(p, &p->previous, msg); }
 
-/* ── Public parser API ── */
-
-void parser_init(Parser* p, Scanner* scanner, Heap* heap) {
-    p->scanner    = scanner;
-    p->compiler   = NULL;
-    p->heap       = heap;
-    p->current    = (Token){.type = TokenEof, .start = "", .length = 0, .line = 1};
-    p->previous   = p->current;
-    p->had_error  = false;
-    p->panic_mode = false;
-    p->brace_depth    = 0;
-    p->nesting        = 0;
-    p->header_nesting = -1;
+/* Reports the next known error if it is at the last token. */
+static void check_known_errors(Parser* p) {
+    if (p->next_known == p->known->count) return;
+    Error* known = &p->known->items[p->next_known];
+    if (known->token.start != p->previous.start) return;
+    p->next_known++;
+    if (p->panic_mode) return;
+    error(p, known->message);
+    p->skipping = false;
+    p->raised   = known;
 }
+
+/* ── Tokens ── */
 
 static int nesting_change(TokenType type) {
     switch (type) {
@@ -132,706 +169,399 @@ static int nesting_change(TokenType type) {
     }
 }
 
-void parser_advance(Parser* p) {
+static void parser_advance(Parser* p) {
     p->previous = p->current;
     p->nesting += nesting_change(p->previous.type);
     if (p->nesting < 0) p->nesting = 0; /* there was one too many */
     if (p->previous.type == TokenLeftBrace) p->brace_depth++;
     if (p->previous.type == TokenRightBrace && p->brace_depth > 0) p->brace_depth--;
     while (true) {
-        p->current = scanner_scan_token(p->scanner);
+        p->current = scanner_scan_token(&p->scanner);
         if (p->current.type != TokenError) break;
         error_at_current(p, p->current.start);
     }
+    check_known_errors(p);
 }
 
-void parser_consume(Parser* p, TokenType type, const char* msg) {
+static void parser_consume(Parser* p, TokenType type, const char* msg) {
     if (p->current.type == type) { parser_advance(p); return; }
     error_at_current(p, msg);
 }
 
-bool parser_match(Parser* p, TokenType type) {
+static bool parser_match(Parser* p, TokenType type) {
     if (p->current.type != type) return false;
     parser_advance(p);
     return true;
 }
 
-bool parser_has_error(Parser* p) { return p->had_error; }
-
-static ByteCode* current_bytecode(Parser* p) { return &p->compiler->function->bytecode; }
-
-void parser_begin_function(Parser* p, Compiler* compiler, ObjFunction* function) {
-    compiler->enclosing   = p->compiler;
-    compiler->function    = function;
-    compiler->scope_depth = 0;
-
-    /* The VM keeps the called function in slot 0. */
-    compiler->locals[0].name        = NO_NAME;
-    compiler->locals[0].depth       = 0;
-    compiler->locals[0].slot        = 0;
-    compiler->locals[0].initialized = true;
-    compiler->locals[0].captured    = false;
-    compiler->local_count           = 1;
-    compiler->stack_height          = 1;
-
-    p->compiler = compiler;
-}
-
-ObjFunction* parser_end_function(Parser* p) {
-    ObjFunction* function = p->compiler->function;
-#ifdef DEBUG_PRINT_BYTECODE
-    if (!p->had_error) debug_disassemble_function(function);
-#endif
-    p->compiler = p->compiler->enclosing;
-    return function;
-}
-
-/* ── Emit helpers ── */
-
-void parser_emit_byte(Parser* p, u8 byte) {
-    bytecode_write_byte(p->heap, current_bytecode(p), byte, p->previous.line);
-}
-
 /*
- * How an instruction changes the number of values on the stack. OP_CALL,
- * OP_INVOKE and OP_SLIDE also drop as many values as an operand says.
+ * ── Nodes ──
+ *
+ * The code generator gives instructions the line that the parser has got to when
+ * all of their operands are read, and reports its own errors at the last token
+ * before that. So all tokens in the tree must come from last_token().
  */
-static int stack_effect(OpCode code) {
-    switch (code) {
-    case OP_CONSTANT: case OP_NIL: case OP_TRUE: case OP_FALSE:
-    case OP_GET_GLOBAL: case OP_GET_LOCAL: case OP_GET_UPVALUE:
-    case OP_CLOSURE: case OP_DUP: case OP_LIST: case OP_MAP:
-    case OP_FOR_NEXT: /* unless it jumps */ case OP_NEW:
-    case OP_ENUM: case OP_VARIANT_VALUE:
-        return 1;
-    case OP_ADD: case OP_SUBTRACT: case OP_MULTIPLY: case OP_DIVIDE:
-    case OP_EQUAL: case OP_GREATER: case OP_LESS:
-    case OP_POP: case OP_DEFINE_GLOBAL: case OP_RETURN:
-    case OP_IN_RANGE: case OP_NEEDS: case OP_LIST_ADD: case OP_GET_INDEX:
-    case OP_INIT_FIELD: case OP_NEW_DONE: case OP_SET_FIELD:
-        return -1;
-    case OP_MAP_ADD: case OP_SET_INDEX: case OP_METHOD:
-        return -2;
-    case OP_NEGATE: case OP_NOT: case OP_SET_GLOBAL: case OP_SET_LOCAL:
-    case OP_SET_UPVALUE: case OP_CLOSE_UPVALUES:
-    case OP_JMP_IF_FALSE: case OP_JMP: case OP_LOOP:
-    case OP_CALL: case OP_SLIDE: case OP_NO_MATCH: case OP_INVOKE:
-    case OP_STRUCT: case OP_FIELD: case OP_DEFAULT: case OP_GET_FIELD:
-    case OP_VARIANT: case OP_IS_VARIANT:
-        return 0;
-    }
-    return 0;
+
+static Token last_token(const Parser* p) {
+    Token token       = p->previous;
+    token.after_error = p->skipping;
+    return token;
 }
 
-void parser_emit_opcode(Parser* p, OpCode code) {
-    bytecode_write_opcode(p->heap, current_bytecode(p), code, p->previous.line);
-    p->compiler->stack_height += stack_effect(code);
-}
-void parser_emit_opcodes(Parser* p, OpCode c1, OpCode c2) {
-    parser_emit_opcode(p, c1);
-    parser_emit_opcode(p, c2);
-}
-/* Every call produces a value: nil unless the code returns something else. */
-void parser_emit_return(Parser* p) { parser_emit_opcodes(p, OP_NIL, OP_RETURN); }
-
-void parser_emit_opcode_and_operand(Parser* p, OpCode code, u8 operand) {
-    parser_emit_opcode(p, code);
-    parser_emit_byte(p, operand);
-    if (code == OP_CALL || code == OP_SLIDE) p->compiler->stack_height -= operand;
+/* Ends a node with the last token. This can be repeated when more of it has been read. */
+static Node* finish(Parser* p, Node* node) {
+    node->last      = last_token(p);
+    const char* end = node->last.start + node->last.length;
+    node->length    = end > node->start ? (int)(end - node->start) : 0; /* nothing if it is missing */
+    return node;
 }
 
-/*
- * Returns the index of `value` in the constant table, adding it if needed.
- * Constant operands are a single byte, so equal constants share one slot and
- * running out of slots is a compile error. Every constant index must come from
- * here: casting an unchecked index to u8 would silently select another constant.
- */
-static u8 make_constant(Parser* p, Value value) {
-    const ValueArray* constants = &current_bytecode(p)->constants;
-    for (int i = 0; i < constants->count; i++) {
-        if (values_equal(constants->values[i], value)) return (u8)i;
-    }
-    if (constants->count > UINT8_MAX) {
-        error(p, "Too many constants in one chunk");
-        return 0;
-    }
-    return (u8)bytecode_add_constant(p->heap, current_bytecode(p), value);
+static Node* new_node(Parser* p, NodeType type, const Token* first) {
+    Node* node  = node_arena_add(p->arena, type);
+    node->line  = first->line;
+    node->start = first->start;
+    return node;
 }
 
-void parser_emit_constant(Parser* p, Value value) {
-    parser_emit_opcode_and_operand(p, OP_CONSTANT, make_constant(p, value));
+/* A node whose first token is the last one read, and which may be complete with it. */
+static Node* new_node_here(Parser* p, NodeType type) {
+    return finish(p, new_node(p, type, &p->previous));
 }
 
-/* The offset of a jump, for parser_patch_jump() to fill in. */
-static int emit_jump_offset(Parser* p) {
-    parser_emit_byte(p, 0xff);
-    parser_emit_byte(p, 0xff);
-    return current_bytecode(p)->count - 2;
+/* A node that starts where `first`, a part of it, does. */
+static Node* new_node_around(Parser* p, NodeType type, const Node* first) {
+    Node* node  = node_arena_add(p->arena, type);
+    node->line  = first->line;
+    node->start = first->start;
+    return node;
 }
 
-int parser_emit_jump(Parser* p, OpCode opcode) {
-    parser_emit_opcode(p, opcode);
-    return emit_jump_offset(p);
+/* A node that continues the expression `left`. */
+static Node* new_node_after(Parser* p, NodeType type, Node* left) {
+    Node* node  = new_node_around(p, type, left);
+    node->left  = left;
+    left->outer = node;
+    return node;
 }
 
-void parser_emit_loop(Parser* p, int loop_start) {
-    parser_emit_opcode(p, OP_LOOP);
-    int offset = current_bytecode(p)->count - loop_start + 2;
-    if (offset > UINT16_MAX) error(p, "Loop body too large");
-    parser_emit_byte(p, (u8)((offset >> 8) & 0xff));
-    parser_emit_byte(p, (u8)(offset & 0xff));
-}
-
-void parser_patch_jump(Parser* p, int offset) {
-    int jump = current_bytecode(p)->count - offset - 2;
-    if (jump > UINT16_MAX) error(p, "Too much code to jump over");
-    current_bytecode(p)->code[offset]     = (u8)((jump >> 8) & 0xff);
-    current_bytecode(p)->code[offset + 1] = (u8)(jump & 0xff);
-}
-
-/* ── Variable / scope helpers ── */
-
-static u8 identifier_constant(Parser* p, Token* name) {
-    return make_constant(p, OBJ_VAL(copy_string(p->heap, name->start, name->length)));
-}
-
-static bool identifiers_equal(const Token* a, const Token* b) {
-    if (a->length != b->length) return false;
-    return memcmp(a->start, b->start, (size_t)a->length) == 0;
-}
-
-static Local* find_local(Compiler* compiler, Token* name) {
-    for (int i = compiler->local_count - 1; i >= 0; i--) {
-        if (identifiers_equal(name, &compiler->locals[i].name)) return &compiler->locals[i];
-    }
-    return NULL;
-}
-
-/* Returns the local of `compiler` called `name`, or NULL if it has none. */
-static Local* resolve_local(Parser* p, Compiler* compiler, Token* name) {
-    Local* local = find_local(compiler, name);
-    if (local != NULL && !local->initialized)
-        error(p, "Can't read local variable in its own initializer.");
-    return local;
-}
-
-/* Returns the index of the upvalue for a variable, adding it if needed. */
-static int add_upvalue(Parser* p, Compiler* compiler, bool is_local, u8 index) {
-    int count = compiler->function->upvalue_count;
-    for (int i = 0; i < count; i++) {
-        const UpvalueSource* upvalue = &compiler->upvalues[i];
-        if (upvalue->is_local == is_local && upvalue->index == index) return i;
-    }
-    if (count == UPVALUES_MAX) {
-        error(p, "Too many captured variables in function");
-        return 0;
-    }
-    compiler->upvalues[count] = (UpvalueSource){.is_local = is_local, .index = index};
-    return compiler->function->upvalue_count++;
-}
-
-/*
- * Returns the upvalue index of the enclosing functions' variable called `name`,
- * or -1 if the name is a global. Every function in between captures it as well,
- * because only the function that declares it has it on the stack.
- */
-static int resolve_upvalue(Parser* p, Compiler* compiler, Token* name) {
-    if (compiler->enclosing == NULL) return -1;
-    Local* local = resolve_local(p, compiler->enclosing, name);
-    if (local != NULL) {
-        local->captured = true;
-        return add_upvalue(p, compiler, true, (u8)local->slot);
-    }
-    int upvalue = resolve_upvalue(p, compiler->enclosing, name);
-    return upvalue == -1 ? -1 : add_upvalue(p, compiler, false, (u8)upvalue);
-}
-
-static void mark_initialized(Parser* p) {
-    p->compiler->locals[p->compiler->local_count - 1].initialized = true;
-}
-
-static void define_variable(Parser* p, u8 global) {
-    if (p->compiler->scope_depth > 0) { mark_initialized(p); return; }
-    parser_emit_opcode_and_operand(p, OP_DEFINE_GLOBAL, global);
-}
-
-/* Adds a local whose value will be the next one pushed. */
-static void add_local(Parser* p, Token name) {
-    if (p->compiler->local_count == LOCALS_MAX || p->compiler->stack_height > UINT8_MAX) {
-        error(p, "Too many local variables in function");
-        return;
-    }
-    Local* local = &p->compiler->locals[p->compiler->local_count++];
-    local->name        = name;
-    local->depth       = p->compiler->scope_depth;
-    local->slot        = p->compiler->stack_height;
-    local->initialized = false;
-    local->captured    = false;
-}
-
-/* Adds a local without a name, for the next value pushed. */
-static void hidden_local(Parser* p) {
-    add_local(p, NO_NAME);
-    mark_initialized(p);
-}
-
-/* Adds a local called like the last token, unless this is the top level. */
-static void declare_variable(Parser* p) {
-    if (p->compiler->scope_depth == 0) return;
-    Token* name = &p->previous;
-    for (int i = p->compiler->local_count - 1; i >= 0; i--) {
-        Local* local = &p->compiler->locals[i];
-        if (local->depth < p->compiler->scope_depth) break;
-        if (identifiers_equal(name, &local->name))
-            error(p, "Already variable with this name in this scope");
-    }
-    add_local(p, *name);
-}
-
-/* Declares a variable called like the last token. Returns the name's constant for a global. */
-static u8 declared_name(Parser* p) {
-    declare_variable(p);
-    if (p->compiler->scope_depth > 0) return 0;
-    return identifier_constant(p, &p->previous);
-}
-
-static u8 parse_variable_name(Parser* p, const char* error_msg) {
+/* Reads a name. After an error, it is whatever the last token was. */
+static Token consume_name(Parser* p, const char* error_msg) {
     parser_consume(p, TokenIdentifier, error_msg);
-    return declared_name(p);
+    return last_token(p);
 }
 
-static void named_variable(Parser* p, Token name, bool can_assign) {
-    OpCode       get_op, set_op;
-    int          arg;
-    const Local* local = resolve_local(p, p->compiler, &name);
-    if (local != NULL) {
-        arg    = local->slot;
-        get_op = OP_GET_LOCAL;
-        set_op = OP_SET_LOCAL;
-    } else if ((arg = resolve_upvalue(p, p->compiler, &name)) != -1) {
-        get_op = OP_GET_UPVALUE;
-        set_op = OP_SET_UPVALUE;
-    } else {
-        arg    = identifier_constant(p, &name);
-        get_op = OP_GET_GLOBAL;
-        set_op = OP_SET_GLOBAL;
-    }
-    if (can_assign && parser_match(p, TokenEqual)) {
-        parser_expression(p);
-        parser_emit_opcode_and_operand(p, set_op, (u8)arg);
-    } else {
-        parser_emit_opcode_and_operand(p, get_op, (u8)arg);
-    }
+/* Whether there are too many levels around this point for another one, which is an error. */
+static bool too_deep(Parser* p) {
+    if (p->depth < NESTING_MAX) return false;
+    error_at_current(p, "Too many expressions or blocks inside each other");
+    return true;
 }
 
 /* ── Expression parse functions ── */
 
 /* Parses an expression whose first token has already been consumed. */
-static void continue_expression(Parser* p, Precedence precedence) {
-    ParseFn prefix = get_rule(p->previous.type)->prefix;
-    if (prefix == NULL) { error(p, "Expect expression"); return; }
+static Node* continue_expression(Parser* p, Precedence precedence) {
+    PrefixFn prefix = get_rule(p->previous.type)->prefix;
+    if (prefix == NULL) {
+        error(p, "Expect expression");
+        return new_node_here(p, NODE_MISSING);
+    }
 
-    bool can_assign = (precedence <= PREC_ASSIGNMENT);
-    prefix(p, can_assign);
+    bool  can_assign = (precedence <= PREC_ASSIGNMENT);
+    Node* node       = prefix(p, can_assign);
 
     while (precedence <= get_rule(p->current.type)->precedence) {
         parser_advance(p);
-        ParseFn infix = get_rule(p->previous.type)->infix;
-        infix(p, can_assign);
+        InfixFn infix = get_rule(p->previous.type)->infix;
+        node = infix(p, node, can_assign);
     }
-    if (can_assign && parser_match(p, TokenEqual))
+    if (can_assign && parser_match(p, TokenEqual)) {
         error(p, "Invalid assignment target.");
+        /* Around it, so that the expression itself keeps its place. */
+        node = finish(p, new_node_after(p, NODE_MISSING, node));
+    }
+    return node;
 }
 
-void parser_parse_precedence(Parser* p, Precedence precedence) {
+static Node* parse_precedence(Parser* p, Precedence precedence) {
     if (p->current.type == TokenRightBrace) {
         /* Not consumed, because it still closes the block around this. */
         error_at_current(p, "Expect expression");
-        return;
+        return new_node_here(p, NODE_MISSING);
     }
+    if (too_deep(p)) {
+        parser_advance(p); /* or a statement could end without having read anything */
+        return new_node_here(p, NODE_MISSING);
+    }
+    p->depth++;
     parser_advance(p);
-    continue_expression(p, precedence);
+    Node* node = continue_expression(p, precedence);
+    p->depth--;
+    return node;
 }
 
-void parser_expression(Parser* p) {
-    parser_parse_precedence(p, PREC_ASSIGNMENT);
-}
+static Node* expression(Parser* p) { return parse_precedence(p, PREC_ASSIGNMENT); }
 
 /* An expression that the '{' of a block follows. */
-static void header_expression(Parser* p, Precedence precedence) {
+static Node* header_expression(Parser* p, Precedence precedence) {
     int outer         = p->header_nesting;
     p->header_nesting = p->nesting;
-    parser_parse_precedence(p, precedence);
+    Node* node        = parse_precedence(p, precedence);
     p->header_nesting = outer;
+    return node;
 }
 
-static void parse_number(Parser* p, bool can_assign) {
+static Node* parse_number(Parser* p, bool can_assign) {
     (void)can_assign;
-    parser_emit_constant(p, NUMBER_VAL(strtod(p->previous.start, NULL)));
+    Node* node      = new_node_here(p, NODE_NUMBER);
+    node->as.number = strtod(p->previous.start, NULL);
+    return node;
 }
 
-static void parse_grouping(Parser* p, bool can_assign) {
+static Node* parse_grouping(Parser* p, bool can_assign) {
     (void)can_assign;
-    parser_expression(p);
+    Node* node     = new_node_here(p, NODE_GROUPING);
+    node->as.value = expression(p);
     parser_consume(p, TokenRightParen, "Expect ')' after expression");
+    return finish(p, node);
 }
 
-static void parse_unary(Parser* p, bool can_assign) {
+static Node* parse_unary(Parser* p, bool can_assign) {
     (void)can_assign;
-    TokenType op = p->previous.type;
-    parser_parse_precedence(p, PREC_UNARY);
-    switch (op) {
-    case TokenMinus: parser_emit_opcode(p, OP_NEGATE); break;
-    case TokenNot:   parser_emit_opcode(p, OP_NOT);    break;
-    default:         break;
-    }
+    Node* node     = new_node_here(p, NODE_UNARY);
+    node->as.op    = p->previous.type;
+    node->as.value = parse_precedence(p, PREC_UNARY);
+    return finish(p, node);
 }
 
-static void parse_binary(Parser* p, bool can_assign) {
+static Node* parse_binary(Parser* p, Node* left, bool can_assign) {
     (void)can_assign;
-    TokenType        op   = p->previous.type;
-    const ParseRule* rule = get_rule(op);
-    parser_parse_precedence(p, (Precedence)(rule->precedence + 1));
-    switch (op) {
-    case TokenPlus:         parser_emit_opcode(p, OP_ADD);                      break;
-    case TokenMinus:        parser_emit_opcode(p, OP_SUBTRACT);                 break;
-    case TokenStar:         parser_emit_opcode(p, OP_MULTIPLY);                 break;
-    case TokenSlash:        parser_emit_opcode(p, OP_DIVIDE);                   break;
-    case TokenNotEqual:     parser_emit_opcodes(p, OP_EQUAL,   OP_NOT);         break;
-    case TokenEqualEqual:   parser_emit_opcode(p, OP_EQUAL);                    break;
-    case TokenGreater:      parser_emit_opcode(p, OP_GREATER);                  break;
-    case TokenLess:         parser_emit_opcode(p, OP_LESS);                     break;
-    case TokenGreaterEqual: parser_emit_opcodes(p, OP_LESS,    OP_NOT);         break;
-    case TokenLessEqual:    parser_emit_opcodes(p, OP_GREATER, OP_NOT);         break;
-    default:                break;
-    }
+    Node* node            = new_node_after(p, NODE_BINARY, left);
+    node->as.op           = p->previous.type;
+    const ParseRule* rule = get_rule(node->as.op);
+    node->as.value        = parse_precedence(p, (Precedence)(rule->precedence + 1));
+    return finish(p, node);
 }
 
-static void parse_literal(Parser* p, bool can_assign) {
+static Node* parse_literal(Parser* p, bool can_assign) {
     (void)can_assign;
-    switch (p->previous.type) {
-    case TokenTrue:  parser_emit_opcode(p, OP_TRUE);  break;
-    case TokenFalse: parser_emit_opcode(p, OP_FALSE); break;
-    case TokenNil:   parser_emit_opcode(p, OP_NIL);   break;
-    default:         break;
-    }
+    Node* node  = new_node_here(p, NODE_LITERAL);
+    node->as.op = p->previous.type;
+    return node;
 }
 
-static void parse_string(Parser* p, bool can_assign) {
+static Node* parse_string(Parser* p, bool can_assign) {
     (void)can_assign;
-    parser_emit_constant(p,
-        OBJ_VAL(copy_string(p->heap, p->previous.start + 1, p->previous.length - 2)));
+    return new_node_here(p, NODE_STRING);
 }
 
 /* The rest of `Name { field: value, ... }`, from '{'. */
-static void struct_value(Parser* p) {
+static Node* struct_value(Parser* p, Node* type) {
     parser_advance(p);
-    parser_emit_opcode(p, OP_NEW);
+    Node* node  = new_node_after(p, NODE_STRUCT_VALUE, type);
+    node->as.at = last_token(p);
     while (p->current.type != TokenRightBrace) {
-        parser_consume(p, TokenIdentifier, "Expect field name");
-        u8 field = identifier_constant(p, &p->previous);
+        Node* field    = new_node(p, NODE_FIELD_VALUE, &p->current);
+        field->as.name = consume_name(p, "Expect field name");
         parser_consume(p, TokenColon, "Expect ':' after field name");
-        parser_expression(p);
-        parser_emit_opcode_and_operand(p, OP_INIT_FIELD, field);
+        field->as.value = expression(p);
+        node_list_add(&node->as.parts, finish(p, field));
         if (!parser_match(p, TokenComma)) break;
     }
     parser_consume(p, TokenRightBrace, "Expect ',' or '}' after field value");
-    parser_emit_opcode(p, OP_NEW_DONE);
+    return finish(p, node);
 }
 
-static void parse_variable(Parser* p, bool can_assign) {
-    const char* name = p->previous.start;
-    named_variable(p, p->previous, can_assign);
-    if (p->previous.start != name) return; /* it was an assignment */
-    if (p->current.type == TokenLeftBrace && p->nesting > p->header_nesting) struct_value(p);
+static Node* parse_variable(Parser* p, bool can_assign) {
+    Node* node    = new_node_here(p, NODE_VARIABLE);
+    node->as.name = last_token(p);
+    if (can_assign && parser_match(p, TokenEqual)) {
+        node->type     = NODE_ASSIGN;
+        node->as.value = expression(p);
+        return finish(p, node);
+    }
+    if (p->current.type == TokenLeftBrace && p->nesting > p->header_nesting) return struct_value(p, node);
+    return node;
 }
 
-static void parse_and(Parser* p, bool can_assign) {
+/* A row of the same operator, 'and' or 'or', from the first one on. */
+static Node* logical_row(Parser* p, Node* first, NodeType type, TokenType op, Precedence precedence) {
+    Node* node = new_node_around(p, type, first);
+    node_list_add(&node->as.parts, first);
+    do {
+        node_list_add(&node->as.parts, parse_precedence(p, (Precedence)(precedence + 1)));
+    } while (parser_match(p, op));
+    return finish(p, node);
+}
+
+static Node* parse_and(Parser* p, Node* left, bool can_assign) {
     (void)can_assign;
-    int end_jump = parser_emit_jump(p, OP_JMP_IF_FALSE);
-    parser_emit_opcode(p, OP_POP);
-    parser_parse_precedence(p, PREC_AND);
-    parser_patch_jump(p, end_jump);
+    return logical_row(p, left, NODE_AND, TokenAnd, PREC_AND);
 }
 
-static void parse_or(Parser* p, bool can_assign) {
+static Node* parse_or(Parser* p, Node* left, bool can_assign) {
     (void)can_assign;
-    int else_jump = parser_emit_jump(p, OP_JMP_IF_FALSE);
-    int end_jump  = parser_emit_jump(p, OP_JMP);
-    parser_patch_jump(p, else_jump);
-    parser_emit_opcode(p, OP_POP);
-    parser_parse_precedence(p, PREC_OR);
-    parser_patch_jump(p, end_jump);
+    return logical_row(p, left, NODE_OR, TokenOr, PREC_OR);
 }
 
-/* The rest of a call, after '('. Returns the number of arguments. */
-static u8 arguments(Parser* p) {
-    int arg_count = 0;
+/* The rest of a call, after '('. */
+static NodeList arguments(Parser* p) {
+    NodeList list = {0};
     if (p->current.type != TokenRightParen) {
         do {
-            if (arg_count == UINT8_MAX) error_at_current(p, "Can't have more than 255 arguments");
-            parser_expression(p);
-            arg_count++;
+            if (list.count == UINT8_MAX) error_at_current(p, "Can't have more than 255 arguments");
+            node_list_add(&list, expression(p));
         } while (parser_match(p, TokenComma));
     }
     parser_consume(p, TokenRightParen, "Expect ')' after arguments");
-    return (u8)arg_count;
+    return list;
 }
 
-static void parse_call(Parser* p, bool can_assign) {
+static Node* parse_call(Parser* p, Node* left, bool can_assign) {
     (void)can_assign;
-    parser_emit_opcode_and_operand(p, OP_CALL, arguments(p));
+    Node* node     = new_node_after(p, NODE_CALL, left);
+    node->as.parts = arguments(p);
+    return finish(p, node);
 }
 
-static void parse_dot(Parser* p, bool can_assign) {
-    parser_consume(p, TokenIdentifier, "Expect a field or method name after '.'");
-    u8 name = identifier_constant(p, &p->previous);
+static Node* parse_dot(Parser* p, Node* left, bool can_assign) {
+    Node* node    = new_node_after(p, NODE_GET_FIELD, left);
+    node->as.name = consume_name(p, "Expect a field or method name after '.'");
     if (can_assign && parser_match(p, TokenEqual)) {
-        parser_expression(p);
-        parser_emit_opcode_and_operand(p, OP_SET_FIELD, name);
+        node->type     = NODE_SET_FIELD;
+        node->as.value = expression(p);
     } else if (parser_match(p, TokenLeftParen)) {
-        u8 arg_count = arguments(p);
-        parser_emit_opcode_and_operand(p, OP_INVOKE, name);
-        parser_emit_byte(p, arg_count);
-        p->compiler->stack_height -= arg_count;
-    } else {
-        parser_emit_opcode_and_operand(p, OP_GET_FIELD, name);
+        node->type     = NODE_INVOKE;
+        node->as.parts = arguments(p);
     }
+    return finish(p, node);
 }
 
 /* ── Lists and maps ── */
 
-/* The elements are added one by one, so their number isn't limited by an operand. */
-static void parse_list(Parser* p, bool can_assign) {
+static Node* parse_list(Parser* p, bool can_assign) {
     (void)can_assign;
-    parser_emit_opcode(p, OP_LIST);
+    Node* node = new_node_here(p, NODE_LIST);
     while (p->current.type != TokenRightBracket) {
-        parser_expression(p);
-        parser_emit_opcode(p, OP_LIST_ADD);
+        node_list_add(&node->as.parts, expression(p));
         if (!parser_match(p, TokenComma)) break;
     }
     parser_consume(p, TokenRightBracket, "Expect ',' or ']' after list element");
+    return finish(p, node);
 }
 
-static void parse_map(Parser* p, bool can_assign) {
+static Node* parse_map(Parser* p, bool can_assign) {
     (void)can_assign;
-    parser_emit_opcode(p, OP_MAP);
+    Node* node = new_node_here(p, NODE_MAP);
     while (p->current.type != TokenRightBrace) {
-        parser_expression(p);
+        Node* entry   = new_node(p, NODE_MAP_ENTRY, &p->current);
+        entry->as.key = expression(p);
         parser_consume(p, TokenColon, "Expect ':' after map key");
-        parser_expression(p);
-        parser_emit_opcode(p, OP_MAP_ADD);
+        entry->as.value = expression(p);
+        node_list_add(&node->as.parts, finish(p, entry));
         if (!parser_match(p, TokenComma)) break;
     }
     parser_consume(p, TokenRightBrace, "Expect ',' or '}' after map value");
+    return finish(p, node);
 }
 
-static void parse_index(Parser* p, bool can_assign) {
-    parser_expression(p);
+static Node* parse_index(Parser* p, Node* left, bool can_assign) {
+    Node* node   = new_node_after(p, NODE_GET_INDEX, left);
+    node->as.key = expression(p);
     parser_consume(p, TokenRightBracket, "Expect ']' after list position or map key");
     if (can_assign && parser_match(p, TokenEqual)) {
-        parser_expression(p);
-        parser_emit_opcode(p, OP_SET_INDEX);
-    } else {
-        parser_emit_opcode(p, OP_GET_INDEX);
+        node->type     = NODE_SET_INDEX;
+        node->as.value = expression(p);
     }
-}
-
-/* ── Scope helpers ── */
-
-static void begin_scope(Parser* p) { p->compiler->scope_depth++; }
-
-/* Whether a function captured any local from index `first` on. */
-static bool any_captured(const Compiler* compiler, int first) {
-    for (int i = first; i < compiler->local_count; i++) {
-        if (compiler->locals[i].captured) return true;
-    }
-    return false;
-}
-
-/*
- * Gives captured locals from index `first` on their own storage, so that the
- * functions that captured them keep them when their slots are dropped or reused.
- */
-static void close_captured(Parser* p, int first) {
-    if (any_captured(p->compiler, first))
-        parser_emit_opcode_and_operand(p, OP_CLOSE_UPVALUES, (u8)p->compiler->locals[first].slot);
-}
-
-/* Drops the scope's locals. With `keep_top`, the value above them stays. */
-static void end_scope(Parser* p, bool keep_top) {
-    Compiler* compiler = p->compiler;
-    int       first    = compiler->local_count;
-    compiler->scope_depth--;
-    while (compiler->locals[first - 1].depth > compiler->scope_depth) first--;
-
-    int count = compiler->local_count - first;
-    if (count == 0) return;
-    close_captured(p, first);
-    compiler->local_count = first;
-    if (keep_top) {
-        parser_emit_opcode_and_operand(p, OP_SLIDE, (u8)count);
-    } else {
-        while (count-- > 0) parser_emit_opcode(p, OP_POP);
-    }
+    return finish(p, node);
 }
 
 /* ── if ── */
 
-/* Everything after 'if'. Leaves one value: that of the branch taken, or nil. */
-static void if_expression(Parser* p) {
-    header_expression(p, PREC_ASSIGNMENT);
-    int then_jump = parser_emit_jump(p, OP_JMP_IF_FALSE);
-    int height    = p->compiler->stack_height; /* with the condition on top, in both branches */
-    parser_emit_opcode(p, OP_POP);
-    required_block(p, true, "Expect '{' after condition");
-    int else_jump = parser_emit_jump(p, OP_JMP);
+/* Everything after 'if', with any number of `else if` and an `else`. */
+static Node* if_expression(Parser* p) {
+    Node* node = new_node_here(p, NODE_IF);
+    while (true) {
+        Node* branch             = new_node_here(p, NODE_BRANCH);
+        branch->as.arm.condition = header_expression(p, PREC_ASSIGNMENT);
+        branch->as.arm.value     = required_block(p, "Expect '{' after condition");
+        node_list_add(&node->as.parts, finish(p, branch));
 
-    parser_patch_jump(p, then_jump);
-    p->compiler->stack_height = height;
-    parser_emit_opcode(p, OP_POP);
-    if (!parser_match(p, TokenElse)) {
-        parser_emit_opcode(p, OP_NIL);
-    } else if (parser_match(p, TokenIf)) {
-        if_expression(p);
-    } else {
-        required_block(p, true, "Expect '{' after else");
+        if (!parser_match(p, TokenElse)) break;
+        if (parser_match(p, TokenIf)) continue;
+        node->as.value = required_block(p, "Expect '{' after else");
+        break;
     }
-    parser_patch_jump(p, else_jump);
+    return finish(p, node);
 }
 
-static void parse_if(Parser* p, bool can_assign) {
+static Node* parse_if(Parser* p, bool can_assign) {
     (void)can_assign;
-    if_expression(p);
+    return if_expression(p);
 }
 
 /* ── match ── */
 
-/* A jump whose target isn't known yet. */
-typedef struct {
-    int offset;
-    int height; /* of the stack when it jumps */
-} Jump;
-
-typedef struct {
-    Jump* jumps;
-    int   count;
-    int   capacity;
-} JumpList;
-
-/* Emits a jump and adds it to the list. */
-static void jump_list_emit(Parser* p, JumpList* list, OpCode opcode) {
-    if (list->count == list->capacity) {
-        int old        = list->capacity;
-        list->capacity = GROW_CAPACITY(old);
-        list->jumps    = GROW_ARRAY(p->heap, Jump, list->jumps, old, list->capacity);
-    }
-    int offset = parser_emit_jump(p, opcode);
-    list->jumps[list->count++] = (Jump){.offset = offset, .height = p->compiler->stack_height};
-}
-
-static void jump_list_free(Parser* p, JumpList* list) {
-    FREE_ARRAY(p->heap, Jump, list->jumps, list->capacity);
-    *list = (JumpList){0};
-}
-
-/* Points every jump at the current position, and empties the list. */
-static void jump_list_patch(Parser* p, JumpList* list) {
-    for (int i = 0; i < list->count; i++) parser_patch_jump(p, list->jumps[i].offset);
-    jump_list_free(p, list);
-}
-
-static void drop_to(Parser* p, int height) {
-    while (p->compiler->stack_height > height) parser_emit_opcode(p, OP_POP);
-}
-
-/*
- * Points the jumps from index `first` on at code that drops everything above
- * `height`, and removes them from the list. The code is a row of OP_POPs, which
- * each jump enters where the stack is as high as it was at the jump. With
- * `captured`, variables above `height` were captured before the last of the jumps.
- */
-static void jump_list_drop(Parser* p, JumpList* list, int first, int height, bool captured) {
-    int top = height;
-    for (int i = first; i < list->count; i++) {
-        if (list->jumps[i].height > top) top = list->jumps[i].height;
-    }
-    int close_at = captured ? list->jumps[list->count - 1].height : -1;
-
-    for (p->compiler->stack_height = top; p->compiler->stack_height > height;) {
-        int here = p->compiler->stack_height;
-        for (int i = first; i < list->count; i++) {
-            if (list->jumps[i].height == here) parser_patch_jump(p, list->jumps[i].offset);
-        }
-        if (here == close_at) parser_emit_opcode_and_operand(p, OP_CLOSE_UPVALUES, (u8)height);
-        parser_emit_opcode(p, OP_POP);
-    }
-    list->count = first;
-}
-
-/* Takes the bool on top of the stack, and jumps to `fails` if it is false. */
-static void continue_if_true(Parser* p, JumpList* fails) {
-    jump_list_emit(p, fails, OP_JMP_IF_FALSE);
-    parser_emit_opcode(p, OP_POP);
+/* A pattern, which starts with the last token if that is a name, and else with the next. */
+static Node* new_pattern(Parser* p, NodeType type) {
+    bool  named             = p->previous.type == TokenIdentifier;
+    Node* node              = new_node(p, type, named ? &p->previous : &p->current);
+    node->as.pattern.before = last_token(p);
+    return node;
 }
 
 static bool at_number(Parser* p) {
     return p->current.type == TokenNumber || p->current.type == TokenMinus;
 }
 
-static Value number_pattern(Parser* p) {
-    bool negative = parser_match(p, TokenMinus);
+static Node* number_pattern(Parser* p) {
+    Node* node     = new_node(p, NODE_NUMBER, &p->current);
+    bool  negative = parser_match(p, TokenMinus);
     parser_consume(p, TokenNumber, "Expect a number");
-    double number = strtod(p->previous.start, NULL);
-    return NUMBER_VAL(negative ? 0 - number : number); /* 0 - 0 avoids a negative zero */
-}
-
-/* The rest of a range, from '..' or '..='. `low` is nil for an open start. */
-static void range_pattern(Parser* p, Value low) {
-    bool inclusive = p->current.type == TokenDotDotEqual;
-    parser_advance(p);
-    Value high = NIL_VAL;
-    if (at_number(p)) {
-        high = number_pattern(p);
-    } else if (inclusive || IS_NIL(low)) {
-        error_at_current(p, inclusive ? "Expect a number after '..='" : "Expect a number after '..'");
-    }
-    parser_emit_constant(p, low);
-    parser_emit_constant(p, high);
-    parser_emit_opcode_and_operand(p, OP_IN_RANGE, inclusive);
+    double number   = strtod(p->previous.start, NULL);
+    node->as.number = negative ? 0 - number : number; /* 0 - 0 avoids a negative zero */
+    return finish(p, node);
 }
 
 static bool at_range(Parser* p) {
     return p->current.type == TokenDotDot || p->current.type == TokenDotDotEqual;
 }
 
-/* Compiles one pattern without a name: [subject] -> [subject, bool]. */
-static void simple_pattern(Parser* p) {
-    if (at_range(p)) {
-        range_pattern(p, NIL_VAL);
-        return;
-    }
+/* The rest of a range, from '..' or '..='. `low` is NULL for an open start. */
+static Node* range_pattern(Parser* p, Node* node, Node* low) {
+    bool inclusive = p->current.type == TokenDotDotEqual;
+    parser_advance(p);
+    node->type                 = NODE_RANGE_PATTERN;
+    node->as.pattern.low       = low;
+    node->as.pattern.inclusive = inclusive;
     if (at_number(p)) {
-        Value number = number_pattern(p);
-        if (at_range(p)) {
-            range_pattern(p, number);
-            return;
-        }
-        parser_emit_opcode(p, OP_DUP);
-        parser_emit_constant(p, number);
-        parser_emit_opcode(p, OP_EQUAL);
-        return;
+        node->as.pattern.high = number_pattern(p);
+    } else if (inclusive || low == NULL) {
+        error_at_current(p, inclusive ? "Expect a number after '..='" : "Expect a number after '..'");
+    }
+    return finish(p, node);
+}
+
+/* One pattern without a name. */
+static Node* simple_pattern(Parser* p) {
+    Node* node = new_pattern(p, NODE_VALUE_PATTERN);
+    if (at_range(p)) return range_pattern(p, node, NULL);
+    if (at_number(p)) {
+        Node* number = number_pattern(p);
+        if (at_range(p)) return range_pattern(p, node, number);
+        node->as.pattern.low = number;
+        return finish(p, node);
     }
     switch (p->current.type) {
     case TokenString: case TokenTrue: case TokenFalse: case TokenNil:
-        parser_emit_opcode(p, OP_DUP);
-        parser_parse_precedence(p, PREC_PRIMARY);
-        parser_emit_opcode(p, OP_EQUAL);
+        node->as.pattern.low = parse_precedence(p, PREC_PRIMARY);
         if (at_range(p)) error_at_current(p, "Ranges fit only numbers");
         break;
     default:
         error_at_current(p, "Expect a pattern");
+        node->type = NODE_MISSING;
     }
+    return finish(p, node);
 }
 
 #define NAME_WITH_PIPE    "A name fits anything, so it can't be combined with '|'"
@@ -847,161 +577,109 @@ static bool match_bare_name(Parser* p) {
 
 static bool is_underscore(const Token* name) { return name->length == 1 && name->start[0] == '_'; }
 
-static bool any_named(const Compiler* compiler, int first) {
-    for (int i = first; i < compiler->local_count; i++) {
-        if (compiler->locals[i].name.length > 0) return true;
-    }
-    return false;
+/* The pattern for the name that match_bare_name() has read. */
+static Node* bare_name(Parser* p) {
+    bool  any             = is_underscore(&p->previous);
+    Node* node            = new_pattern(p, any ? NODE_ANY_PATTERN : NODE_NAME_PATTERN);
+    node->as.pattern.name = last_token(p);
+    if (!any) p->pattern_names++;
+    return finish(p, node);
 }
 
-static void pattern(Parser* p, JumpList* fails, bool in_pipe);
+static Node* pattern(Parser* p, bool in_pipe);
 
-/*
- * One place in the brackets of a variant pattern. What the variant holds there is
- * pushed as a local, unless the pattern is '_'. `variant` is the variant's slot.
- */
-static void variant_place(Parser* p, JumpList* fails, bool in_pipe, int variant, u8 position) {
-    bool bare = match_bare_name(p);
-    if (bare) {
-        if (p->current.type == TokenPipe) error_at_current(p, NAME_WITH_PIPE);
-        if (is_underscore(&p->previous)) return;
-        if (in_pipe) error(p, NAMES_INSIDE_PIPE);
-        declare_variable(p);
-        mark_initialized(p);
-    } else {
-        hidden_local(p);
-    }
-    /* No more than 255, because everything above the variant is a local. */
-    int distance = p->compiler->stack_height - 1 - variant;
-    parser_emit_opcode_and_operand(p, OP_VARIANT_VALUE, (u8)distance);
-    parser_emit_byte(p, position);
-    if (!bare) pattern(p, fails, in_pipe);
+/* One place in the brackets of a variant pattern. */
+static Node* variant_place(Parser* p, bool in_pipe) {
+    if (!match_bare_name(p)) return pattern(p, in_pipe);
+    if (p->current.type == TokenPipe) error_at_current(p, NAME_WITH_PIPE);
+    if (in_pipe && !is_underscore(&p->previous)) error(p, NAMES_INSIDE_PIPE);
+    return bare_name(p);
 }
 
 /* The rest of `Enum.variant` or `Enum.variant(pattern, ...)`, from '.'. */
-static void variant_pattern(Parser* p, JumpList* fails, bool in_pipe) {
-    int variant = p->compiler->stack_height - 1;
-    named_variable(p, p->previous, false);
+static Node* variant_pattern(Parser* p, bool in_pipe) {
+    Node* node = new_pattern(p, NODE_VARIANT_PATTERN);
     parser_advance(p);
-    parser_consume(p, TokenIdentifier, "Expect variant name after '.'");
-    parser_emit_opcode_and_operand(p, OP_IS_VARIANT, identifier_constant(p, &p->previous));
-    int count_offset = current_bytecode(p)->count;
-    parser_emit_byte(p, 0);
-    continue_if_true(p, fails);
-    if (!parser_match(p, TokenLeftParen)) return;
+    node->as.pattern.name = consume_name(p, "Expect variant name after '.'");
+    if (!parser_match(p, TokenLeftParen)) return finish(p, node);
 
-    int count = 0;
+    NodeList* places = &node->as.pattern.parts;
     do {
-        if (count == UINT8_MAX) {
+        if (places->count == UINT8_MAX) {
             error_at_current(p, "Can't have more than 255 values in a variant");
             break;
         }
-        variant_place(p, fails, in_pipe, variant, (u8)count++);
+        node_list_add(places, variant_place(p, in_pipe));
     } while (parser_match(p, TokenComma));
     parser_consume(p, TokenRightParen, "Expect ',' or ')' in pattern");
-    current_bytecode(p)->code[count_offset] = (u8)count;
+    return finish(p, node);
 }
 
 /* A pattern without '|', whose name has been read if it starts with one. */
-static void single_pattern(Parser* p, JumpList* fails, bool in_pipe) {
-    if (p->previous.type == TokenIdentifier && p->current.type == TokenDot) {
-        variant_pattern(p, fails, in_pipe);
-    } else {
-        simple_pattern(p);
-        continue_if_true(p, fails);
-    }
+static Node* single_pattern(Parser* p, bool in_pipe) {
+    if (p->previous.type == TokenIdentifier && p->current.type == TokenDot) return variant_pattern(p, in_pipe);
+    return simple_pattern(p);
 }
 
 /*
- * One or more patterns separated by '|', for the value on top of the stack, after
- * match_bare_name(). If one fits, the code goes on, with the pattern's locals
- * above the value. If not, it jumps to `fails`, with any number of them there.
- * `in_pipe` tells that this is inside a pattern with '|', so it can't have names.
+ * One or more patterns separated by '|', after match_bare_name(). `in_pipe` tells
+ * that this is inside a pattern with '|', so it can't have names.
  */
-static void pattern(Parser* p, JumpList* fails, bool in_pipe) {
-    Compiler* compiler    = p->compiler;
-    int       height      = compiler->stack_height;
-    int       first_local = compiler->local_count;
-    int       first_fail  = fails->count;
+static Node* pattern(Parser* p, bool in_pipe) {
+    if (too_deep(p)) return finish(p, new_pattern(p, NODE_MISSING));
+    p->depth++;
+    int   names = p->pattern_names;
+    Node* node  = single_pattern(p, in_pipe);
+    if (p->current.type == TokenPipe) {
+        if (p->pattern_names > names) error_at_current(p, NAMES_INSIDE_PIPE);
 
-    single_pattern(p, fails, in_pipe);
-    if (p->current.type != TokenPipe) return;
-    if (any_named(compiler, first_local)) error_at_current(p, NAMES_INSIDE_PIPE);
-
-    JumpList fits = {0};
-    while (parser_match(p, TokenPipe)) {
-        drop_to(p, height);
-        compiler->local_count = first_local;
-        jump_list_emit(p, &fits, OP_JMP);
-        jump_list_drop(p, fails, first_fail, height, false);
-        if (match_bare_name(p)) {
-            error(p, NAME_WITH_PIPE);
-            break;
+        Node* first             = node;
+        node                    = new_node_around(p, NODE_EITHER_PATTERN, first);
+        node->as.pattern.before = first->as.pattern.before;
+        node_list_add(&node->as.pattern.parts, first);
+        while (parser_match(p, TokenPipe)) {
+            Token pipe = last_token(p);
+            if (match_bare_name(p)) {
+                error(p, NAME_WITH_PIPE);
+                break;
+            }
+            Node* other            = single_pattern(p, true);
+            other->as.pattern.pipe = pipe;
+            node_list_add(&node->as.pattern.parts, other);
         }
-        single_pattern(p, fails, true);
+        finish(p, node);
     }
-    drop_to(p, height);
-    compiler->local_count = first_local;
-    jump_list_patch(p, &fits);
+    p->depth--;
+    return node;
 }
 
-/*
- * Compiles `pattern => value` or `pattern if condition => value`, with the
- * subject on top of the stack. If the arm fits, its value replaces the subject
- * and a jump is added to `ends`. If not, the subject is left for the next arm.
- * Returns whether the arm fits anything, so that no other arm can follow.
- */
-static bool match_arm(Parser* p, JumpList* ends) {
-    Compiler* compiler = p->compiler;
-    int       height   = compiler->stack_height;
-    int       first    = compiler->local_count;
-    JumpList  fails    = {0};
-
-    begin_scope(p);
-    bool fits_all = match_bare_name(p);
-    if (fits_all) {
-        if (!is_underscore(&p->previous)) {
-            /* A copy, so that changing the name leaves the subject alone. */
-            declare_variable(p);
-            parser_emit_opcode(p, OP_DUP);
-            mark_initialized(p);
-        }
+/* `pattern => value` or `pattern if condition => value`. */
+static Node* match_arm(Parser* p) {
+    Node* node = new_node(p, NODE_ARM, &p->current);
+    if (match_bare_name(p)) {
+        node->as.arm.pattern = bare_name(p);
         if (p->current.type == TokenPipe) error_at_current(p, NAME_WITH_PIPE);
     } else {
-        pattern(p, &fails, false);
+        node->as.arm.pattern = pattern(p, false);
     }
-
-    if (parser_match(p, TokenIf)) {
-        parser_expression(p);
-        continue_if_true(p, &fails);
-        fits_all = false;
-    }
-    bool captured = any_captured(compiler, first); /* by the condition, so even if the arm fails */
+    if (parser_match(p, TokenIf)) node->as.arm.condition = expression(p);
 
     parser_consume(p, TokenFatArrow, "Expect '=>' after pattern");
-    bool is_block = parser_match(p, TokenLeftBrace);
-    if (is_block) block(p, true);
-    else          parser_expression(p);
-    end_scope(p, true);
-    parser_emit_opcode_and_operand(p, OP_SLIDE, 1); /* the subject */
-    jump_list_emit(p, ends, OP_JMP);
-
-    jump_list_drop(p, &fails, 0, height, captured);
-    jump_list_free(p, &fails);
+    bool is_block      = parser_match(p, TokenLeftBrace);
+    node->as.arm.value = is_block ? block(p) : expression(p);
+    finish(p, node);
 
     if (!parser_match(p, TokenComma) && !is_block && p->current.type != TokenRightBrace)
         error_at_current(p, "Expect ',' between match arms");
-    return fits_all;
+    return node;
 }
 
-/* Everything after 'match'. Leaves one value: that of the first arm that fits. */
-static void match_expression(Parser* p) {
-    int      line     = p->previous.line;
-    JumpList ends     = {0};
-    bool     fits_all = false;
+/* Everything after 'match'. */
+static Node* match_expression(Parser* p) {
+    Node* node     = new_node_here(p, NODE_MATCH);
+    bool  fits_all = false;
 
-    header_expression(p, PREC_ASSIGNMENT);
-    int height = p->compiler->stack_height;
+    node->as.value = header_expression(p, PREC_ASSIGNMENT);
     parser_consume(p, TokenLeftBrace, "Expect '{' after match value");
 
     while (p->current.type != TokenRightBrace && p->current.type != TokenEof && !p->panic_mode) {
@@ -1009,320 +687,230 @@ static void match_expression(Parser* p) {
             error_at_current(p, "This can't be reached, because the arm above fits anything");
             break;
         }
-        fits_all = match_arm(p, &ends);
+        Node* arm = match_arm(p);
+        node_list_add(&node->as.parts, arm);
+        fits_all = arm_fits_all(arm);
     }
     parser_consume(p, TokenRightBrace, "Expect '}' after match arms");
-
-    if (!fits_all) bytecode_write_opcode(p->heap, current_bytecode(p), OP_NO_MATCH, line);
-    jump_list_patch(p, &ends);
-    p->compiler->stack_height = height; /* the result took the subject's place */
+    return finish(p, node);
 }
 
-static void parse_match(Parser* p, bool can_assign) {
+static Node* parse_match(Parser* p, bool can_assign) {
     (void)can_assign;
-    match_expression(p);
+    return match_expression(p);
 }
 
 /* ── Functions ── */
 
-static void parameters(Parser* p) {
+static NodeList parameters(Parser* p) {
+    NodeList list = {0};
     parser_consume(p, TokenLeftParen, "Expect '(' before parameters");
     if (p->current.type != TokenRightParen) {
         do {
-            if (p->compiler->function->arity == UINT8_MAX)
-                error_at_current(p, "Can't have more than 255 parameters");
-            bool first = p->compiler->function->arity++ == 0;
-            parse_variable_name(p, "Expect parameter name");
-            if (first) p->compiler->function->has_self = identifiers_equal(&p->previous, &SELF);
-            mark_initialized(p);
-            p->compiler->stack_height++; /* the caller has already pushed the argument */
+            if (list.count == UINT8_MAX) error_at_current(p, "Can't have more than 255 parameters");
+            Node* parameter    = new_node(p, NODE_NAME, &p->current);
+            parameter->as.name = consume_name(p, "Expect parameter name");
+            node_list_add(&list, finish(p, parameter));
         } while (parser_match(p, TokenComma));
     }
     parser_consume(p, TokenRightParen, "Expect ')' after parameters");
-}
-
-/* The rest of `needs condition`. The error message quotes the condition as written. */
-static void needs_clause(Parser* p) {
-    const char* start = p->current.start;
-    header_expression(p, PREC_OR); /* no assignment: the '=' of a body can follow */
-    if (p->panic_mode) return;
-    int length = (int)(p->previous.start + p->previous.length - start);
-    parser_emit_opcode_and_operand(p, OP_NEEDS,
-                                   make_constant(p, OBJ_VAL(copy_string(p->heap, start, length))));
-}
-
-/* Pushes a closure of a function that has just been compiled. */
-static void emit_closure(Parser* p, ObjFunction* fn, const Compiler* compiler) {
-    parser_emit_opcode_and_operand(p, OP_CLOSURE, make_constant(p, OBJ_VAL(fn)));
-    for (int i = 0; i < fn->upvalue_count; i++) {
-        parser_emit_byte(p, compiler->upvalues[i].is_local);
-        parser_emit_byte(p, compiler->upvalues[i].index);
-    }
+    return list;
 }
 
 /*
- * Compiles the parameters and body of a function, and pushes a closure of it.
- * `name` is NULL for a function without one. The body is `= expression` or a
- * block. Returns whether it was a block, which needs no ';' after it.
+ * The parameters and body of a function. `name` is NULL for a function without
+ * one. The body is `= expression` or a block, which needs no ';' after it.
  */
-static bool function(Parser* p, const Token* name) {
-    ObjFunction* fn = new_function(p->heap);
-    Compiler     compiler;
-    parser_begin_function(p, &compiler, fn);
-    /* Only now, because from here on a garbage collection knows about the function. */
-    if (name != NULL) fn->name = copy_string(p->heap, name->start, name->length);
+static Node* function(Parser* p, const Token* name) {
+    Node* node = new_node(p, NODE_FUNCTION, name != NULL ? name : &p->previous);
+    if (name != NULL) node->as.function.name = *name;
+    p->function_depth++;
 
-    begin_scope(p);
-    parameters(p);
-    if (parser_match(p, TokenNeeds)) needs_clause(p);
+    node->as.function.parameters = parameters(p);
+    if (parser_match(p, TokenNeeds)) /* no assignment: the '=' of a body can follow */
+        node->as.function.needs = header_expression(p, PREC_OR);
 
-    bool is_block = false;
     if (parser_match(p, TokenEqual)) {
-        parser_expression(p);
-        parser_emit_opcode(p, OP_RETURN);
-    } else if (parser_match(p, TokenLeftBrace)) {
-        is_block = true;
-        block_body(p, true);
-        parser_emit_opcode(p, OP_RETURN);
+        node->as.function.body = expression(p);
     } else {
-        error_at_current(p, "Expect '=' or '{' before function body");
+        node->as.function.body = required_block(p, "Expect '=' or '{' before function body");
     }
 
-    /* OP_RETURN drops the whole frame, so the scope needs no end_scope(). */
-    parser_end_function(p);
-    emit_closure(p, fn, &compiler);
-    return is_block;
+    p->function_depth--;
+    return finish(p, node);
 }
 
-static void parse_function(Parser* p, bool can_assign) {
+static Node* parse_function(Parser* p, bool can_assign) {
     (void)can_assign;
-    function(p, NULL);
+    return function(p, NULL);
 }
 
 /* ── Statements ── */
 
 /* A statement ends with ';', which the last one in a block can leave out. */
 static void end_statement(Parser* p, const char* error_msg) {
-    if (p->current.type == TokenRightBrace && p->compiler->scope_depth > 0) return;
+    if (p->current.type == TokenRightBrace && p->block_depth > 0) return;
     parser_consume(p, TokenSemiColon, error_msg);
 }
 
-static void return_statement(Parser* p) {
-    if (p->compiler->enclosing == NULL) error(p, "Can't return from top-level code");
-    if (p->current.type == TokenSemiColon || p->current.type == TokenRightBrace)
-        parser_emit_opcode(p, OP_NIL);
-    else
-        parser_expression(p);
-    end_statement(p, "Expect ';' after return value");
-    parser_emit_opcode(p, OP_RETURN);
+/* A statement that is an expression with a block, so that no ';' has to follow. */
+static Node* block_statement(Parser* p, Node* value) {
+    Node* node     = new_node_around(p, NODE_EXPRESSION_STATEMENT, value);
+    node->as.value = value;
+    parser_match(p, TokenSemiColon);
+    return finish(p, node);
 }
 
-static void while_statement(Parser* p) {
-    int loop_start = current_bytecode(p)->count;
-    header_expression(p, PREC_ASSIGNMENT);
-    int exit_jump = parser_emit_jump(p, OP_JMP_IF_FALSE);
-    int height    = p->compiler->stack_height; /* with the condition on top */
-    parser_emit_opcode(p, OP_POP);
+static Node* return_statement(Parser* p) {
+    Node* node = new_node_here(p, NODE_RETURN);
+    if (p->function_depth == 0) error(p, "Can't return from top-level code");
+    if (p->current.type != TokenSemiColon && p->current.type != TokenRightBrace)
+        node->as.value = expression(p);
+    end_statement(p, "Expect ';' after return value");
+    return finish(p, node);
+}
 
-    required_block(p, false, "Expect '{' after condition");
-    parser_emit_loop(p, loop_start);
-
-    parser_patch_jump(p, exit_jump);
-    p->compiler->stack_height = height;
-    parser_emit_opcode(p, OP_POP);
+static Node* while_statement(Parser* p) {
+    Node* node              = new_node_here(p, NODE_WHILE);
+    node->as.loop.condition = header_expression(p, PREC_ASSIGNMENT);
+    node->as.loop.body      = required_block(p, "Expect '{' after condition");
+    return finish(p, node);
 }
 
 /* The rest of `def name = value;`, after the name. */
-static void variable_declaration(Parser* p, u8 global) {
-    if (parser_match(p, TokenEqual)) {
-        parser_expression(p);
-    } else {
-        parser_emit_opcode(p, OP_NIL);
-    }
+static Node* variable_declaration(Parser* p, Node* node) {
+    if (parser_match(p, TokenEqual)) node->as.value = expression(p);
     parser_consume(p, TokenSemiColon, "Expect ';' after variable declaration");
-    define_variable(p, global);
+    return finish(p, node);
 }
 
 /* `(params) = value;` or `(params) { ... }`, after the name. */
-static void named_function(Parser* p, const Token* name) {
-    if (function(p, name))
+static Node* named_function(Parser* p, const Token* name) {
+    Node* node = function(p, name);
+    if (node->as.function.body->type == NODE_BLOCK)
         parser_match(p, TokenSemiColon); /* optional after a block */
     else
         parser_consume(p, TokenSemiColon, "Expect ';' after function body");
-}
-
-static void function_declaration(Parser* p, u8 global) {
-    Token name = p->previous;
-    /* The body can use the name to recurse: it only runs once the variable has its value. */
-    if (p->compiler->scope_depth > 0) mark_initialized(p);
-    named_function(p, &name);
-    define_variable(p, global);
+    return node;
 }
 
 /* The rest of `def Name.method(params) ...`, from '.'. */
-static void method_declaration(Parser* p, Token type) {
+static Node* method_declaration(Parser* p, Node* node, Token type) {
     parser_advance(p);
-    named_variable(p, type, false);
-    parser_consume(p, TokenIdentifier, "Expect method name after '.'");
-    u8    method = identifier_constant(p, &p->previous);
-    Token name   = type; /* `Name.method` as written, for stack traces */
-    name.length  = (int)(p->previous.start + p->previous.length - type.start);
-    named_function(p, &name);
-    parser_emit_opcode_and_operand(p, OP_METHOD, method);
+    node->type              = NODE_DEF_METHOD;
+    node->as.method.type    = type;
+    node->as.method.dot     = last_token(p);
+    node->as.method.name    = consume_name(p, "Expect method name after '.'");
+    Token name              = type; /* `Name.method` as written, for stack traces */
+    name.length             = (int)(p->previous.start + p->previous.length - type.start);
+    node->as.method.function = named_function(p, &name);
+    return finish(p, node);
 }
 
-static void def_declaration(Parser* p) {
-    parser_consume(p, TokenIdentifier, "Expect variable name.");
-    if (p->current.type == TokenDot) {
-        method_declaration(p, p->previous);
-        return;
+/* Everything after 'def', unless that is a function without a name. */
+static Node* def_declaration(Parser* p) {
+    Node* node = new_node_here(p, NODE_DEF_VARIABLE);
+    Token name = consume_name(p, "Expect variable name.");
+    if (p->current.type == TokenDot) return method_declaration(p, node, name);
+    node->as.name = name;
+    if (p->current.type != TokenLeftParen) return variable_declaration(p, node);
+    node->type     = NODE_DEF_FUNCTION;
+    node->as.value = named_function(p, &name);
+    return finish(p, node);
+}
+
+/* Reports an error if the last token is the name of one of the nodes. */
+static void check_new_name(Parser* p, const NodeList* list, const char* error_msg) {
+    for (const Node* node = list->first; node != NULL; node = node->next) {
+        if (identifiers_equal(&p->previous, &node->as.name)) error(p, error_msg);
     }
-    u8 global = declared_name(p);
-    if (p->current.type == TokenLeftParen)
-        function_declaration(p, global);
-    else
-        variable_declaration(p, global);
 }
 
-/* Reports an error if the last token is one of the `count` names. */
-static void check_new_name(Parser* p, const Token* names, int count, const char* error_msg) {
-    for (int i = 0; i < count; i++) {
-        if (identifiers_equal(&p->previous, &names[i])) error(p, error_msg);
-    }
+/* Reads a name if one is next and there is no error to recover from, or reports one. */
+static bool match_name(Parser* p, const char* error_msg) {
+    bool ok = !p->panic_mode && p->current.type == TokenIdentifier;
+    parser_consume(p, TokenIdentifier, error_msg);
+    return ok && !p->skipping; /* there can be a wrong character after the name */
 }
 
-/*
- * The fields of a struct, from '{'. Compiles and pushes the closure that gives a
- * new value its defaults, and adds the names to `fields`, which has room for
- * UINT8_MAX. Returns how many there are.
- */
-static int struct_fields(Parser* p, const Token* name, Token* fields, bool* has_default) {
-    int          count = 0;
-    ObjFunction* fn    = new_function(p->heap);
-    Compiler     compiler;
-    parser_begin_function(p, &compiler, fn);
-    fn->name  = copy_string(p->heap, name->start, name->length);
-    fn->arity = 1;
-    begin_scope(p);
-    hidden_local(p); /* the new value */
-    compiler.stack_height++;
+static Node* struct_declaration(Parser* p) {
+    Node* node    = new_node_here(p, NODE_STRUCT);
+    node->as.name = consume_name(p, "Expect struct name");
+    p->function_depth++; /* the defaults are code of a function that sets them */
 
+    NodeList* fields = &node->as.parts;
     parser_consume(p, TokenLeftBrace, "Expect '{' after struct name");
     while (p->current.type != TokenRightBrace) {
-        parser_consume(p, TokenIdentifier, "Expect field name");
-        if (p->panic_mode) break;
-        Token field = p->previous;
-        check_new_name(p, fields, count, "This struct already has a field with this name");
-        if (count == UINT8_MAX) {
+        if (!match_name(p, "Expect field name")) break;
+        check_new_name(p, fields, "This struct already has a field with this name");
+        if (fields->count == UINT8_MAX) {
             error(p, "Can't have more than 255 fields");
             break;
         }
-        fields[count]      = field;
-        has_default[count] = parser_match(p, TokenEqual);
-        if (has_default[count++]) {
-            u8 constant = identifier_constant(p, &field);
-            parser_emit_opcode_and_operand(p, OP_DEFAULT, constant);
-            int skip = emit_jump_offset(p);
-            parser_expression(p);
-            parser_emit_opcode_and_operand(p, OP_INIT_FIELD, constant);
-            parser_patch_jump(p, skip);
+        Node* field    = new_node_here(p, NODE_FIELD);
+        field->as.name = last_token(p);
+        if (parser_match(p, TokenEqual)) {
+            field->as.at    = last_token(p);
+            field->as.value = expression(p);
         }
+        node_list_add(fields, finish(p, field));
         if (!parser_match(p, TokenComma)) break;
     }
     parser_consume(p, TokenRightBrace, "Expect ',' or '}' after field");
-    parser_emit_opcode(p, OP_RETURN);
-    parser_end_function(p);
-    emit_closure(p, fn, &compiler);
-    return count;
+    p->function_depth--;
+    return finish(p, node);
 }
 
-static void struct_declaration(Parser* p) {
-    Token fields[UINT8_MAX];
-    bool  has_default[UINT8_MAX];
-    u8    global = parse_variable_name(p, "Expect struct name");
-    Token name   = p->previous;
-    /* As in a function, the defaults and methods can use the name. */
-    if (p->compiler->scope_depth > 0) mark_initialized(p);
-
-    int count = struct_fields(p, &name, fields, has_default);
-    parser_emit_opcode_and_operand(p, OP_STRUCT, identifier_constant(p, &name));
-    for (int i = 0; i < count; i++) {
-        parser_emit_opcode_and_operand(p, OP_FIELD, identifier_constant(p, &fields[i]));
-        parser_emit_byte(p, has_default[i]);
-    }
-    define_variable(p, global);
-}
-
-/*
- * The names of what a variant holds, after '('. They only document the enum, so
- * all that is kept is how many there are, which this returns.
- */
-static u8 variant_values(Parser* p) {
-    Token names[UINT8_MAX];
-    int   count = 0;
+/* The names of what a variant holds, after '('. They only document the enum. */
+static void variant_values(Parser* p, NodeList* names) {
     do {
-        if (count == UINT8_MAX) {
+        if (names->count == UINT8_MAX) {
             error_at_current(p, "Can't have more than 255 values in a variant");
             break;
         }
-        parser_consume(p, TokenIdentifier, "Expect value name");
-        if (p->panic_mode) break;
-        check_new_name(p, names, count, "This variant already has a value with this name");
-        names[count++] = p->previous;
+        if (!match_name(p, "Expect value name")) break;
+        check_new_name(p, names, "This variant already has a value with this name");
+        Node* name    = new_node_here(p, NODE_NAME);
+        name->as.name = last_token(p);
+        node_list_add(names, name);
     } while (parser_match(p, TokenComma));
     parser_consume(p, TokenRightParen, "Expect ',' or ')' after value name");
-    return (u8)count;
 }
 
-static void enum_declaration(Parser* p) {
-    Token variants[UINT8_MAX];
-    int   count  = 0;
-    u8    global = parse_variable_name(p, "Expect enum name");
-    parser_emit_opcode_and_operand(p, OP_ENUM, identifier_constant(p, &p->previous));
+static Node* enum_declaration(Parser* p) {
+    Node* node    = new_node_here(p, NODE_ENUM);
+    node->as.name = consume_name(p, "Expect enum name");
 
+    NodeList* variants = &node->as.parts;
     parser_consume(p, TokenLeftBrace, "Expect '{' after enum name");
     while (p->current.type != TokenRightBrace) {
-        parser_consume(p, TokenIdentifier, "Expect variant name");
-        if (p->panic_mode) break;
-        check_new_name(p, variants, count, "This enum already has a variant with this name");
-        if (count == UINT8_MAX) {
+        if (!match_name(p, "Expect variant name")) break;
+        check_new_name(p, variants, "This enum already has a variant with this name");
+        if (variants->count == UINT8_MAX) {
             error(p, "Can't have more than 255 variants");
             break;
         }
-        variants[count++] = p->previous;
-        u8 name           = identifier_constant(p, &p->previous);
-        u8 value_count    = parser_match(p, TokenLeftParen) ? variant_values(p) : 0;
-        parser_emit_opcode_and_operand(p, OP_VARIANT, name);
-        parser_emit_byte(p, value_count);
+        Node* variant    = new_node_here(p, NODE_VARIANT);
+        variant->as.name = last_token(p);
+        if (parser_match(p, TokenLeftParen)) variant_values(p, &variant->as.parts);
+        node_list_add(variants, finish(p, variant));
         if (!parser_match(p, TokenComma)) break;
     }
     parser_consume(p, TokenRightBrace, "Expect ',' or '}' after variant");
-    define_variable(p, global);
+    return finish(p, node);
 }
 
-/* The rest of `for name in list { ... }`, from 'in'. The caller has begun a scope. */
-static void for_in_loop(Parser* p, bool brackets) {
-    Token name = p->previous;
+/* The rest of `for name in list { ... }`, from 'in'. */
+static Node* for_in_loop(Parser* p, Node* node, bool brackets) {
+    node->type         = NODE_FOR_IN;
+    node->as.loop.name = last_token(p);
     parser_advance(p);
-
-    hidden_local(p); /* the list or map */
-    parser_expression(p);
-    hidden_local(p); /* the position in it */
-    parser_emit_constant(p, NUMBER_VAL(0));
+    node->as.loop.in   = last_token(p);
+    node->as.loop.list = expression(p);
     if (brackets) parser_consume(p, TokenRightParen, "Expect ')' after for clauses.");
-
-    int loop_start = current_bytecode(p)->count;
-    int height     = p->compiler->stack_height;
-    begin_scope(p); /* for each pass, so that each has its own variable */
-    add_local(p, name);
-    int exit_jump = parser_emit_jump(p, OP_FOR_NEXT);
-    mark_initialized(p);
-    required_block(p, false, "Expect '{' after for clauses");
-    end_scope(p, false);
-    parser_emit_loop(p, loop_start);
-
-    parser_patch_jump(p, exit_jump);
-    p->compiler->stack_height = height;
+    node->as.loop.at   = last_token(p);
+    node->as.loop.body = required_block(p, "Expect '{' after for clauses");
+    return finish(p, node);
 }
 
 /*
@@ -1330,73 +918,47 @@ static void for_in_loop(Parser* p, bool brackets) {
  * of the three can be empty. An opening '(' always counts as brackets around all
  * of it.
  */
-static void for_loop(Parser* p) {
-    int first = p->compiler->local_count;
-    begin_scope(p);
-    bool brackets = parser_match(p, TokenLeftParen);
+static Node* for_loop(Parser* p) {
+    Node* node     = new_node_here(p, NODE_FOR);
+    bool  brackets = parser_match(p, TokenLeftParen);
 
     if (parser_match(p, TokenSemiColon)) {
         /* no initializer */
     } else if (parser_match(p, TokenDef)) {
-        variable_declaration(p, parse_variable_name(p, "Expect variable name."));
+        Node* start         = new_node_here(p, NODE_DEF_VARIABLE);
+        start->as.name      = consume_name(p, "Expect variable name.");
+        node->as.loop.start = variable_declaration(p, start);
     } else {
+        Node* start = new_node(p, NODE_EXPRESSION_STATEMENT, &p->current);
         if (parser_match(p, TokenIdentifier)) {
-            if (p->current.type == TokenIn) {
-                for_in_loop(p, brackets);
-                end_scope(p, false);
-                return;
-            }
-            continue_expression(p, PREC_ASSIGNMENT);
+            if (p->current.type == TokenIn) return for_in_loop(p, node, brackets);
+            start->as.value = continue_expression(p, PREC_ASSIGNMENT);
         } else {
-            parser_expression(p);
+            start->as.value = expression(p);
         }
         parser_consume(p, TokenSemiColon, "Expect ';' after loop initializer");
-        parser_emit_opcode(p, OP_POP);
+        node->as.loop.start = finish(p, start);
     }
-
-    int loop_start = current_bytecode(p)->count;
-    int exit_jump  = -1;
-    int height     = p->compiler->stack_height;
 
     if (!parser_match(p, TokenSemiColon)) {
-        parser_expression(p);
+        node->as.loop.condition = expression(p);
         parser_consume(p, TokenSemiColon, "Expect ';' after loop condition");
-        exit_jump = parser_emit_jump(p, OP_JMP_IF_FALSE);
-        parser_emit_opcode(p, OP_POP);
     }
+    node->as.loop.at = last_token(p);
 
-    if (p->current.type != (brackets ? TokenRightParen : TokenLeftBrace)) {
-        int body_jump       = parser_emit_jump(p, OP_JMP);
-        int increment_start = current_bytecode(p)->count;
-        parser_expression(p);
-        parser_emit_opcode(p, OP_POP);
-        parser_emit_loop(p, loop_start);
-        loop_start = increment_start;
-        parser_patch_jump(p, body_jump);
-    }
+    if (p->current.type != (brackets ? TokenRightParen : TokenLeftBrace)) node->as.loop.step = expression(p);
     if (brackets) parser_consume(p, TokenRightParen, "Expect ')' after for clauses.");
 
-    required_block(p, false, "Expect '{' after for clauses");
-    /*
-     * Functions keep this pass's loop variable. The slot still has its value, so
-     * from here on it serves as a new variable for the step and the next pass.
-     */
-    close_captured(p, first);
-    parser_emit_loop(p, loop_start);
-
-    if (exit_jump != -1) {
-        parser_patch_jump(p, exit_jump);
-        p->compiler->stack_height = height + 1; /* with the condition on top */
-        parser_emit_opcode(p, OP_POP);
-    }
-    end_scope(p, false);
+    node->as.loop.body = required_block(p, "Expect '{' after for clauses");
+    return finish(p, node);
 }
 
-static void for_statement(Parser* p) {
+static Node* for_statement(Parser* p) {
     int outer         = p->header_nesting;
     p->header_nesting = p->nesting;
-    for_loop(p);
+    Node* node        = for_loop(p);
     p->header_nesting = outer;
+    return node;
 }
 
 static bool starts_statement(TokenType type) {
@@ -1427,103 +989,99 @@ static void synchronize(Parser* p, int depth) {
                  p->current.type != TokenSemiColon;
     }
     p->panic_mode = false;
+    p->skipping   = false;
 }
 
-/*
- * Compiles one statement or declaration. Returns whether it left a value on the
- * stack, which the caller either pops or uses as the value of the block.
- */
-static bool statement(Parser* p) {
-    int  depth       = p->brace_depth;
-    int  height      = p->compiler->stack_height;
-    int  local_count = p->compiler->local_count;
-    bool has_value   = false;
-
+static Node* any_statement(Parser* p) {
     if (parser_match(p, TokenDef)) {
-        if (p->current.type == TokenLeftParen) { /* a function without a name is a value */
-            continue_expression(p, PREC_ASSIGNMENT);
-            end_statement(p, "Expect ';' after expression");
-            has_value = true;
-        } else {
-            def_declaration(p);
-        }
-    } else if (parser_match(p, TokenStruct)) {
-        struct_declaration(p);
+        if (p->current.type != TokenLeftParen) return def_declaration(p);
+        /* A function without a name is a value. */
+        Node* node     = new_node_here(p, NODE_EXPRESSION_STATEMENT);
+        node->as.value = continue_expression(p, PREC_ASSIGNMENT);
+        end_statement(p, "Expect ';' after expression");
+        return finish(p, node);
+    }
+    if (parser_match(p, TokenStruct)) {
+        Node* node = struct_declaration(p);
         parser_match(p, TokenSemiColon);
-    } else if (parser_match(p, TokenEnum)) {
-        enum_declaration(p);
+        return node;
+    }
+    if (parser_match(p, TokenEnum)) {
+        Node* node = enum_declaration(p);
         parser_match(p, TokenSemiColon);
-    } else if (parser_match(p, TokenReturn)) {
-        return_statement(p);
-    } else if (parser_match(p, TokenWhile)) {
-        while_statement(p);
+        return node;
+    }
+    if (parser_match(p, TokenReturn)) return return_statement(p);
+    if (parser_match(p, TokenWhile)) {
+        Node* node = while_statement(p);
         parser_match(p, TokenSemiColon);
-    } else if (parser_match(p, TokenFor)) {
-        for_statement(p);
+        return node;
+    }
+    if (parser_match(p, TokenFor)) {
+        Node* node = for_statement(p);
         parser_match(p, TokenSemiColon);
-    } else if (parser_match(p, TokenIf)) {
-        if_expression(p);
-        parser_match(p, TokenSemiColon);
-        has_value = true;
-    } else if (parser_match(p, TokenMatch)) {
-        match_expression(p);
-        parser_match(p, TokenSemiColon);
-        has_value = true;
-    } else if (parser_match(p, TokenLeftBrace)) {
-        block(p, true);
-        parser_match(p, TokenSemiColon);
-        has_value = true;
+        return node;
+    }
+    if (parser_match(p, TokenIf))        return block_statement(p, if_expression(p));
+    if (parser_match(p, TokenMatch))     return block_statement(p, match_expression(p));
+    if (parser_match(p, TokenLeftBrace)) return block_statement(p, block(p));
+
+    Node* node     = new_node(p, NODE_EXPRESSION_STATEMENT, &p->current);
+    node->as.value = expression(p);
+    end_statement(p, p->current.type == TokenColon
+        ? "Expect ';' after expression, or brackets around a map or struct here"
+        : "Expect ';' after expression");
+    return finish(p, node);
+}
+
+/* Parses one statement or declaration, and reads at least one token. */
+static Node* statement(Parser* p) {
+    int   brace_depth = p->brace_depth;
+    Node* node;
+    if (too_deep(p)) {
+        parser_advance(p);
+        node = new_node_here(p, NODE_MISSING);
     } else {
-        parser_expression(p);
-        end_statement(p, p->current.type == TokenColon
-            ? "Expect ';' after expression, or brackets around a map or struct here"
-            : "Expect ';' after expression");
-        has_value = true;
+        p->depth++;
+        node = any_statement(p);
+        p->depth--;
     }
-
-    if (p->panic_mode) synchronize(p, depth);
-
-    /* A statement adds only its value and the locals it declares. */
-    height += (p->compiler->local_count - local_count) + has_value;
-    assert(p->had_error || p->compiler->stack_height == height);
-    p->compiler->stack_height = height; /* after an error, the count may be off */
-    return has_value;
+    if (p->panic_mode) synchronize(p, brace_depth);
+    return node;
 }
 
-/* The statements of a block and its '}', in the current scope. */
-static void block_body(Parser* p, bool want_value) {
-    bool has_value = false;
-    while (p->current.type != TokenRightBrace && p->current.type != TokenEof) {
-        if (has_value) parser_emit_opcode(p, OP_POP);
-        has_value = statement(p);
-    }
+/* Everything after '{'. */
+static Node* block(Parser* p) {
+    Node* node = new_node_here(p, NODE_BLOCK);
+    p->block_depth++;
+    while (p->current.type != TokenRightBrace && p->current.type != TokenEof)
+        node_list_add(&node->as.parts, statement(p));
     parser_consume(p, TokenRightBrace, "Expect '}' after block");
-
-    if (want_value && !has_value) parser_emit_opcode(p, OP_NIL);
-    if (!want_value && has_value) parser_emit_opcode(p, OP_POP);
+    p->block_depth--;
+    return finish(p, node);
 }
 
-/*
- * Everything after '{', in a new scope. With `want_value`, it leaves the value
- * of the last statement, or nil if that has none. Otherwise it leaves nothing.
- */
-static void block(Parser* p, bool want_value) {
-    begin_scope(p);
-    block_body(p, want_value);
-    end_scope(p, want_value);
+static Node* required_block(Parser* p, const char* error_msg) {
+    if (parser_match(p, TokenLeftBrace)) return block(p);
+    error_at_current(p, error_msg);
+    return new_node_here(p, NODE_MISSING);
 }
 
-static void required_block(Parser* p, bool want_value, const char* error_msg) {
-    if (parser_match(p, TokenLeftBrace)) block(p, want_value);
-    else                                 error_at_current(p, error_msg);
-}
+Node* parse(NodeArena* arena, const char* source, ErrorList* known, ErrorList* errors) {
+    Parser p = {.arena = arena, .errors = errors, .known = known, .header_nesting = -1};
+    scanner_init(&p.scanner, source);
+    p.current = (Token){.type = TokenEof, .start = "", .length = 0, .line = 1};
+    parser_advance(&p);
 
-/* Compiles one statement at the top level, where its value is not used. */
-void parser_declaration(Parser* p) {
-    if (parser_match(p, TokenRightBrace)) {
-        error(p, "Unmatched '}'");
-        p->panic_mode = false;
-        return;
+    Node* program = new_node(&p, NODE_BLOCK, &p.current);
+    while (!parser_match(&p, TokenEof)) {
+        if (parser_match(&p, TokenRightBrace)) {
+            error(&p, "Unmatched '}'");
+            p.panic_mode = false;
+            p.skipping   = false;
+        } else {
+            node_list_add(&program->as.parts, statement(&p));
+        }
     }
-    if (statement(p)) parser_emit_opcode(p, OP_POP);
+    return finish(&p, program);
 }

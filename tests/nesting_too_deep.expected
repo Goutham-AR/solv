@@ -1,0 +1,12 @@
+--- stdout
+--- stderr
+[line 2] Error at '(': Too many expressions or blocks inside each other
+[line 3] Error at '-': Too many expressions or blocks inside each other
+[line 4] Error at '[': Too many expressions or blocks inside each other
+[line 5] Error at '{': Too many expressions or blocks inside each other
+[line 6] Error at 'true': Too many expressions or blocks inside each other
+[line 7] Error at 'def': Too many expressions or blocks inside each other
+[line 9] Error at 'E': Too many local variables in function
+[line 11] Error at '=': Expect variable name.
+[line 14] Error at 'false': Too many expressions or blocks inside each other
+--- exit 65

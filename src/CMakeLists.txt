@@ -7,6 +7,9 @@ set(
         compiler.c
         scanner.c
         parser.c
+        ast.c
+        errors.c
+        codegen.c
         object.c
         heap.c
         memory.c
@@ -28,6 +31,9 @@ set(
         compiler.h
         scanner.h
         parser.h
+        ast.h
+        errors.h
+        codegen.h
         object.h
         heap.h
         memory.h

@@ -1,0 +1,23 @@
+// Errors in the syntax and errors in what the code means, in the order of the source.
+{
+    def a = 1;
+    def a = 2;
+    def b = ;
+    def a = 3 4;
+    def c = 5;
+    def c = 6;
+}
+{
+    struct F { x } struct F { y }
+    def g(p, p) = p +;
+    def g = g;
+}
+def h(q) {
+    def q = q;
+    def r = r + ;
+    def r = 1 }
+return 1;
+enum E { A, B, A }
+{ def m = 1; def m = m 2; def n = n; }
+match 1 { x | 2 => 3 }
+def last = "end

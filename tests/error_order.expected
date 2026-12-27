@@ -1,0 +1,17 @@
+--- stdout
+--- stderr
+[line 4] Error at 'a': Already variable with this name in this scope
+[line 5] Error at ';': Expect expression
+[line 6] Error at 'a': Already variable with this name in this scope
+[line 8] Error at 'c': Already variable with this name in this scope
+[line 11] Error at 'F': Already variable with this name in this scope
+[line 12] Error at 'p': Already variable with this name in this scope
+[line 13] Error at 'g': Already variable with this name in this scope
+[line 16] Error at 'q': Already variable with this name in this scope
+[line 17] Error at 'r': Can't read local variable in its own initializer.
+[line 18] Error at 'r': Already variable with this name in this scope
+[line 19] Error at 'return': Can't return from top-level code
+[line 20] Error at 'A': This enum already has a variant with this name
+[line 22] Error at '|': A name fits anything, so it can't be combined with '|'
+[line 24] Error: Unterminated string
+--- exit 65

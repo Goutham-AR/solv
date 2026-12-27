@@ -11,19 +11,21 @@ static bool is_at_end(Scanner* s) { return *s->current == '\0'; }
 
 static Token make_token(Scanner* s, TokenType type) {
     Token t;
-    t.type   = type;
-    t.start  = s->start;
-    t.length = (int)(s->current - s->start);
-    t.line   = s->line;
+    t.type        = type;
+    t.after_error = false;
+    t.start       = s->start;
+    t.length      = (int)(s->current - s->start);
+    t.line        = s->line;
     return t;
 }
 
 static Token error_token(Scanner* s, const char* message) {
     Token t;
-    t.type   = TokenError;
-    t.start  = message;
-    t.length = (int)strlen(message);
-    t.line   = s->line;
+    t.type        = TokenError;
+    t.after_error = false;
+    t.start       = message;
+    t.length      = (int)strlen(message);
+    t.line        = s->line;
     return t;
 }
 
@@ -180,4 +182,9 @@ Token scanner_scan_token(Scanner* s) {
     }
 
     return error_token(s, "Unexpected character");
+}
+
+bool identifiers_equal(const Token* a, const Token* b) {
+    if (a->length != b->length) return false;
+    return memcmp(a->start, b->start, (size_t)a->length) == 0;
 }

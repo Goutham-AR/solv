@@ -1,32 +1,67 @@
 #include "compiler.h"
+#include "codegen.h"
 #include "parser.h"
 
-/* The functions being compiled, which hold all constants found so far. */
-static void mark_parser_roots(Heap* heap, void* owner) {
-    const Parser* parser = owner;
-    for (const Compiler* c = parser->compiler; c != NULL; c = c->enclosing)
-        heap_mark_object(heap, (Obj*)c->function);
+/*
+ * Some errors, such as a second variable with the same name, are only found when
+ * the code is generated, after the parser is done. But the parser has to know
+ * them, because what it skips and reports after an error depends on it. So if
+ * there are any, the source is parsed again with them, until they are all certain.
+ *
+ * The errors found after a new one may be wrong, because the parser didn't know
+ * of that one. If they are found again when it does, they are right, with one
+ * exception: a wrong error that hides one of the parser's own would confirm itself.
+ */
+typedef struct {
+    ErrorList known;   /* what the generator has found */
+    int       certain; /* how many of them, from the first, are certainly right */
+} KnownErrors;
+
+/* Compares the known errors with those `found` with them. Returns whether they are complete. */
+static bool update_known_errors(KnownErrors* errors, ErrorList* found) {
+    ErrorList* known = &errors->known;
+    int        i     = errors->certain;
+    while (i < known->count && i < found->count && !known->items[i].hides_another &&
+           errors_equal(&known->items[i], &found->items[i]))
+        i++;
+    errors->certain = i;
+
+    if (i < known->count) {
+        known->count = i; /* to find out what comes next without the uncertain ones */
+        return false;
+    }
+    if (i == found->count) return true;
+
+    /* The first new error is right, and the next pass tells about the others. */
+    errors->certain  = i + 1;
+    ErrorList before = *known;
+    *known           = *found;
+    *found           = before;
+    return false;
 }
 
 ObjFunction* compile(Heap* heap, const char* source) {
-    Scanner scanner;
-    scanner_init(&scanner, source);
+    KnownErrors  known = {0};
+    ErrorList    errors; /* all, in the order of the source */
+    ObjFunction* script;
+    while (true) {
+        NodeArena arena;
+        node_arena_init(&arena, heap);
+        ErrorList found = {0};
+        errors          = (ErrorList){0};
 
-    Parser parser;
-    parser_init(&parser, &scanner, heap);
-    RootSource roots = {.mark = mark_parser_roots, .owner = &parser};
-    heap_add_roots(heap, &roots);
+        const Node* program = parse(&arena, source, &known.known, &errors);
+        script              = generate(heap, program, errors.count == 0, &found);
+        node_arena_free(&arena);
 
-    Compiler compiler;
-    parser_begin_function(&parser, &compiler, new_function(heap));
-
-    parser_advance(&parser);
-    while (!parser_match(&parser, TokenEof))
-        parser_declaration(&parser);
-
-    parser_emit_return(&parser);
-    ObjFunction* script = parser_end_function(&parser);
-    heap_remove_roots(heap, &roots);
-
-    return parser_has_error(&parser) ? NULL : script;
+        bool complete = update_known_errors(&known, &found);
+        error_list_free(heap, &found);
+        if (complete) break;
+        error_list_free(heap, &errors);
+    }
+    if (errors.count > 0) script = NULL;
+    error_list_print(&errors);
+    error_list_free(heap, &errors);
+    error_list_free(heap, &known.known);
+    return script;
 }

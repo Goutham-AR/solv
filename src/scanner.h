@@ -33,6 +33,7 @@ typedef enum {
 
 typedef struct {
     TokenType   type;
+    bool        after_error; /* set by the parser if it was skipping the rest of a statement */
     const char* start;   /* pointer into source (not NUL-terminated) */
     int         length;
     int         line;
@@ -46,5 +47,7 @@ typedef struct {
 
 void  scanner_init(Scanner* scanner, const char* source);
 Token scanner_scan_token(Scanner* scanner);
+
+bool identifiers_equal(const Token* a, const Token* b); /* whether they have the same text */
 
 #endif /* SOLV_SCANNER_H */
