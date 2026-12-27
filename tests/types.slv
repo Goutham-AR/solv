@@ -1,0 +1,141 @@
+// Types can be written in all of these places. Nothing checks them yet.
+
+// Variables, with and without a value
+def count: number = 3;
+def later: string?;
+later = "now";
+def anything: any = nil;
+print(count); print(later); print(anything);
+
+// Parameters, also only some of them, and results
+def add(a: number, b: number) -> number = a + b;
+def some(a, b: number, c) = a + b + c;
+def shout(text: string) { text + "!" }
+def two() -> number { 2 }
+def nothing() -> any {}
+print(add(1, 2)); print(some(1, 2, 3)); print(shout("hey")); print(two()); print(nothing());
+
+// The last line of a block is still its result
+def last(n: number) -> number {
+  def doubled: number = n * 2;
+  doubled + 1
+}
+print(last(4));
+
+// The result comes before `needs`
+def withdraw(balance: number, amount: number) -> number
+  needs amount <= balance { balance - amount }
+def half(n: number) -> number needs n > 0 = n / 2;
+print(withdraw(10, 4)); print(half(5));
+
+// Functions without a name
+def twice = def(x: number) -> number { x * 2 };
+def thrice: def(number) -> number = def(x: number) -> number = x * 3;
+print(twice(4)); print(thrice(4));
+print((def(x: number) -> number = x + 1)(1));
+def counter() -> def() -> number { def n: number = 0; def() -> number { n = n + 1; n } }
+def next: def() -> number = counter();
+next(); print(next());
+
+// Structs and enums, with methods. `self` has no type.
+struct Dog { name: string, age = 0, owner: string? = nil, tricks: [string] = [] }
+def Dog.new(name: string) -> Dog = Dog { name: name };
+def Dog.rename(self, name: string) -> Dog { self.name = name; self }
+def best: Dog? = nil;
+best = Dog.new("Rex");
+print(best); print(best.rename("Bo").name);
+
+enum Shape { Circle(radius: number), Rect(width: number, height), Empty }
+def Shape.area(self) -> number = match self {
+  Shape.Circle(r)  => 3 * r * r,
+  Shape.Rect(w, h) => w * h,
+  Shape.Empty      => 0,
+};
+def shape: Shape = Shape.Rect(2, 3);
+print(shape); print(shape.area());
+
+// Type parameters
+struct Stack<T> { items: [T] = [] }
+enum Result<T, E> { Ok(value: T), Err(error: E) }
+struct Pair<First, Second> { first: First, second: Second }
+def Stack.push(self, value: T) { push(self.items, value); }
+def Stack.map<U>(self, f: def(T) -> U) -> Stack<U> = Stack { items: map(self.items, f) };
+def map<T, U>(list: [T], f: def(T) -> U) -> [U] {
+  def result: [U] = [];
+  for item in list { push(result, f(item)); }
+  result
+}
+def s: Stack<number> = Stack {};
+s.push(1); s.push(2);
+print(s.map(twice)); print(map([1, 2], def(n: number) -> bool = n > 1));
+def parsed: Result<number, string> = Result.Ok(1);
+def pair: Pair<[number], Pair<string, Stack<number>>> = Pair { first: [1], second: nil };
+print(parsed); print(pair);
+
+// A '>=' that is the end of a type and a '=', and types without any spaces
+def a: Stack<number>= Stack {};
+def b: Stack<Stack<number>>= Stack {};
+def c:Stack<Stack<number>?>?=nil;
+def d:def()->Stack<number>=def()->Stack<number>=a;
+def e()->Stack<number>=a;
+def f(x:number)->number=x;
+struct G<T>{x:Stack<T>=a,y:[T]?=nil}
+print(a); print(b); print(c); print(d()); print(e()); print(f(1)); print(G {});
+
+// Lists, maps and functions, also inside each other
+def grid: [[number]] = [[1], [2]];
+def ages: {string: number} = {"Rex": 3};
+def deep: {string: {number: [Dog?]}} = {"a": {1: [nil]}};
+def callback: def(number, string) = def(n: number, text: string) {};
+def compose: def(def(number) -> number, def(number) -> number) -> def(number) -> number =
+  def(f, g) = def(x) = f(g(x));
+print(grid); print(ages); print(deep); print(callback(1, "a")); print(compose(twice, twice)(1));
+
+// After '->', a '{' starts a map type
+def scores() -> {string: number} { ({"a": 1}) }
+def points() -> {string: number} = {"b": 2};
+def maps() -> [{string: number}]? { [scores(), points()] }
+print(scores()); print(points()); print(maps());
+
+// The '?' belongs to the type right before it, unless there are brackets
+def maybe: def() -> number? = def() = nil;
+def none: (def() -> number)? = nil;
+def grouped: [(number)] = [1];
+print(maybe()); print(none); print(grouped);
+
+// The names of types aren't keywords, and no type has to exist
+def number = 1;
+def string: number = number + 1;
+def bool(any: any) -> any = any;
+print(number); print(string); print(bool(3));
+def unknown: Nowhere<ToBe, Found> = 1;
+print(unknown);
+
+// In blocks and loops
+for def i: number = 0; i < 2; i = i + 1 { print(i); }
+for (def i: number = 0; i < 1; i = i + 1) { def j: number = i; print(j); }
+{
+  struct Local<T> { value: T }
+  def get<T>(local: Local<T>) -> T { local.value }
+  def v: Local<number> = Local { value: 5 };
+  print(get(v));
+}
+print(if true { def n: number = 6; n });
+
+// Over more than one line
+def long<
+  T,
+  U // comments, too
+>(
+  first: {
+    string: T
+  },
+  second: def(
+    T
+  ) -> U
+)
+  -> U?
+{
+  second(first["x"])
+}
+print(long({"x": 4}, twice));

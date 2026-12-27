@@ -16,10 +16,16 @@ typedef enum {
 } Precedence;
 
 /*
- * How many expressions, blocks and patterns can be inside each other. Parsing and
- * generating code take a few C function calls for each, which must fit the C stack.
+ * How many expressions, blocks, patterns and types can be inside each other. Parsing
+ * and generating code take a few C function calls for each, which must fit the C stack.
  */
 #define NESTING_MAX 1000
+
+typedef enum {
+    IN_CODE,
+    IN_SIGNATURE, /* between the name of a function and its body or `needs` */
+    IN_TYPE,
+} ErrorPlace;
 
 typedef struct {
     Scanner          scanner;
@@ -32,6 +38,7 @@ typedef struct {
     Token            previous;
     bool             panic_mode; /* no more errors are reported before the next statement */
     bool             skipping;   /* the same, but only if the parser itself found the error */
+    ErrorPlace       error_place; /* where the last error was */
     int              brace_depth; /* '{' read so far without their '}' */
     int              nesting;     /* the same for brackets of any kind */
     /*
@@ -40,7 +47,9 @@ typedef struct {
      * this point began at, or -1. Inside brackets, structs are allowed again.
      */
     int              header_nesting;
-    int              depth;          /* how many expressions, blocks and patterns are around this point */
+    int              depth;          /* how many expressions, blocks, patterns and types are around this point */
+    int              type_depth;     /* how many types */
+    bool             in_signature;   /* see ErrorPlace */
     int              block_depth;    /* how many blocks */
     int              function_depth; /* how many functions, or structs with their defaults */
     int              pattern_names;  /* how many names patterns have introduced so far */
@@ -103,7 +112,9 @@ static const ParseRule rules[] = {
     [TokenLess]         = {NULL,           parse_binary, PREC_COMPARISON},
     [TokenLessEqual]    = {NULL,           parse_binary, PREC_COMPARISON},
     [TokenPipe]         = {NULL,           NULL,         PREC_NONE},
+    [TokenQuestion]     = {NULL,           NULL,         PREC_NONE},
     [TokenFatArrow]     = {NULL,           NULL,         PREC_NONE},
+    [TokenArrow]        = {NULL,           NULL,         PREC_NONE},
     [TokenDotDot]       = {NULL,           NULL,         PREC_NONE},
     [TokenDotDotEqual]  = {NULL,           NULL,         PREC_NONE},
     [TokenIdentifier]   = {parse_variable, NULL,         PREC_NONE},
@@ -138,8 +149,9 @@ static void error_at(Parser* p, const Token* token, const char* msg) {
         if (!p->skipping) p->raised->hides_another = true;
         return;
     }
-    p->panic_mode = true;
-    p->skipping   = true;
+    p->panic_mode  = true;
+    p->skipping    = true;
+    p->error_place = p->type_depth > 0 ? IN_TYPE : p->in_signature ? IN_SIGNATURE : IN_CODE;
     error_list_add(p->arena->heap, p->errors, *token, msg);
     DEBUG_BREAK();
 }
@@ -250,11 +262,143 @@ static Token consume_name(Parser* p, const char* error_msg) {
     return last_token(p);
 }
 
+/* Reports an error if the last token is the name of one of the nodes. */
+static void check_new_name(Parser* p, const NodeList* list, const char* error_msg) {
+    for (const Node* node = list->first; node != NULL; node = node->next) {
+        if (identifiers_equal(&p->previous, &node->as.name)) error(p, error_msg);
+    }
+}
+
 /* Whether there are too many levels around this point for another one, which is an error. */
-static bool too_deep(Parser* p) {
+static bool too_deep(Parser* p, const char* error_msg) {
     if (p->depth < NESTING_MAX) return false;
-    error_at_current(p, "Too many expressions or blocks inside each other");
+    error_at_current(p, error_msg);
     return true;
+}
+
+#define CODE_TOO_DEEP "Too many expressions or blocks inside each other"
+#define TYPE_TOO_DEEP "Too many types, expressions or blocks inside each other"
+
+/* ── Types ── */
+
+static Node* type(Parser* p);
+
+/* Reads '->' if it is next. Everywhere else, this is a '-' and a '>'. */
+static bool match_arrow(Parser* p) {
+    if (p->current.type == TokenMinus) p->current = scanner_join_arrow(&p->scanner, p->current);
+    return parser_match(p, TokenArrow);
+}
+
+/* Reads the '>' that ends a list of types, also if it is the start of a '>='. */
+static void consume_greater(Parser* p, const char* error_msg) {
+    if (p->current.type == TokenGreaterEqual) p->current = scanner_split_greater_equal(&p->scanner);
+    parser_consume(p, TokenGreater, error_msg);
+}
+
+/* One or more types with ',' between them. */
+static NodeList types(Parser* p) {
+    NodeList list = {0};
+    do {
+        node_list_add(&list, type(p));
+    } while (parser_match(p, TokenComma));
+    return list;
+}
+
+/* `Name` or `Name<A, B>`, after the name. */
+static Node* name_type(Parser* p) {
+    Node* node    = new_node_here(p, NODE_NAME_TYPE);
+    node->as.name = last_token(p);
+    if (parser_match(p, TokenLess)) {
+        node->as.parts = types(p);
+        consume_greater(p, "Expect ',' or '>' after type");
+    }
+    return finish(p, node);
+}
+
+/* `[T]`, after '['. */
+static Node* list_type(Parser* p) {
+    Node* node     = new_node_here(p, NODE_LIST_TYPE);
+    node->as.value = type(p);
+    parser_consume(p, TokenRightBracket, "Expect ']' after type of list elements");
+    return finish(p, node);
+}
+
+/* `{K: V}`, after '{'. */
+static Node* map_type(Parser* p) {
+    int   depth  = p->brace_depth - 1; /* outside of it */
+    Node* node   = new_node_here(p, NODE_MAP_TYPE);
+    node->as.key = type(p);
+    parser_consume(p, TokenColon, "Expect ':' after type of map keys");
+    node->as.value = type(p);
+    parser_consume(p, TokenRightBrace, "Expect '}' after type of map values");
+    /* After an error, or the '}' would look like the end of the statement, before the body. */
+    while (p->brace_depth > depth && p->current.type != TokenEof) parser_advance(p);
+    return finish(p, node);
+}
+
+/* `def(A, B) -> R` or `def(A, B)`, after 'def'. */
+static Node* function_type(Parser* p) {
+    Node* node = new_node_here(p, NODE_FUNCTION_TYPE);
+    parser_consume(p, TokenLeftParen, "Expect '(' after 'def' in a type");
+    if (p->current.type != TokenRightParen) node->as.parts = types(p);
+    parser_consume(p, TokenRightParen, "Expect ',' or ')' after parameter type");
+    if (match_arrow(p)) node->as.value = type(p);
+    return finish(p, node);
+}
+
+/* A type without a '?' after it. */
+static Node* single_type(Parser* p) {
+    if (parser_match(p, TokenIdentifier))  return name_type(p);
+    if (parser_match(p, TokenLeftBracket)) return list_type(p);
+    if (parser_match(p, TokenLeftBrace))   return map_type(p);
+    if (parser_match(p, TokenDef))         return function_type(p);
+    if (parser_match(p, TokenLeftParen)) {
+        Node* node = type(p); /* the brackets are not part of it */
+        parser_consume(p, TokenRightParen, "Expect ')' after type");
+        return node;
+    }
+    error_at_current(p, "Expect a type");
+    return new_node_here(p, NODE_MISSING);
+}
+
+static Node* type(Parser* p) {
+    p->type_depth++;
+    if (too_deep(p, TYPE_TOO_DEEP)) {
+        p->type_depth--;
+        return new_node_here(p, NODE_MISSING);
+    }
+    p->depth++;
+    Token first = p->current;
+    Node* node  = single_type(p);
+    while (parser_match(p, TokenQuestion)) {
+        if (node->type == NODE_OPTIONAL_TYPE) {
+            error(p, "This type already includes nil");
+            break;
+        }
+        Node* optional     = new_node(p, NODE_OPTIONAL_TYPE, &first);
+        optional->as.value = node;
+        node               = finish(p, optional);
+    }
+    p->depth--;
+    p->type_depth--;
+    return node;
+}
+
+/* The type after a name that is being defined, from ':', or NULL if there is none. */
+static Node* annotation(Parser* p) { return parser_match(p, TokenColon) ? type(p) : NULL; }
+
+/* `<T, U>` after a name that is being defined, or nothing. */
+static NodeList type_parameters(Parser* p) {
+    NodeList list = {0};
+    if (!parser_match(p, TokenLess)) return list;
+    do {
+        Node* parameter    = new_node(p, NODE_NAME, &p->current);
+        parameter->as.name = consume_name(p, "Expect type parameter name");
+        check_new_name(p, &list, "There is already a type parameter with this name");
+        node_list_add(&list, finish(p, parameter));
+    } while (parser_match(p, TokenComma));
+    consume_greater(p, "Expect ',' or '>' after type parameter");
+    return list;
 }
 
 /* ── Expression parse functions ── */
@@ -289,7 +433,7 @@ static Node* parse_precedence(Parser* p, Precedence precedence) {
         error_at_current(p, "Expect expression");
         return new_node_here(p, NODE_MISSING);
     }
-    if (too_deep(p)) {
+    if (too_deep(p, CODE_TOO_DEEP)) {
         parser_advance(p); /* or a statement could end without having read anything */
         return new_node_here(p, NODE_MISSING);
     }
@@ -626,7 +770,7 @@ static Node* single_pattern(Parser* p, bool in_pipe) {
  * that this is inside a pattern with '|', so it can't have names.
  */
 static Node* pattern(Parser* p, bool in_pipe) {
-    if (too_deep(p)) return finish(p, new_pattern(p, NODE_MISSING));
+    if (too_deep(p, CODE_TOO_DEEP)) return finish(p, new_pattern(p, NODE_MISSING));
     p->depth++;
     int   names = p->pattern_names;
     Node* node  = single_pattern(p, in_pipe);
@@ -710,6 +854,9 @@ static NodeList parameters(Parser* p) {
             if (list.count == UINT8_MAX) error_at_current(p, "Can't have more than 255 parameters");
             Node* parameter    = new_node(p, NODE_NAME, &p->current);
             parameter->as.name = consume_name(p, "Expect parameter name");
+            if (p->current.type == TokenColon && is_self(&parameter->as.name))
+                error_at_current(p, "'self' can't have a type");
+            parameter->as.annotation = annotation(p);
             node_list_add(&list, finish(p, parameter));
         } while (parser_match(p, TokenComma));
     }
@@ -718,15 +865,23 @@ static NodeList parameters(Parser* p) {
 }
 
 /*
- * The parameters and body of a function. `name` is NULL for a function without
- * one. The body is `= expression` or a block, which needs no ';' after it.
+ * Everything after the name of a function. `name` is NULL for a function without
+ * one, which has no type parameters either. The body is `= expression` or a block,
+ * which needs no ';' after it.
  */
 static Node* function(Parser* p, const Token* name) {
     Node* node = new_node(p, NODE_FUNCTION, name != NULL ? name : &p->previous);
-    if (name != NULL) node->as.function.name = *name;
     p->function_depth++;
 
+    p->in_signature = true;
+    if (name != NULL) {
+        node->as.function.name            = *name;
+        node->as.function.type_parameters = type_parameters(p);
+    }
     node->as.function.parameters = parameters(p);
+    if (match_arrow(p)) node->as.function.result = type(p);
+    p->in_signature = false;
+
     if (parser_match(p, TokenNeeds)) /* no assignment: the '=' of a body can follow */
         node->as.function.needs = header_expression(p, PREC_OR);
 
@@ -777,14 +932,15 @@ static Node* while_statement(Parser* p) {
     return finish(p, node);
 }
 
-/* The rest of `def name = value;`, after the name. */
+/* The rest of `def name: type = value;`, after the name. */
 static Node* variable_declaration(Parser* p, Node* node) {
+    node->as.annotation = annotation(p);
     if (parser_match(p, TokenEqual)) node->as.value = expression(p);
     parser_consume(p, TokenSemiColon, "Expect ';' after variable declaration");
     return finish(p, node);
 }
 
-/* `(params) = value;` or `(params) { ... }`, after the name. */
+/* `(params) = value;` or `(params) { ... }`, with any types, after the name. */
 static Node* named_function(Parser* p, const Token* name) {
     Node* node = function(p, name);
     if (node->as.function.body->type == NODE_BLOCK)
@@ -813,17 +969,10 @@ static Node* def_declaration(Parser* p) {
     Token name = consume_name(p, "Expect variable name.");
     if (p->current.type == TokenDot) return method_declaration(p, node, name);
     node->as.name = name;
-    if (p->current.type != TokenLeftParen) return variable_declaration(p, node);
+    if (p->current.type != TokenLeftParen && p->current.type != TokenLess) return variable_declaration(p, node);
     node->type     = NODE_DEF_FUNCTION;
     node->as.value = named_function(p, &name);
     return finish(p, node);
-}
-
-/* Reports an error if the last token is the name of one of the nodes. */
-static void check_new_name(Parser* p, const NodeList* list, const char* error_msg) {
-    for (const Node* node = list->first; node != NULL; node = node->next) {
-        if (identifiers_equal(&p->previous, &node->as.name)) error(p, error_msg);
-    }
 }
 
 /* Reads a name if one is next and there is no error to recover from, or reports one. */
@@ -834,8 +983,9 @@ static bool match_name(Parser* p, const char* error_msg) {
 }
 
 static Node* struct_declaration(Parser* p) {
-    Node* node    = new_node_here(p, NODE_STRUCT);
-    node->as.name = consume_name(p, "Expect struct name");
+    Node* node               = new_node_here(p, NODE_STRUCT);
+    node->as.name            = consume_name(p, "Expect struct name");
+    node->as.type_parameters = type_parameters(p);
     p->function_depth++; /* the defaults are code of a function that sets them */
 
     NodeList* fields = &node->as.parts;
@@ -847,8 +997,9 @@ static Node* struct_declaration(Parser* p) {
             error(p, "Can't have more than 255 fields");
             break;
         }
-        Node* field    = new_node_here(p, NODE_FIELD);
-        field->as.name = last_token(p);
+        Node* field          = new_node_here(p, NODE_FIELD);
+        field->as.name       = last_token(p);
+        field->as.annotation = annotation(p);
         if (parser_match(p, TokenEqual)) {
             field->as.at    = last_token(p);
             field->as.value = expression(p);
@@ -861,7 +1012,7 @@ static Node* struct_declaration(Parser* p) {
     return finish(p, node);
 }
 
-/* The names of what a variant holds, after '('. They only document the enum. */
+/* The names and types of what a variant holds, after '('. The names only document the enum. */
 static void variant_values(Parser* p, NodeList* names) {
     do {
         if (names->count == UINT8_MAX) {
@@ -870,16 +1021,18 @@ static void variant_values(Parser* p, NodeList* names) {
         }
         if (!match_name(p, "Expect value name")) break;
         check_new_name(p, names, "This variant already has a value with this name");
-        Node* name    = new_node_here(p, NODE_NAME);
-        name->as.name = last_token(p);
-        node_list_add(names, name);
+        Node* name          = new_node_here(p, NODE_NAME);
+        name->as.name       = last_token(p);
+        name->as.annotation = annotation(p);
+        node_list_add(names, finish(p, name));
     } while (parser_match(p, TokenComma));
     parser_consume(p, TokenRightParen, "Expect ',' or ')' after value name");
 }
 
 static Node* enum_declaration(Parser* p) {
-    Node* node    = new_node_here(p, NODE_ENUM);
-    node->as.name = consume_name(p, "Expect enum name");
+    Node* node               = new_node_here(p, NODE_ENUM);
+    node->as.name            = consume_name(p, "Expect enum name");
+    node->as.type_parameters = type_parameters(p);
 
     NodeList* variants = &node->as.parts;
     parser_consume(p, TokenLeftBrace, "Expect '{' after enum name");
@@ -971,18 +1124,33 @@ static bool starts_statement(TokenType type) {
     }
 }
 
+/* Whether the next token is a 'def' that starts a type, if the ones before it belong to types. */
+static bool at_function_type(const Parser* p) {
+    if (p->current.type != TokenDef) return false;
+    switch (p->previous.type) {
+    case TokenColon: case TokenComma: case TokenLeftParen: case TokenLeftBracket:
+    case TokenLess: case TokenGreater: /* the end of a '->' */
+        return true;
+    default:
+        return false;
+    }
+}
+
 /*
  * After an error, skips to where the next statement probably starts. `depth` is
  * the brace depth the failed statement began at: braces opened inside it are
  * skipped whole, and the one closing the block around it is left alone.
  */
 static void synchronize(Parser* p, int depth) {
-    bool closed = false; /* whether a '}' that may end the statement was just skipped */
+    bool       closed = false; /* whether a '}' that may end the statement was just skipped */
+    ErrorPlace place  = p->error_place;
     while (p->current.type != TokenEof) {
+        if (p->previous.type == TokenColon && place == IN_SIGNATURE) place = IN_TYPE;
+        if (p->previous.type == TokenEqual || p->previous.type == TokenNeeds) place = IN_CODE;
         if (p->brace_depth <= depth) {
             if (closed || p->previous.type == TokenSemiColon) break;
             if (p->current.type == TokenRightBrace && depth > 0) break;
-            if (starts_statement(p->current.type)) break;
+            if (starts_statement(p->current.type) && !(place == IN_TYPE && at_function_type(p))) break;
         }
         parser_advance(p);
         closed = p->previous.type == TokenRightBrace && p->current.type != TokenElse &&
@@ -1038,7 +1206,7 @@ static Node* any_statement(Parser* p) {
 static Node* statement(Parser* p) {
     int   brace_depth = p->brace_depth;
     Node* node;
-    if (too_deep(p)) {
+    if (too_deep(p, CODE_TOO_DEEP)) {
         parser_advance(p);
         node = new_node_here(p, NODE_MISSING);
     } else {

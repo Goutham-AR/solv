@@ -1,0 +1,16 @@
+--- stdout
+>>> >>> >>> >>> >>> >>> >>> >>> >>> >>> >>> >>> >>> 1
+>>> >>> 
+--- stderr
+Operands must be numbers
+[line 1] in script
+f needs n > 0
+[line 1] in script
+Expected 1 argument but got 2
+[line 1] in script
+Operands must be numbers
+[line 1] in f()
+[line 1] in script
+[line 1] Error at end: Expect '=' or '{' before function body
+[line 1] Error at 'x': Already variable with this name in this scope
+--- exit 0

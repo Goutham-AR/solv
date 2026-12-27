@@ -61,14 +61,18 @@ add_executable(solv_stress_gc ${SRC_FILES} ${HEADER_FILES})
 target_compile_definitions(solv_stress_gc PRIVATE DEBUG_STRESS_GC)
 target_link_libraries(solv_stress_gc m)
 
-set(GC_TEST_FILES ${SRC_FILES})
-list(REMOVE_ITEM GC_TEST_FILES main.c)
-add_executable(gc_test ${CMAKE_SOURCE_DIR}/tests/gc_test.c ${GC_TEST_FILES})
+set(C_TEST_FILES ${SRC_FILES})
+list(REMOVE_ITEM C_TEST_FILES main.c)
+add_executable(gc_test ${CMAKE_SOURCE_DIR}/tests/gc_test.c ${C_TEST_FILES})
 target_include_directories(gc_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(gc_test m)
 
+add_executable(type_test ${CMAKE_SOURCE_DIR}/tests/type_test.c ${C_TEST_FILES})
+target_include_directories(type_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+target_link_libraries(type_test m)
+
 # Kept out of bin/, which is for solv itself
 set_target_properties(
-    solv_stress_gc gc_test
+    solv_stress_gc gc_test type_test
     PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}
 )

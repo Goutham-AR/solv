@@ -164,6 +164,7 @@ Token scanner_scan_token(Scanner* s) {
     case ';': return make_token(s, TokenSemiColon);
     case ',': return make_token(s, TokenComma);
     case '|': return make_token(s, TokenPipe);
+    case '?': return make_token(s, TokenQuestion);
     case '.':
         if (!match(s, '.')) return make_token(s, TokenDot);
         return make_token(s, match(s, '=') ? TokenDotDotEqual : TokenDotDot);
@@ -184,7 +185,18 @@ Token scanner_scan_token(Scanner* s) {
     return error_token(s, "Unexpected character");
 }
 
+Token scanner_join_arrow(Scanner* s, Token minus) {
+    return match(s, '>') ? make_token(s, TokenArrow) : minus;
+}
+
+Token scanner_split_greater_equal(Scanner* s) {
+    s->current--;
+    return make_token(s, TokenGreater);
+}
+
 bool identifiers_equal(const Token* a, const Token* b) {
     if (a->length != b->length) return false;
     return memcmp(a->start, b->start, (size_t)a->length) == 0;
 }
+
+bool is_self(const Token* name) { return name->length == 4 && memcmp(name->start, "self", 4) == 0; }

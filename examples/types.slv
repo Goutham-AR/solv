@@ -1,0 +1,81 @@
+// =============================================
+//  Types in solv
+// =============================================
+
+// Types are optional, and nothing checks them yet: they only document the code.
+
+// The type of a variable comes after its name
+def answer: number = 42;
+def greeting: string = "hello";
+
+// A '?' allows nil, too
+def nobody: string? = nil;
+print(nobody);    // Nil
+
+// Functions have types for the parameters, and for the result after '->'
+def add(a: number, b: number) -> number = a + b;
+def withdraw(balance: number, amount: number) -> number
+  needs amount <= balance { balance - amount }
+def twice = def(x: number) -> number { x * 2 };
+print(add(answer, 1));      // 43
+print(withdraw(10, 4));     // 6
+print(twice(4));            // 8
+
+// Fields and parameters without a type can stand next to others. `self` never has one.
+struct Dog { name: string, age = 0, owner: string? = nil }
+def Dog.greet(self, greeting: string) -> string = greeting + ", " + self.name;
+
+def best: Dog? = nil;
+best = Dog { name: "Rex" };
+print(best);                    // Dog {name: "Rex", age: 0, owner: Nil}
+print(best.greet(greeting));    // hello, Rex
+
+enum Shape { Circle(radius: number), Rect(width: number, height: number), Empty }
+def Shape.area(self) -> number = match self {
+  Shape.Circle(r)  => 3.14 * r * r,
+  Shape.Rect(w, h) => w * h,
+  Shape.Empty      => 0,
+};
+print(Shape.Rect(4, 5).area());    // 20
+
+// Lists are [T], maps are {K: V}
+def primes: [number] = [2, 3, 5];
+def ages: {string: number} = {"Rex": 3, "Bo": 5};
+def ages_of(names: [string]) -> {string: number?} {
+  def found: {string: number?} = {};
+  for name in names { found[name] = if has(ages, name) { ages[name] } else { nil }; }
+  found
+}
+print(ages_of(["Bo", "Kim"]));    // {"Bo": 5, "Kim": Nil}
+
+// The names in '<' and '>' stand for any type
+struct Stack<T> { items: [T] = [] }
+def Stack.push(self, value: T) { push(self.items, value); }
+
+def numbers: Stack<number> = Stack {};
+numbers.push(1);
+numbers.push(2);
+print(numbers);    // Stack {items: [1, 2]}
+
+enum Result<T, E> { Ok(value: T), Err(error: E) }
+def divide(a: number, b: number) -> Result<number, string> =
+  if b == 0 { Result.Err("division by zero") } else { Result.Ok(a / b) };
+print(divide(6, 3));    // Result.Ok(2)
+print(divide(1, 0));    // Result.Err("division by zero")
+
+// The type of a function is def(...) -> result, or def(...) if it gives nothing back
+def map<T, U>(list: [T], f: def(T) -> U) -> [U] {
+  def result: [U] = [];
+  for item in list { push(result, f(item)); }
+  result
+}
+print(map(primes, twice));    // [4, 6, 10]
+
+def each<T>(list: [T], action: def(T)) { for item in list { action(item); } }
+each(["a", "b"], def(text: string) { print(text); });    // a, then b
+
+// '?' belongs to the type right before it. Brackets change that.
+def find: def(string) -> number? = def(name: string) -> number? = ages_of([name])[name];
+def on_change: (def(number) -> number)? = nil;
+print(find("Kim"));    // Nil
+print(on_change);      // Nil

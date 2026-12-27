@@ -1,0 +1,25 @@
+// One error for each of these: a 'def' in a type starts no statement, also after an error.
+def a(x: 5, f: def(number) -> number) { return 1; }
+def b(x number, f: def(def(number)) -> def()) -> def() { return 1; }
+def c(5, f: def(number, def()) -> [def()]) { return 1; }
+def d<1>(f: def(number)) { return 1; }
+def e: [5, def() -> number] = 1;
+def f: def(5, def()) -> def() = def() = 1;
+def g: Stack<5, def(), def() -> def()> = 1;
+def h() -> {5: def() -> number} { return 1; }
+def i() -> {number: 5} { return 1; }
+def j(f: def() -> 5, g: def()) = 1;
+struct K { a: 5, b: def() -> number }
+enum L { A(a: 5, b: def()), B }
+
+// But one after a type without its end does, and so does one in a value.
+def m: number
+def n: = 1;
+def o: [number
+def p: = 1;
+def q(x: number
+def r: = 1;
+def s: 5 = if true { def t: = 1; };
+def u: 5 = def() { + };
+def v(x: 5) needs (def() = +)() { }
+def after: = 1;

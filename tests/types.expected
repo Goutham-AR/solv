@@ -1,0 +1,54 @@
+--- stdout
+3
+now
+Nil
+3
+6
+hey!
+2
+Nil
+9
+6
+2.5
+8
+12
+2
+2
+Dog {name: "Rex", age: 0, owner: Nil, tricks: []}
+Bo
+Shape.Rect(2, 3)
+6
+Stack {items: [2, 4]}
+[False, True]
+Result.Ok(1)
+Pair {first: [1], second: Nil}
+Stack {items: []}
+Stack {items: []}
+Nil
+Stack {items: []}
+Stack {items: []}
+1
+G {x: Stack {items: []}, y: Nil}
+[[1], [2]]
+{"Rex": 3}
+{"a": {1: [Nil]}}
+Nil
+4
+{"a": 1}
+{"b": 2}
+[{"a": 1}, {"b": 2}]
+Nil
+Nil
+[1]
+1
+2
+3
+1
+0
+1
+0
+5
+6
+8
+--- stderr
+--- exit 0

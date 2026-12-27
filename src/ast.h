@@ -58,14 +58,21 @@ typedef enum {
     NODE_WHILE,                /* loop: condition, body */
     NODE_FOR,                  /* loop: start, condition and step, which can be NULL, body */
     NODE_FOR_IN,               /* loop: name, in, list, body */
-    NODE_DEF_VARIABLE,         /* name, value: NULL if there is none */
+    NODE_DEF_VARIABLE,         /* name, annotation, value: NULL if there is none */
     NODE_DEF_FUNCTION,         /* name, value: a FUNCTION */
     NODE_DEF_METHOD,           /* method */
-    NODE_STRUCT,               /* name, parts: FIELD */
-    NODE_FIELD,                /* name, at: the '=', value: the default, or NULL if there is none */
-    NODE_ENUM,                 /* name, parts: VARIANT */
+    NODE_STRUCT,               /* name, type_parameters, parts: FIELD */
+    NODE_FIELD,                /* name, annotation, at: the '=', value: the default, or NULL if there is none */
+    NODE_ENUM,                 /* name, type_parameters, parts: VARIANT */
     NODE_VARIANT,              /* name, parts: a NAME for each value it holds */
-    NODE_NAME,                 /* name. A parameter, too */
+    NODE_NAME,                 /* name, annotation. A parameter or type parameter, too */
+
+    /* Types. A MISSING can be in place of any of them. Nothing uses them yet. */
+    NODE_NAME_TYPE,     /* name, parts: the types in '<' and '>' */
+    NODE_LIST_TYPE,     /* value: the type of the elements */
+    NODE_MAP_TYPE,      /* key, value: the types of those */
+    NODE_FUNCTION_TYPE, /* parts: the types of the parameters, value: that of the result, or NULL */
+    NODE_OPTIONAL_TYPE, /* value: the type before the '?' */
 } NodeType;
 
 typedef struct Node Node;
@@ -100,6 +107,8 @@ struct Node {
             Node*     key;
             Node*     value;
             NodeList  parts;
+            Node*     annotation;      /* the type after the ':', or NULL if there is none */
+            NodeList  type_parameters; /* a NAME for each */
         };
         struct {
             Node* pattern;
@@ -117,9 +126,11 @@ struct Node {
         } pattern;
         struct {
             Token    name; /* for stack traces, empty for a function without a name */
+            NodeList type_parameters; /* a NAME for each */
             NodeList parameters;
-            Node*    needs; /* the condition, or NULL if there is none */
-            Node*    body;  /* a BLOCK, or the expression after '=' */
+            Node*    result; /* its type, or NULL if there is none */
+            Node*    needs;  /* the condition, or NULL if there is none */
+            Node*    body;   /* a BLOCK, or the expression after '=' */
         } function;
         struct {
             Token type; /* the name of the struct or enum */

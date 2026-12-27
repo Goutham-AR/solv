@@ -47,8 +47,6 @@ typedef struct {
 
 /* For locals that a program can't use, because no identifier matches it. */
 static const Token NO_NAME = {.type = TokenIdentifier, .start = "", .length = 0, .line = 0};
-/* An ordinary name, except that a function with it as first parameter is called on a value. */
-static const Token SELF = {.type = TokenIdentifier, .start = "self", .length = 4, .line = 0};
 
 /* The code from here on comes from what follows `token`. */
 static void at(Generator* g, Token token) { g->previous = token; }
@@ -730,7 +728,7 @@ static void end_closure(Generator* g) {
 
 static void parameters(Generator* g, const NodeList* list) {
     ObjFunction* function = g->compiler->function;
-    if (list->count > 0) function->has_self = identifiers_equal(&list->first->as.name, &SELF);
+    if (list->count > 0) function->has_self = is_self(&list->first->as.name);
     function->arity = list->count;
     for (const Node* parameter = list->first; parameter != NULL; parameter = parameter->next) {
         at(g, parameter->as.name);

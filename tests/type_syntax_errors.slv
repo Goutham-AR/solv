@@ -1,0 +1,91 @@
+def a: = 1;
+def b: 5 = 1;
+def c: "number" = 1;
+def d: nil = 1;
+def e: [number = 1;
+def f: [] = 1;
+def g: {string} = 1;
+def h: {string: } = 1;
+def i: {string: number, number: string} = 1;
+def j: {} = 1;
+def k: Stack<> = 1;
+def l: Stack<number = 1;
+def m: Stack<number, > = 1;
+def n: Stack<number string> = 1;
+def o: number?? = 1;
+def p: (number?)? = 1;
+def q: def() -> number?? = 1;
+def r: ? = 1;
+def s: (number = 1;
+def t: () = 1;
+def u: def = 1;
+def v: def(number = 1;
+def w: def(number,) = 1;
+def x: def(a: number) = 1;
+def y: def() -> = 1;
+def z: number string = 1;
+def a: number
+def b: Stack<number>== 1;
+def c: Stack<number>=> 1;
+def d(x: ) { return 1; }
+def e(x: 5) { return 1; }
+def f(x number) { return 1; }
+def g(: number) { return 1; }
+def h(x) -> { return 1; }
+def i(x) -> { 1 }
+def j(x) -> = 1;
+def k(x) -> 5 { return 1; }
+def l(x) -> {string: } { return 1; }
+def m(x) -> {string: [number} { return 1; }
+def n(x) -> {string: number}
+def o(x) - > number { return 1; }
+def p(x) > number { return 1; }
+def q(x): number { return 1; }
+def r(x) needs x -> number { return 1; }
+def s(x) = 1 -> number;
+def t(x) -> number -> number { return 1; }
+def u(self: Dog) { return 1; }
+def Dog.v(self: Dog, x) { return 1; }
+def Dog.w(x, self: Dog) = 1;
+def<T>(x: T) = 1;
+print(def<T>(x: T) = 1);
+def x<>(a) = 1;
+def y<T, T>(a: T) { return 1; }
+def z<T, U, T>(a: T) { return 1; }
+def a<T,>(a: T) = 1;
+def b<T U>(a: T) = 1;
+def c<1>(a) = 1;
+def d<[T]>(a) = 1;
+def e<T(a: T) = 1;
+def f<T> = 1;
+def g<T>: T = 1;
+def Stack<T>.h(self) { return 1; }
+def Stack.i<T, T>(self) { return 1; }
+struct A<> { a: T }
+struct A<T, T> { a: T }
+struct A { a: }
+struct A { a: 5, b }
+struct A { a: number b }
+struct A { a = 1: number }
+struct A<T>= { a }
+enum A<> { B }
+enum A<T, T> { B(x: T) }
+enum A { B(x: ) }
+enum A { B(x: number y) }
+enum A { B(number: number, number: string) }
+enum A { B(: number) }
+enum A { B: number }
+return: number;
+x: number = 1;
+for x: number in [] { }
+for def x: in [] { }
+def a: number = 1;
+1 -> 2;
+1 ? 2;
+print(Stack<number>.new());
+print(Stack<number>());
+{ def f(a: number) { def g(b: 5) { } } def h: = 1; def h: number = 1; def h: number = 2; }
+{ def T<T>(T: T, T: T) { } }
+{ def f = 1; def f<T, U>(x: T) { + } def f<T, T>(x: T) { + } }
+{ def f = 1; struct f<T> { a: T, b: } }
+def fine: number = 1; }

@@ -1,0 +1,13 @@
+--- stdout
+--- stderr
+[line 2] Error at 'number': Too many types, expressions or blocks inside each other
+[line 3] Error at 'a': Too many types, expressions or blocks inside each other
+[line 4] Error at 'number': Too many types, expressions or blocks inside each other
+[line 5] Error at 'number': Too many types, expressions or blocks inside each other
+[line 6] Error at 'number': Too many types, expressions or blocks inside each other
+[line 7] Error at 'number': Too many types, expressions or blocks inside each other
+[line 8] Error at 'number': Too many types, expressions or blocks inside each other
+[line 9] Error at 'a': Too many types, expressions or blocks inside each other
+[line 10] Error at '[': Too many types, expressions or blocks inside each other
+[line 11] Error at '=': Expect a type
+--- exit 65

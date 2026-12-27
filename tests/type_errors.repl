@@ -1,0 +1,14 @@
+struct Stack<T> { items: [T] = [] }
+def number = 1;
+def s: Stack<number> = Stack<number> {};
+def s: Stack<number> = Stack {};
+s;
+def f(n: number) -> number needs n > 0 = n;
+f(0);
+f(1, 2);
+f("not a number");
+def f(n: number) -> number
+def g<T>(x: T) -> T { x }
+g({"a": 1});
+if 1 < 2 { print(g(1)); }
+{ def x: number = 1; def x: string = "a"; }

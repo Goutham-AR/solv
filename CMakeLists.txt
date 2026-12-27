@@ -30,3 +30,4 @@ add_test(
     COMMAND ${CMAKE_CURRENT_SOURCE_DIR}/tests/run_tests.sh $<TARGET_FILE:solv_stress_gc>
 )
 add_test(NAME gc COMMAND gc_test)
+add_test(NAME types COMMAND type_test)

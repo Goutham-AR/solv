@@ -1,0 +1,45 @@
+--- stdout
+True
+False
+False
+True
+Stack {items: [], full: True, empty: False}
+True
+False
+True
+False
+True
+[True, True]
+{True: True}
+True
+2
+-1
+True
+True
+2
+block
+other block
+0
+{}
+{"a": True, "b": False}
+2
+3
+Stack {items: [1], full: False, empty: False}
+5
+{"a": 1}
+{"a": {"b": 1}}
+{"a": 1}
+typed in a condition
+{"key": 1}
+True
+Stack {items: ["key"], full: True, empty: False}
+{"key": 1}
+{"k": 1}
+True
+True
+before
+--- stderr
+Operands must be numbers
+[line 54] in fails()
+[line 56] in script
+--- exit 70

@@ -1,0 +1,56 @@
+// '<', '>', ':', '{' and '-' mean the same as before outside of types.
+
+// '<' and '>' compare, also right after types and in the code of typed functions
+def a: number = 1;
+def b: number = 2;
+def number = 1;
+struct Stack<T> { items: [T] = [], full: bool = 1 < 2, empty: bool = 1 >= 2 }
+def less: bool = a < b;
+def not_less: bool=a>=b;
+def smaller<T>(x: T, y: T) -> bool = x < y;
+def between(x: number) -> bool needs a < b = a <= x and x < b;
+print(less); print(not_less); print(smaller(2, 1)); print(between(1));
+print(Stack {});
+print(a<b); print(a>b); print(a<=b); print(a>=b); print((a<b)==(b>a));
+print([a<b, b>a]); print({a<b: b>=a}); print(smaller(a, b) == a<b);
+
+// '-' and '>' only make '->' where a result type can be
+def minus(a: number, b: number) -> number = a-b;
+def negative(a: number) -> number = -a;
+def positive(n: number) -> bool = n>-1;
+print(minus(3, 1)); print(negative(1)); print(positive(0)); print(1>-1); print(a - -1);
+
+// '{' starts blocks, maps and structs
+if a < b { print("block"); }
+if a < number { print("wrong"); } else { print("other block"); }
+while a < b { a = a + 1; }
+for def i: number = 0; i < 1; i = i + 1 { print(i); }
+def empty: {string: number} = {};
+def full: {string: bool} = {"a": 1 < 2, "b": if 1 < 2 { false } else { true }};
+def blocky: number = if true { 1; 2 };
+def picked: number = if number < 2 { 3 } else { 4 };
+def made: Stack<number> = Stack { items: [1], full: 1 > 2 };
+print(empty); print(full); print(blocky); print(picked); print(made);
+def body() -> number { { 5 } }
+def map() -> {string: number} { ({"a": 1}) }
+def map_of_maps() -> {string: {string: number}} = { "a": { "b": 1 } };
+def untyped() { ({"a": 1}) }
+print(body()); print(map()); print(map_of_maps()); print(untyped());
+if (def(x: {string: number}) -> bool { x["a"] < 2 })({"a": 1}) { print("typed in a condition"); }
+
+// ':' in maps and struct values, with names that are also those of types
+def string = "key";
+print({string: number}); print({string: number < 2}["key"]);
+print(Stack { items: [string], full: number < 2 });
+print(match number { 1 => ({string: 1}), _ => ({string: 2}) });
+
+// In a block, the last line is its value
+def last_map() -> any { def string: string = "k"; ({string: 1}) }
+def last_function() -> def(number) -> bool { def(x: number) -> bool { x < 1 } }
+def last_compare(x: number, y: number) -> bool { x < y }
+print(last_map()); print(last_function()(0)); print(last_compare(1, 2));
+
+// As a value, `Stack<number> {}` still compares with '<' and '>', and makes no struct
+def fails() = Stack<number> {};
+print("before");
+fails();

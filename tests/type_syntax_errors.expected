@@ -1,0 +1,97 @@
+--- stdout
+--- stderr
+[line 1] Error at '=': Expect a type
+[line 2] Error at '5': Expect a type
+[line 3] Error at '"number"': Expect a type
+[line 4] Error at 'nil': Expect a type
+[line 5] Error at '=': Expect ']' after type of list elements
+[line 6] Error at ']': Expect a type
+[line 7] Error at '}': Expect ':' after type of map keys
+[line 8] Error at '}': Expect a type
+[line 9] Error at ',': Expect '}' after type of map values
+[line 10] Error at '}': Expect a type
+[line 11] Error at '>': Expect a type
+[line 12] Error at '=': Expect ',' or '>' after type
+[line 13] Error at '>': Expect a type
+[line 14] Error at 'string': Expect ',' or '>' after type
+[line 15] Error at '?': This type already includes nil
+[line 16] Error at '?': This type already includes nil
+[line 17] Error at '?': This type already includes nil
+[line 18] Error at '?': Expect a type
+[line 19] Error at '=': Expect ')' after type
+[line 20] Error at ')': Expect a type
+[line 21] Error at '=': Expect '(' after 'def' in a type
+[line 22] Error at '=': Expect ',' or ')' after parameter type
+[line 23] Error at ')': Expect a type
+[line 24] Error at ':': Expect ',' or ')' after parameter type
+[line 25] Error at '=': Expect a type
+[line 26] Error at 'string': Expect ';' after variable declaration
+[line 28] Error at 'def': Expect ';' after variable declaration
+[line 28] Error at '==': Expect ';' after variable declaration
+[line 29] Error at '=>': Expect ';' after variable declaration
+[line 30] Error at ')': Expect a type
+[line 31] Error at '5': Expect a type
+[line 32] Error at 'number': Expect ')' after parameters
+[line 33] Error at ':': Expect parameter name
+[line 34] Error at 'return': Expect a type
+[line 35] Error at '1': Expect a type
+[line 36] Error at '=': Expect a type
+[line 37] Error at '5': Expect a type
+[line 38] Error at '}': Expect a type
+[line 39] Error at '}': Expect ']' after type of list elements
+[line 41] Error at 'def': Expect '=' or '{' before function body
+[line 41] Error at '-': Expect '=' or '{' before function body
+[line 42] Error at '>': Expect '=' or '{' before function body
+[line 43] Error at ':': Expect '=' or '{' before function body
+[line 44] Error at '>': Expect expression
+[line 45] Error at '>': Expect expression
+[line 46] Error at '-': Expect '=' or '{' before function body
+[line 47] Error at ':': 'self' can't have a type
+[line 48] Error at ':': 'self' can't have a type
+[line 49] Error at ':': 'self' can't have a type
+[line 50] Error at '<': Expect variable name.
+[line 51] Error at '<': Expect '(' before parameters
+[line 52] Error at '>': Expect type parameter name
+[line 53] Error at 'T': There is already a type parameter with this name
+[line 54] Error at 'T': There is already a type parameter with this name
+[line 55] Error at '>': Expect type parameter name
+[line 56] Error at 'U': Expect ',' or '>' after type parameter
+[line 57] Error at '1': Expect type parameter name
+[line 58] Error at '[': Expect type parameter name
+[line 59] Error at '(': Expect ',' or '>' after type parameter
+[line 60] Error at '=': Expect '(' before parameters
+[line 61] Error at ':': Expect '(' before parameters
+[line 62] Error at '.': Expect '(' before parameters
+[line 63] Error at 'T': There is already a type parameter with this name
+[line 64] Error at '>': Expect type parameter name
+[line 65] Error at 'T': There is already a type parameter with this name
+[line 66] Error at '}': Expect a type
+[line 67] Error at '5': Expect a type
+[line 68] Error at 'b': Expect ',' or '}' after field
+[line 69] Error at ':': Expect ',' or '}' after field
+[line 70] Error at '=': Expect '{' after struct name
+[line 71] Error at '>': Expect type parameter name
+[line 72] Error at 'T': There is already a type parameter with this name
+[line 73] Error at ')': Expect a type
+[line 74] Error at 'y': Expect ',' or ')' after value name
+[line 75] Error at 'number': This variant already has a value with this name
+[line 76] Error at ':': Expect value name
+[line 77] Error at ':': Expect ',' or '}' after variant
+[line 78] Error at 'return': Can't return from top-level code
+[line 79] Error at ':': Expect ';' after expression, or brackets around a map or struct here
+[line 80] Error at ':': Expect ';' after loop initializer
+[line 81] Error at 'in': Expect a type
+[line 83] Error at '>': Expect expression
+[line 84] Error at '?': Expect ';' after expression
+[line 85] Error at '.': Expect expression
+[line 86] Error at ')': Expect expression
+[line 87] Error at '5': Expect a type
+[line 87] Error at '=': Expect a type
+[line 87] Error at 'h': Already variable with this name in this scope
+[line 87] Error at 'h': Already variable with this name in this scope
+[line 88] Error at 'T': Already variable with this name in this scope
+[line 89] Error at 'f': Already variable with this name in this scope
+[line 89] Error at 'f': Already variable with this name in this scope
+[line 90] Error at 'f': Already variable with this name in this scope
+[line 91] Error at '}': Unmatched '}'
+--- exit 65
