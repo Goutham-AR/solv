@@ -1,0 +1,7 @@
+def kept = if true { enum Local { Not, Has(value) } Local };
+def v = kept.Has("a" + "b");
+[1]; "c" + "d";
+print(kept); print(v); print(match v { kept.Has(x) => x });
+kept = nil;
+[1]; "c" + "d";
+print(v);

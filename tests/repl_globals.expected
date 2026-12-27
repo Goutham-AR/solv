@@ -4,6 +4,7 @@
 >>> >>> 6
 >>> 
 --- stderr
-Undefined variable 'missing'.
-[line 1] in script
+[line 1] There is nothing called missing
+    print(missing);
+          ^^^^^^^
 --- exit 0

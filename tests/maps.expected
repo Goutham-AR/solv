@@ -13,7 +13,12 @@ fraction
 negative
 False
 False
-{1: "number", "1": "string", True: "boolean", 1.5: "fraction", -2: "negative"}
+{1: "number", 1.5: "fraction", -2: "negative"}
+{"1": "string", "true": "word"}
+{True: "boolean"}
+False
+False
+False
 zero
 zero
 {"Zoe": 1, "ab": 2}
@@ -29,7 +34,6 @@ block
 {"r": 1}
 {"arm": 1}
 block
-Nil
 42
 {"a": 2, "b": 1}
 9999

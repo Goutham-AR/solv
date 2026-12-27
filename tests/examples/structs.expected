@@ -1,0 +1,19 @@
+--- stdout
+structs.slv: no type errors
+--- stderr
+--- exit 0
+=== run
+--- stdout
+Rex says woof
+Dog {name: "Rex", age: 4, tricks: ["sit", "roll"]}
+Dog {name: "Bo", age: 0, tricks: []}
+True
+True
+not the same
+three
+two
+1
+one
+Nil
+--- stderr
+--- exit 0

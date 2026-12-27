@@ -1,0 +1,16 @@
+--- stdout
+values.slv: no type errors
+--- stderr
+--- exit 0
+=== run
+--- stdout
+25
+pass
+B
+a few
+a greeting
+the answer
+another number
+70
+--- stderr
+--- exit 0

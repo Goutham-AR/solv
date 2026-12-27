@@ -52,8 +52,8 @@ void check_parameter_names(Checker* c, const Scope* scope) {
         if (built_in_type(name) != NULL)
             report_token(c, name, "%N is a built-in type, so this type parameter needs another name", name);
         else if (other->info != NULL)
-            report_token(c, name, "%N is already %s on line %d, so this type parameter needs another name", name,
-                         is_enum(other->info) ? "an enum" : "a struct", other->name.line);
+            report_token(c, name, "%N is already %s %s, so this type parameter needs another name", name,
+                         is_enum(other->info) ? "an enum" : "a struct", where_defined(c, &other->name));
         else
             report_token(c, name, "%N is already a type parameter of %N, so this one needs another name", name,
                          &other->type->as.parameter.owner);
@@ -142,6 +142,34 @@ void check_keys(Checker* c) {
         const Type* parameter = check->parameter;
         if (!parameter->as.parameter.is_key || fits_as_key(check->type)) continue;
         report_key(c, check->node, parameter, check->type);
+    }
+}
+
+/*
+ * Tells that this program has a method for a struct or enum of an earlier one. Values of
+ * that exist already, so the method can't ask for more of its type parameters.
+ */
+void extend_earlier(Checker* c, TypeInfo* info) {
+    if (info->extended_in == c->program) return; /* or a method before this one could have marked them already */
+    info->extended_in = c->program;
+    for (int i = 0; i < info->scope->parameter_count; i++)
+        info->scope->parameters[i]->as.parameter.was_key = info->scope->parameters[i]->as.parameter.is_key;
+}
+
+/* Reports the methods that do. */
+void check_extended(Checker* c) {
+    for (const Function* method = c->globals.methods; method != NULL; method = method->next) {
+        if (!in_this_program(c, method->name.start)) break;
+        const TypeInfo* info = method->info;
+        if (info == NULL || info->extended_in != c->program) continue;
+        for (int i = 0; i < info->scope->parameter_count; i++) {
+            Type*        parameter = info->scope->parameters[i];
+            const Token* name      = &parameter->as.parameter.name;
+            if (!parameter->as.parameter.is_key || parameter->as.parameter.was_key) continue;
+            report_token(c, &method->name, "This uses %N for the keys of a map, but values of %N can already exist with any type for it. "
+                                           "Define %N again, together with this method", name, &info->name, &info->name);
+            parameter->as.parameter.was_key = true; /* one message is enough */
+        }
     }
 }
 

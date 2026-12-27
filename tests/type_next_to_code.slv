@@ -7,12 +7,13 @@ def number = 1;
 struct Stack<T> { items: [T] = [], full: bool = 1 < 2, empty: bool = 1 >= 2 }
 def less: bool = a < b;
 def not_less: bool=a>=b;
-def smaller<T>(x: T, y: T) -> bool = x < y;
+def smaller<T>(x: T, y: T, less: def(T, T) -> bool) -> bool = less(x, y);
+def is_less = def(x: number, y: number) = x<y;
 def between(x: number) -> bool needs a < b = a <= x and x < b;
-print(less); print(not_less); print(smaller(2, 1)); print(between(1));
-print(Stack {});
+print(less); print(not_less); print(smaller(2, 1, is_less)); print(between(1));
+{ def s: Stack<string> = Stack {}; print(s); }
 print(a<b); print(a>b); print(a<=b); print(a>=b); print((a<b)==(b>a));
-print([a<b, b>a]); print({a<b: b>=a}); print(smaller(a, b) == a<b);
+print([a<b, b>a]); print({a<b: b>=a}); print(smaller(a, b, is_less) == a<b);
 
 // '-' and '>' only make '->' where a result type can be
 def minus(a: number, b: number) -> number = a-b;
@@ -27,15 +28,15 @@ while a < b { a = a + 1; }
 for def i: number = 0; i < 1; i = i + 1 { print(i); }
 def empty: {string: number} = {};
 def full: {string: bool} = {"a": 1 < 2, "b": if 1 < 2 { false } else { true }};
-def blocky: number = if true { 1; 2 };
+def blocky: number = if true { 1; 2 } else { 3 };
 def picked: number = if number < 2 { 3 } else { 4 };
 def made: Stack<number> = Stack { items: [1], full: 1 > 2 };
 print(empty); print(full); print(blocky); print(picked); print(made);
 def body() -> number { { 5 } }
 def map() -> {string: number} { ({"a": 1}) }
 def map_of_maps() -> {string: {string: number}} = { "a": { "b": 1 } };
-def untyped() { ({"a": 1}) }
-print(body()); print(map()); print(map_of_maps()); print(untyped());
+def nothing() { ({"a": 1}) }
+print(body()); print(map()); print(map_of_maps()); nothing();
 if (def(x: {string: number}) -> bool { x["a"] < 2 })({"a": 1}) { print("typed in a condition"); }
 
 // ':' in maps and struct values, with names that are also those of types
@@ -50,7 +51,5 @@ def last_function() -> def(number) -> bool { def(x: number) -> bool { x < 1 } }
 def last_compare(x: number, y: number) -> bool { x < y }
 print(last_map()); print(last_function()(0)); print(last_compare(1, 2));
 
-// As a value, `Stack<number> {}` still compares with '<' and '>', and makes no struct
-def fails() = Stack<number> {};
-print("before");
-fails();
+// Without a space, on both sides of a name
+print(a<b and b>a); print([a<b][0]);

@@ -3,7 +3,6 @@ global
 2
 <fn named>
 unnamed!
-<fn print>
 constant
 <fn inner>
 local-argumentlocal-argument
@@ -16,7 +15,7 @@ changed
 changed-nested
 called-once
 forgotten
-Nil
+again
 bottom
 True
 True
@@ -30,12 +29,11 @@ first
 second
 only
 taken
-[Nil]
+[""]
 temporary
-<struct Thing>
 [Thing {a: "aa!", b: "default!", c: ["default"]}, "arg", "default"]
 Thing {a: "b!", b: "default!", c: "c!"}
-[Thing {a: "b!", b: "default!", c: "c!"}, 1, "default"]
-[Thing {a: "temp", b: "default!", c: ["default"]}, "last", "default"]
+[Local {a: "b!", b: "inside!", c: ["inside"]}, 1, "inside"]
+[Local {a: "b!", b: "inside!", c: ["inside"]}, "last", "inside"]
 --- stderr
 --- exit 0

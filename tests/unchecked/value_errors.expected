@@ -1,0 +1,26 @@
+--- stdout
+>>> >>> >>> >>> >>> >>> >>> >>> >>> >>> 2
+>>> >>> >>> >>> hi
+>>> <fn print>
+>>> nil
+Nil
+>>> 
+--- stderr
+nothing in this match fits 9
+[line 1] in script
+nothing in this match fits "9"
+[line 1] in script
+nothing in this match fits 9
+[line 1] in script
+withdraw needs amount > 0 and amount <= balance
+[line 1] in script
+anonymous function needs n > 0
+[line 1] in script
+Operands must be numbers
+[line 1] in bad()
+[line 1] in script
+Operands must be two numbers or two strings
+[line 1] in script
+Expected 1 argument but got 2
+[line 1] in script
+--- exit 0

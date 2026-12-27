@@ -1,0 +1,24 @@
+--- stdout
+collections.slv: no type errors
+--- stderr
+--- exit 0
+=== run
+--- stdout
+[90, 75, 85, 60]
+90
+4
+77.5
+30
+False
+Asha
+30
+Ravi
+28
+Mia
+31
+[1, 4, 9]
+{"to": 2, "be": 2, "or": 1, "not": 1}
+Asha
+1
+--- stderr
+--- exit 0

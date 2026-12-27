@@ -14,6 +14,7 @@ typedef enum {
     OBJ_NATIVE,
     OBJ_CLOSURE,
     OBJ_UPVALUE,
+    OBJ_GLOBAL,
     OBJ_LIST,
     OBJ_MAP,
     OBJ_STRUCT,

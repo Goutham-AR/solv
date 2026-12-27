@@ -1,0 +1,6 @@
+--- stdout
+--- stderr
+[line 5] b must be a number, but this is a string
+    print(add(1, "2"));
+                 ^^^
+--- exit 65

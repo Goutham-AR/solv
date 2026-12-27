@@ -1,0 +1,24 @@
+--- stdout
+types.slv: no type errors
+--- stderr
+--- exit 0
+=== run
+--- stdout
+Nil
+43
+6
+8
+Dog {name: "Rex", age: 0, owner: Nil}
+hello, Rex
+20
+{"Bo": 5, "Kim": Nil}
+Stack {items: [1, 2]}
+Result.Ok(2)
+Result.Err("division by zero")
+[4, 6, 10]
+a
+b
+Nil
+Nil
+--- stderr
+--- exit 0

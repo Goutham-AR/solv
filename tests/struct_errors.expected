@@ -1,69 +1,99 @@
 --- stdout
->>> >>> >>> >>> >>> >>> >>> >>> >>> >>> >>> >>> >>> >>> >>> >>> >>> >>> >>> >>> >>> >>> >>> >>> >>> >>> >>> >>> >>> >>> >>> >>> >>> >>> >>> >>> >>> >>> >>> >>> Dog {name: "Rex", age: 0}
+>>> >>> >>> >>> >>> >>> >>> >>> >>> >>> >>> >>> >>> >>> >>> >>> >>> >>> >>> >>> >>> >>> >>> >>> >>> >>> >>> >>> >>> >>> >>> >>> >>> >>> >>> >>> >>> >>> >>> >>> >>> >>> Dog {name: "Rex", age: 0}
 Dog {name: "still works", age: 0}
 >>> 
 --- stderr
-This Dog needs a value for name
-[line 1] in script
-This Dog needs a value for name
-[line 1] in script
-Dog has no field called size
-[line 1] in script
-This Dog gets the field name twice
-[line 1] in script
-Dog.speak is a method, not a field
-[line 1] in script
-Dog has no field or method called size
-[line 1] in script
-Dog has no field called size
-[line 1] in script
-Dog has no field or method called size
-[line 1] in script
-Dog.speak is a method, not a field
-[line 1] in script
-Dog.speak is a method, so it can only be called
-[line 1] in script
-Expected 0 arguments but got 1
-[line 1] in script
-Dog.new has no self, so it is called on the struct and not on a value
-[line 1] in script
-Can only call functions
-[line 1] in script
-Dog.speak has self, so it is called on a value and not on the struct
-[line 1] in script
-Dog.speak has self, so it is called on a value and not on the struct
-[line 1] in script
-Dog is the struct itself, only its values have the field name
-[line 1] in script
-Only the fields of a struct's values can be changed
-[line 1] in script
-Dog has no field or method called nothing
-[line 1] in script
-Expected 1 argument but got 0
-[line 1] in script
-Dog is a struct, so it is created with its fields: Dog { ... }
-[line 1] in script
-Only a struct can be created with { }
-[line 1] in script
-Only structs have fields and methods
-[line 1] in script
-Only the fields of a struct's values can be changed
-[line 1] in script
-Only structs have fields and methods
-[line 1] in script
-Only structs have fields and methods
-[line 1] in script
-Dog already has a field called name
-[line 1] in script
-Only structs can have methods
-[line 1] in script
-Operands must be two numbers or two strings
-[line 1] in Dog.fail()
-[line 1] in script
+[line 1] This Dog needs a value for name
+    Dog {};
+    ^^^
+[line 1] This Dog needs a value for name
+    Dog { age: 1 };
+    ^^^
+[line 1] Dog has no field called size
+    Dog { name: "a", size: 2 };
+                     ^^^^
+[line 1] name already has a value here
+    Dog { name: "a", name: "b" };
+                     ^^^^
+[line 1] Dog has no field called speak
+    Dog { name: "a", speak: 1 };
+                     ^^^^^
+[line 1] Dog has no field or method called size
+    rex.size;
+        ^^^^
+[line 1] Dog has no field called size
+    rex.size = 1;
+        ^^^^
+[line 1] Dog has no field or method called size
+    rex.size();
+        ^^^^
+[line 1] speak is a method, so it can't be changed
+    rex.speak = 1;
+        ^^^^^
+[line 1] speak is a method, so it can only be called on a value, as in value.speak()
+    rex.speak;
+        ^^^^^
+[line 1] speak takes no arguments, but gets 1 here
+    rex.speak(1);
+              ^
+[line 1] new has no self, so it is called on the struct: Dog.new()
+    rex.new("a");
+        ^^^
+[line 1] Only functions can be called, but name is a string
+    rex.name();
+        ^^^^
+[line 1] speak has self, so it is called on a value and not on Dog itself
+    Dog.speak();
+        ^^^^^
+[line 1] speak has self, so it is called on a value and not on Dog itself
+    Dog.speak(rex);
+        ^^^^^
+[line 1] Dog is the struct itself, and only its values have the field name
+    Dog.name;
+        ^^^^
+[line 1] Dog is the struct itself, and only the fields of its values can be changed
+    Dog.age = 1;
+    ^^^
+[line 1] Dog has no field or method called nothing
+    Dog.nothing();
+        ^^^^^^^
+[line 1] new takes 1 argument (name: string), but gets 0 here
+    Dog.new();
+        ^^^
+[line 1] Dog is a struct, so its values are created with their fields: Dog { ... }
+    Dog("Rex");
+    ^^^
+[line 1] five isn't a struct, so it can't create a value with { }
+    five { name: 1 };
+    ^^^^
+[line 1] Only structs have fields and methods, but this is a number
+    five.name;
+    ^^^^
+[line 1] Only structs have fields, but this is a number
+    five.name = 1;
+    ^^^^
+[line 1] Only structs have fields and methods, but this is nil
+    nil.speak();
+    ^^^
+[line 1] Only structs have fields and methods, but this is a map of type {string: number}
+    ({"a": 1}).a;
+    ^^^^^^^^^^
+[line 1] Dog already has a field called name
+    def Dog.name(self) = 1;
+            ^^^^
+[line 1] There is no struct called five
+    def five.speak(self) = 1;
+        ^^^^
+[line 1] '+' adds two numbers or two strings. The left side is a number, but this is nil
+    def Dog.fail(self) { self.age + nil } rex.fail();
+                                    ^^^
 Dog.old needs self.age > 9
 [line 1] in script
-Operands must be two numbers or two strings
-[line 1] in Bad()
+[line 1] '+' adds two numbers or two strings. The left side is a number, but this is nil
+    struct Bad { x = 1 + nil } Bad {};
+                         ^^^
+There is no position 5 in a list of length 1
+[line 1] in Worse()
 [line 1] in script
 Stack overflow
 [line 1] in Loop()
@@ -89,10 +119,13 @@ Stack overflow
 [line 1] in Dog.forever()
 [line 1] in Dog.forever()
 [line 1] in script
-A map key must be a string, a number or a boolean
-[line 1] in script
-Can only loop over lists and maps
-[line 1] in script
-len needs a list, a map or a string
-[line 1] in script
+[line 1] A map key must be a string, a number or a bool, but this is a Dog
+    ({rex: 1});
+      ^^^
+[line 1] A for goes over a list or a map, but this is a Dog
+    for x in rex { x }
+             ^^^
+[line 1] len takes a string, a list or a map, but this is a Dog
+    len(rex);
+        ^^^
 --- exit 0

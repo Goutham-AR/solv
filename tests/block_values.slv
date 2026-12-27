@@ -1,18 +1,18 @@
-// A function's block gives its last value, with or without a ';'
-def bare(a) { a * 2 }
-def with_semicolon(a) { a * 2; }
+// A function's block gives its last value if there is an '->' and no ';' at the end
+def bare(a: number) -> number { a * 2 }
+def with_semicolon(a: number) { a * 2; }
 print(bare(4));
-print(with_semicolon(4));
+with_semicolon(4);
 
 // return still leaves early
-def early(a) { if a > 0 { return "early"; } "late" }
+def early(a: number) -> string { if a > 0 { return "early"; } "late" }
 print(early(1));
 print(early(0));
-def last_return(a) { return a }
+def last_return(a: number) -> number { return a }
 print(last_return(7));
 
 // Earlier values are dropped, and locals don't leak into the result
-def several() { 1; 2; def x = 3; def y = 4; x + y }
+def several() -> number { 1; 2; def x = 3; def y = 4; x + y }
 print(several());
 
 // These end without a value
@@ -21,28 +21,28 @@ def ends_in_while() { def i = 0; while i < 3 { i = i + 1; } }
 def ends_in_for() { for def i = 0; i < 3; i = i + 1 { i } }
 def ends_in_def() { def x = 1; }
 def ends_in_function() { def f() = 1; }
-print(empty());
-print(ends_in_while());
-print(ends_in_for());
-print(ends_in_def());
-print(ends_in_function());
+empty(); ends_in_while(); ends_in_for(); ends_in_def(); ends_in_function();
 
 // An assignment, a nested block, an if and a match all count as the last value
 def g = 0;
-def assigns() { g = 5 }
-def nested() { { def a = 1; { a + 1 } } }
-def ends_in_if(a) { if a { "yes" } else { "no" } }
-def ends_in_match(a) { match a { 1 => "one", _ => "other" } }
-def ends_in_if_semicolon(a) { if a { "yes" } else { "no" }; }
+def assigns() -> number { g = 5 }
+def nested() -> number { { def a = 1; { a + 1 } } }
+def ends_in_if(a: bool) -> string { if a { "yes" } else { "no" } }
+def ends_in_match(a: number) -> string { match a { 1 => "one", _ => "other" } }
+def ends_in_if_semicolon(a: bool) { if a { "yes" } else { "no" }; }
 print(assigns());
 print(nested());
 print(ends_in_if(true));
 print(ends_in_if(false));
 print(ends_in_match(1));
-print(ends_in_if_semicolon(true));
+ends_in_if_semicolon(true);
+
+// Without an '->', the last line can have a value, but nothing gets it
+def dropped() { g = g + 1 }
+dropped(); print(g);
 
 // '{' may sit on its own line
-def own_line(a)
+def own_line(a: number) -> number
 {
     a + 1
 }

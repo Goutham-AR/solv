@@ -1,12 +1,12 @@
-def get; def set;
-{ def pad = 0; def x = "kept"; get = def() = x; set = def(v) { x = v; }; nil + 1; }
+def get: def() -> any = def() = nil; def set = def(v: string) { };
+{ def pad = 0; def x = "kept"; get = def() = x; set = def(v) { x = v; }; [1][5]; }
 { def p = "wrong"; def q = "wrong"; def r = "wrong"; print(get()); }
 set("new");
 print(get());
-def f(n) { def y = n; get = def() { y = y + 1; y }; -"text" }
+def f(n: number) { def y = n; get = def() -> any { y = y + 1; y }; [y][5]; }
 f(1);
 f(10);
 { def p = "wrong"; def q = "wrong"; def r = "wrong"; print(get()); }
 print(get());
-def limited(limit) = def(n) needs n <= limit { n };
+def limited(limit: number) = def(n: number) -> number needs n <= limit { n };
 limited(3)(4);

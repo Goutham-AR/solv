@@ -44,6 +44,11 @@ static void runtime_error(VM* vm, const char* format, ...) {
     print_stack_trace(vm);
 }
 
+static Result undefined_variable(VM* vm, const ObjGlobal* global) {
+    runtime_error(vm, "Undefined variable '%s'.", global->name->chars);
+    return RESULT_RUNTIME_ERROR;
+}
+
 static bool vm_push(VM* vm, Value value) {
     if (vm->stack_top == vm->stack + STACK_MAX) {
         runtime_error(vm, "Stack overflow");
@@ -598,31 +603,23 @@ static Result vm_run(VM* vm) {
         }
 
         case OP_DEFINE_GLOBAL: {
-            ObjString* name = READ_STRING();
-            table_set(&vm->heap, &vm->globals, name, vm_peek(vm, 0));
-            vm_pop(vm);
+            ObjGlobal* global  = AS_GLOBAL(READ_CONSTANT());
+            global->value      = vm_pop(vm);
+            global->is_defined = true;
             break;
         }
 
         case OP_GET_GLOBAL: {
-            ObjString* name = READ_STRING();
-            Value      val;
-            if (!table_get(&vm->globals, name, &val)) {
-                runtime_error(vm, "Undefined variable '%s'.", name->chars);
-                return RESULT_RUNTIME_ERROR;
-            }
-            PUSH(val);
+            const ObjGlobal* global = AS_GLOBAL(READ_CONSTANT());
+            if (!global->is_defined) return undefined_variable(vm, global);
+            PUSH(global->value);
             break;
         }
 
         case OP_SET_GLOBAL: {
-            ObjString* name = READ_STRING();
-            if (table_set(&vm->heap, &vm->globals, name, vm_peek(vm, 0))) {
-                /* table_set returned true → new key → variable was not declared */
-                table_delete(&vm->globals, name);
-                runtime_error(vm, "Undefined variable '%s'.", name->chars);
-                return RESULT_RUNTIME_ERROR;
-            }
+            ObjGlobal* global = AS_GLOBAL(READ_CONSTANT());
+            if (!global->is_defined) return undefined_variable(vm, global);
+            global->value = vm_peek(vm, 0);
             break;
         }
 
@@ -839,10 +836,9 @@ static bool native_has(VM* vm, const Value* args, Value* result) {
 }
 
 static void define_native(VM* vm, const char* name, int arity, NativeFn function) {
-    ObjString* string = copy_string(&vm->heap, name, (int)strlen(name));
-    /* First without a value, so that the string stays while the native is created */
-    table_set(&vm->heap, &vm->globals, string, NIL_VAL);
-    table_set(&vm->heap, &vm->globals, string, OBJ_VAL(new_native(&vm->heap, string, arity, function)));
+    ObjGlobal* global  = globals_find(&vm->session.globals, name, (int)strlen(name));
+    global->value      = OBJ_VAL(new_native(&vm->heap, global->name, arity, function));
+    global->is_defined = true;
 }
 
 static void mark_vm_roots(Heap* heap, void* owner) {
@@ -851,30 +847,27 @@ static void mark_vm_roots(Heap* heap, void* owner) {
     for (const Value* slot = vm->stack; slot < vm->stack_top; slot++) heap_mark_value(heap, *slot);
     for (ObjUpvalue* upvalue = vm->open_upvalues; upvalue != NULL; upvalue = upvalue->next_open)
         heap_mark_object(heap, (Obj*)upvalue);
-    heap_mark_table(heap, &vm->globals);
 }
 
-void vm_init(VM* vm) {
+void vm_init(VM* vm, bool is_repl) {
     vm_reset_stack(vm);
-    table_init(&vm->globals);
     heap_init(&vm->heap);
     vm->roots = (RootSource){.mark = mark_vm_roots, .owner = vm};
     heap_add_roots(&vm->heap, &vm->roots);
+    session_init(&vm->session, &vm->heap, is_repl);
     define_native(vm, "print", 1, native_print);
     define_native(vm, "push",  2, native_push);
     define_native(vm, "len",   1, native_len);
     define_native(vm, "has",   2, native_has);
+    globals_accept(&vm->session.globals);
 }
 
 void vm_free(VM* vm) {
-    table_free(&vm->heap, &vm->globals);
+    session_free(&vm->session);
     heap_free(&vm->heap);
 }
 
-Result interpret(VM* vm, const char* source) {
-    ObjFunction* script = compile(&vm->heap, source);
-    if (script == NULL) return RESULT_COMPILE_ERROR;
-
+Result run_script(VM* vm, ObjFunction* script) {
     vm_push(vm, OBJ_VAL(script)); /* so that it stays while the closure is created */
     Value closure = OBJ_VAL(new_closure(&vm->heap, script));
     vm_pop(vm);
@@ -886,4 +879,9 @@ Result interpret(VM* vm, const char* source) {
     close_upvalues(vm, vm->stack);
     vm_reset_stack(vm); /* an error leaves values there */
     return result;
+}
+
+Result interpret(VM* vm, const char* source) {
+    ObjFunction* script = session_compile(&vm->session, source);
+    return script == NULL ? RESULT_COMPILE_ERROR : run_script(vm, script);
 }

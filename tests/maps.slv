@@ -7,9 +7,10 @@ print(ages); print(has(ages, "Mia")); print(has(ages, "Tom"));
 print(ages["Tom"] = 5);
 
 // Strings, numbers and booleans are keys, and none equals another
-def keys = {1: "number", "1": "string", true: "boolean", 1.5: "fraction", -2: "negative"};
-print(keys[1]); print(keys["1"]); print(keys[true]); print(keys[3 / 2]); print(keys[-2]);
-print(has(keys, false)); print(has(keys, 0)); print(keys);
+def keys = {1: "number", 1.5: "fraction", -2: "negative"}; def text_keys = {"1": "string", "true": "word"}; def bool_keys = {true: "boolean"};
+print(keys[1]); print(text_keys["1"]); print(bool_keys[true]); print(keys[3 / 2]); print(keys[-2]);
+print(has(bool_keys, false)); print(has(keys, 0)); print(keys); print(text_keys); print(bool_keys);
+def same_text(a: any, b: any) = a == b; print(same_text(1, "1")); print(same_text(true, "true")); print(same_text({1: 0}, {true: 0}));
 def zero = {0: "zero"}; print(zero[-0]); print(zero[0 * -1]);
 
 // A key is an expression, so a name without quotes is a variable
@@ -17,21 +18,20 @@ def name = "Zoe"; def m = {name: 1, "a" + "b": 2,}; print(m); print(m["Zoe"]); p
 print({"a": 1, "a": 2});
 
 // Empty, nested, and where an expression is expected
-print({}); print(len({})); def empty = {}; empty["x"] = {}; empty["x"]["y"] = [1]; print(empty);
-print({"list": [1, {"deep": "er"}]}["list"][1]["deep"]);
-def point(x, y) = {"x": x, "y": y};
-print(point(1, 2)["y"]); print((if true { ({"a": "block"}) })["a"]);
-def r() { return {"r": 1}; } print(r());
-print(match 1 { 1 => ({"arm": 1}), _ => nil });
+def none: {string: number} = {}; print(none); print(len(none)); def empty: {string: {string: [number]}} = {}; empty["x"] = {}; empty["x"]["y"] = [1]; print(empty);
+print({"list": [{"deep": "er"}]}["list"][0]["deep"]);
+def point(x: number, y: number) = {"x": x, "y": y};
+print(point(1, 2)["y"]); print((if true { ({"a": "block"}) } else { ({"a": ""}) })["a"]);
+def r() -> {string: number} { return {"r": 1}; } print(r());
+print(match 1 { 1 => ({"arm": 1}), _ => ({"arm": 2}) });
 
 // At the start of a statement, '{' is still a block
 { print("block"); }
 {}
-print(if true {});
 
 // Functions as values, and a map shared by closures
-def ops = {"+": def(a, b) = a + b, "*": def(a, b) = a * b}; print(ops["*"](6, 7));
-def counts() { def c = {}; def(k) { c[k] = if has(c, k) { c[k] + 1 } else { 1 }; c } }
+def ops = {"+": def(a: number, b: number) = a + b, "*": def(a: number, b: number) = a * b}; print(ops["*"](6, 7));
+def counts() -> def(string) -> {string: number} { def c: {string: number} = {}; def(k) -> {string: number} { c[k] = if has(c, k) { c[k] + 1 } else { 1 }; c } }
 def count = counts(); count("a"); count("b"); print(count("a"));
 
 // Large enough to grow many times
@@ -39,5 +39,5 @@ def squares = {}; for def i = 0; i < 5000; i = i + 1 { squares[i] = i * i; squar
 print(len(squares)); print(squares[4999]); print(squares[-2499.5]); print(has(squares, 5000));
 
 // A map that contains itself, and equality
-def me = {}; me["me"] = me; print(me); print(me["me"]["me"] == me); print({} == {});
+def me: {string: any} = {}; me["me"] = me; print(me); print(me["me"] == me); def no1: {string: number} = {}; def no2: {string: number} = {}; print(no1 == no2);
 print(len("")); print(len("four")); print(len("héé"));

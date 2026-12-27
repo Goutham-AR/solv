@@ -1,32 +1,31 @@
 // Lists, maps and structs are equal if what they hold is
-print([1, "a", nil] == [1, "a", nil]); print([1] == [2]); print([1] == [1, 1]); print([] == []); print([1] == ["1"]);
-print([[1], {"k": [2]}] == [[1], {"k": [2]}]); print([[1], {"k": [2]}] == [[1], {"k": [3]}]); print([1] != [1]);
+def l1: [any] = [1, "a", nil]; def l2: [any] = [1, "a", nil]; print(l1 == l2); print([1] == [2]); print([1] == [1, 1]); l1 = []; l2 = []; print(l1 == l2); l1 = [1]; l2 = ["1"]; print(l1 == l2);
+l1 = [[1], {"k": [2]}]; l2 = [[1], {"k": [2]}]; print(l1 == l2); l2 = [[1], {"k": [3]}]; print(l1 == l2); print([1] != [1]);
 print({"a": 1, "b": 2} == {"b": 2, "a": 1}); print({"a": 1} == {"a": 2}); print({"a": 1} == {"b": 1}); print({"a": 1} == {"a": 1, "b": 1});
-print({1: 0} == {"1": 0}); print({} == []); print([] == nil); print({"a": nil} == {"b": nil});
-struct P { x, y = 0 } struct Q { x, y = 0 }
-print(P { x: 1 } == P { y: 0, x: 1 }); print(P { x: 1 } == P { x: 2 }); print(P { x: 1 } == Q { x: 1 }); print(P { x: [1] } == P { x: [1] });
-print(P == P); print(P == Q); print([P] == [P]);
+def x1: any = {1: 0}; def x2: any = {"1": 0}; print(x1 == x2); def m1: {string: any} = {}; def m2: {string: any} = {}; x1 = m1; l1 = []; x2 = l1; print(x1 == x2); print(x2 == nil); m1["a"] = nil; m2["b"] = nil; print(m1 == m2);
+struct P { x: any, y: any = 0 } struct Q { x: any, y: any = 0 }
+print(P { x: 1 } == P { y: 0, x: 1 }); print(P { x: 1 } == P { x: 2 }); x1 = P { x: 1 }; x2 = Q { x: 1 }; print(x1 == x2); print(P { x: [1] } == P { x: [1] });
 
 // Functions are only equal to themselves, and the result of 0 / 0 to nothing
 def f() = 1; print([f] == [f]); print([def() = 1] == [def() = 1]); print([0 / 0] == [0 / 0]);
 
 // Values that contain themselves are equal if no difference can be found
-def a = [1]; push(a, a); def b = [1]; push(b, b); print(a == a); print(a == b); print([1, a] == a);
-def c = [2]; push(c, c); print(a == c);
-def m = {}; m["me"] = m; def n = {}; n["me"] = n; print(m == n); n["x"] = 1; print(m == n);
+def a: [any] = [1]; push(a, a); def b: [any] = [1]; push(b, b); print(a == a); print(a == b); l1 = [1, a]; print(l1 == a);
+def c: [any] = [2]; push(c, c); print(a == c);
+def m: {string: any} = {}; m["me"] = m; def n: {string: any} = {}; n["me"] = n; print(m == n); n["x"] = 1; print(m == n);
 def p = P { x: 1 }; p.y = p; def q = P { x: 1 }; q.y = q; print(p == q); q.x = 2; print(p == q);
-def one = []; def two = []; push(one, two); push(two, one); def three = []; push(three, three); print(one == three);
+def one: [any] = []; def two: [any] = []; push(one, two); push(two, one); def three: [any] = []; push(three, three); print(one == three);
 
 // Deep, and with parts so often shared that visiting each one would never end
-def deep() { def l = []; for def i = 0; i < 300; i = i + 1 { l = [l]; } l }
-def x = deep(); print(x == deep()); print(x == [deep()]);
-def wide(end) { def l = [end]; for def i = 0; i < 200; i = i + 1 { l = [l, l]; } l }
+def deep() -> [any] { def l: [any] = []; for def i = 0; i < 300; i = i + 1 { l = [l]; } l }
+def x = deep(); print(x == deep()); l1 = [deep()]; print(x == l1);
+def wide(end: any) -> [any] { def l: [any] = [end]; for def i = 0; i < 200; i = i + 1 { l = [l, l]; } l }
 print(wide(1) == wide(1)); print(wide(1) == wide(2));
-def many(last) { def l = []; for def i = 0; i < 300; i = i + 1 { push(l, [i, {"i": i}]); } push(l, last); l }
+def many(last: number) -> [any] { def l: [any] = []; for def i = 0; i < 300; i = i + 1 { def pair: [any] = [i, {"i": i}]; push(l, pair); } push(l, last); l }
 print(many(1) == many(1)); print(many(1) == many(2));
 // One value compared with many others, of which any one can differ
-def differs(at) {
-    def x = [0]; def xs = []; def ys = [];
+def differs(at: number) -> bool {
+    def x = [0]; def xs = [[0]]; def ys = [[0]];
     for def i = 0; i < 100; i = i + 1 { push(xs, x); push(ys, [if i == at { 1 } else { 0 }]); }
     xs != ys
 }

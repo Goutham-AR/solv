@@ -1,0 +1,42 @@
+struct Dog { name: string }
+def rex = Dog { name: "Rex" };
+rex.bark();
+def Dog.bark(self) { print(self.name + " barks"); }
+rex.bark();
+def Dog.bark(self) { print("again"); }
+def Dog.name(self) -> string = "x";
+def Dog.make(name: string) -> Dog = Dog { name: name };
+Dog.make("Max").bark();
+def Cat.meow(self) { }
+{ def Dog.inner(self) { } }
+rex.shout(); def Dog.shout(self) { print("RUFF"); }
+def shout(d: Dog) { d.shout(); } shout(rex); def Dog.shout(self) { print("RUFF"); }
+def apply(f: def()) { f(); }
+def g() { rex.shout(); } apply(g); def Dog.shout(self) { print("RUFF"); }
+def Dog.shout(self) { print("RUFF"); } def g() { rex.shout(); } apply(g);
+struct Box<T> { value: T }
+def box = Box { value: [1] };
+def Box.count(self) -> {T: number} = {self.value: 1};
+def Box.get(self) -> T = self.value;
+print(box.get());
+struct Key<K> { value: K } def Key.count(self) -> {K: number} = {self.value: 1};
+def Key.again(self) -> {K: string} = {self.value: "x"};
+print(Key { value: 1 }.again());
+Key { value: [1] };
+def pair<Dog>(a: Dog) -> Dog = a;
+enum Dir { Up, Down }
+def Dir.flip(self) -> Dir = match self { Dir.Up => Dir.Down, Dir.Down => Dir.Up };
+print(Dir.Up.flip());
+def Dir.Up(self) { }
+struct Two<K> { value: K }
+def Two.one(self) -> {K: number} = {self.value: 1}; def Two.two(self) -> {K: number} = {self.value: 2};
+def Two.one(self) -> number { len({self.value: 1}) } def Two.two(self) -> number { len({self.value: 1}) }
+struct Bird { name: string }
+def bird = Bird { name: "Tweety" };
+def call(f: def()) { f(); } call(def() { });
+def g1() { bird.sing(); } call(g1); def Bird.sing(self) { print("la"); }
+def Bird.sing(self) { print("la"); } def g1() { bird.sing(); } call(g1);
+def Bird.fly(self) { print("flap"); } def g2() { bird.fly(); } call(g2);
+def Bird.eat(self) { print("a somewhat longer line that goes to another place in memory, as its text is longer than the others"); } def g3() { bird.eat(); } call(g3);
+def Bird.a(self) { } def g4() { bird.a(); } call(g4);
+def g5() { bird.b(); } call(g5); def Bird.b(self) { }

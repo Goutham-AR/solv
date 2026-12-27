@@ -1,7 +1,7 @@
 --- stdout
 before
 --- stderr
-Operands must be two numbers or two strings
+There is no position 5 in a list of length 1
 [line 2] in inner()
 [line 4] in middle()
 [line 7] in anonymous function

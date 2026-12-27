@@ -1,6 +1,6 @@
-struct Dog { name, age = 0 }
+struct Dog { name: string, age = 0 }
 def Dog.speak(self) { print(self.name); }
-def Dog.new(name) = Dog { name: name };
+def Dog.new(name: string) = Dog { name: name };
 def rex = Dog { name: "Rex" };
 Dog {};
 Dog { age: 1 };
@@ -22,7 +22,8 @@ Dog.age = 1;
 Dog.nothing();
 Dog.new();
 Dog("Rex");
-def five = 5; five { name: 1 };
+def five = 5;
+five { name: 1 };
 five.name;
 five.name = 1;
 nil.speak();
@@ -30,10 +31,11 @@ nil.speak();
 def Dog.name(self) = 1;
 def five.speak(self) = 1;
 def Dog.fail(self) { self.age + nil } rex.fail();
-def Dog.old(self) needs self.age > 9 = 1; rex.old();
+def Dog.old(self) -> number needs self.age > 9 = 1; rex.old();
 struct Bad { x = 1 + nil } Bad {};
-struct Loop { x = Loop {} } Loop {};
-def Dog.forever(self) = self.forever(); rex.forever();
+struct Worse { x = [1][5] } Worse {};
+struct Loop { x: Loop = Loop {} } Loop {};
+def Dog.forever(self) -> number = self.forever(); rex.forever();
 ({rex: 1});
 for x in rex { x }
 len(rex);

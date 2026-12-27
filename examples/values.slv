@@ -3,7 +3,7 @@
 // =============================================
 
 // The last value of a block is its result
-def hypotenuse_squared(a, b) {
+def hypotenuse_squared(a: number, b: number) -> number {
   def a2 = a * a;
   def b2 = b * b;
   a2 + b2
@@ -16,7 +16,7 @@ def label = if score > 50 { "pass" } else { "fail" };
 print(label);   // pass
 
 // match takes the first pattern that fits
-def grade(score) = match score {
+def grade(score: number) = match score {
   90..   => "A",
   80..90 => "B",
   70..80 => "C",
@@ -24,21 +24,23 @@ def grade(score) = match score {
 };
 print(grade(score));   // B
 
-def describe(value) = match value {
+def describe(value: any) = match value {
   0              => "zero",
   1 | 2 | 3      => "a few",
   ..0            => "negative",
   "hi" | "hello" => "a greeting",
   nil            => "nothing",
   n if n == 42   => "the answer",
-  other          => other,
+  _: number      => "another number",
+  _              => "something else",
 };
 print(describe(2));         // a few
 print(describe("hello"));   // a greeting
 print(describe(42));        // the answer
+print(describe(7));         // another number
 
 // needs is checked on every call
-def withdraw(balance, amount)
+def withdraw(balance: number, amount: number) -> number
   needs amount > 0 and amount <= balance {
   balance - amount
 }

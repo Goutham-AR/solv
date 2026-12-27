@@ -1,6 +1,6 @@
 // Each pass of a `for` has its own copy of the loop variable, which functions keep.
-def f0; def f1; def f2;
-def keep(i, f) { if i == 0 { f0 = f; } else if i == 1 { f1 = f; } else { f2 = f; } }
+def f0 = def() = -1; def f1 = f0; def f2 = f0;
+def keep(i: number, f: def() -> number) { if i == 0 { f0 = f; } else if i == 1 { f1 = f; } else { f2 = f; } }
 def show() { def pad = "wrong"; print(f0()); print(f1()); print(f2()); }
 
 for def i = 0; i < 3; i = i + 1 { keep(i, def() = i); }
@@ -11,7 +11,7 @@ for def i = 0; i < 6; i = i + 1 { def n = i / 2; keep(n, def() = i); i = i + 1; 
 show();
 
 // ...also those made through a function
-for def i = 0; i < 3; i = i + 1 { def back() { i = i - 10; i } if i == 1 { back(); i = i + 10; } keep(i, back); }
+for def i = 0; i < 3; i = i + 1 { def back() -> number { i = i - 10; i } if i == 1 { back(); i = i + 10; } keep(i, back); }
 print(f0()); print(f0()); print(f1()); print(f2());
 
 // Functions of the same pass share the variable
@@ -24,22 +24,22 @@ show();
 
 // Functions made in the condition belong to the pass it lets through, and
 // those made in the step to the pass that comes next
-def later;
-for def i = 0; (if true { later = def() = i; i < 3 }); i = i + 1 { keep(i, later); }
+def later = f0;
+for def i = 0; (if true { later = def() = i; i < 3 } else { false }); i = i + 1 { keep(i, later); }
 show(); print(later());
 for def i = 0; i < 3; (if true { i = i + 1; later = def() = i; }) { if i > 0 { keep(i, later); } }
 print(f1()); print(f2()); print(later());
 
 // Nested loops, and a function that captures both variables through another one
 for def i = 0; i < 3; i = i + 1 {
-    for def j = 0; j < 3; j = j + 1 { if i == j { def outer() = def() = i * 10 + j; keep(i, outer()); } }
+    for def j = 0; j < 3; j = j + 1 { if i == j { def outer() = def() -> number = i * 10 + j; keep(i, outer()); } }
 }
 show();
 
 // In the middle of an expression, and leaving the loop early
-def find(limit) { for def i = 0; ; i = i + 1 { def get() = i; if i * i > limit { return get; } } }
+def find(limit: number) -> def() -> number { for def i = 0; ; i = i + 1 { def get() = i; if i * i > limit { return get; } } }
 print(1 + find(50)() * 2);
-print(1 + if true { for def i = 0; i < 3; i = i + 1 { keep(i, def() = i); } f1() });
+print(1 + if true { for def i = 0; i < 3; i = i + 1 { keep(i, def() = i); } f1() } else { 0 });
 
 // A variable from outside the loop is still shared
 def test() { def i = 0; for i = 0; i < 3; i = i + 1 { keep(i, def() = i); } show(); }

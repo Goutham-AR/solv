@@ -1,0 +1,29 @@
+def l = [1];
+def a = 1; print(a); def b = l[5]; def c = 3;
+print(a);
+print(b);
+print(c);
+def b = 2; print(b);
+b = "x";
+c = 4;
+def use_c() -> number = c;
+print(use_c());
+def c = 5; print(use_c());
+print(l[9]); struct Dog { name: string } def Dog.hi(self) -> string = self.name;
+Dog { name: "Rex" };
+struct Dog { name: string }
+print(Dog { name: "Rex" });
+print(l[9]); def Dog.hi(self) -> string = self.name;
+print(Dog { name: "Rex" }.hi());
+def x = 1;
+def old() -> number = x;
+print(l[9]); def x = "new";
+print(old());
+print(x);
+def deep(n: number) -> number = deep(n + 1) + 1;
+deep(0);
+def pay(n: number) -> number needs n > 0 { n }
+pay(0);
+print(pay(1));
+{ def k = 1; def g() -> number = k; print(g()); l[3]; }
+print("still here");

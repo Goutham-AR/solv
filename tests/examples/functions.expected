@@ -1,0 +1,13 @@
+--- stdout
+functions.slv: no type errors
+--- stderr
+--- exit 0
+=== run
+--- stdout
+12
+5
+8
+81
+6765
+--- stderr
+--- exit 0

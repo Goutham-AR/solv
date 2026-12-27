@@ -1,0 +1,61 @@
+--- stdout
+>>> >>> >>> >>> >>> Rex barks
+>>> >>> >>> >>> Max barks
+>>> >>> >>> >>> >>> >>> >>> RUFF
+>>> >>> >>> >>> >>> [1]
+>>> >>> >>> {1: "x"}
+>>> >>> >>> >>> >>> Dir.Down
+>>> >>> >>> >>> >>> >>> >>> >>> >>> la
+>>> flap
+>>> a somewhat longer line that goes to another place in memory, as its text is longer than the others
+>>> >>> >>> 
+--- stderr
+[line 1] Dog has no field or method called bark
+    rex.bark();
+        ^^^^
+[line 1] Dog already has a method called bark, in an earlier line
+    def Dog.bark(self) { print("again"); }
+            ^^^^
+[line 1] Dog already has a field called name
+    def Dog.name(self) -> string = "x";
+            ^^^^
+[line 1] There is no struct called Cat
+    def Cat.meow(self) { }
+        ^^^
+[line 1] Methods of Dog have to be in the same block as the struct, which is in an earlier line
+    { def Dog.inner(self) { } }
+          ^^^
+[line 1] shout is only defined on line 1, so it can't be called yet when this runs
+    rex.shout(); def Dog.shout(self) { print("RUFF"); }
+        ^^^^^
+[line 1] shout has to be defined before line 1, because the call there can already need it
+    def shout(d: Dog) { d.shout(); } shout(rex); def Dog.shout(self) { print("RUFF"); }
+                                                         ^^^^^
+[line 1] shout has to be defined before line 1, because the call there can already need it
+    def g() { rex.shout(); } apply(g); def Dog.shout(self) { print("RUFF"); }
+                                               ^^^^^
+[line 1] This uses T for the keys of a map, but values of Box can already exist with any type for it. Define Box again, together with this method
+    def Box.count(self) -> {T: number} = {self.value: 1};
+            ^^^^^
+[line 1] A map key must be a string, a number or a bool, but this is a list of type [number]
+    Key { value: [1] };
+                 ^^^
+[line 1] Dog is already a struct in an earlier line, so this type parameter needs another name
+    def pair<Dog>(a: Dog) -> Dog = a;
+             ^^^
+[line 1] Dir already has a variant called Up
+    def Dir.Up(self) { }
+            ^^
+[line 1] This uses K for the keys of a map, but values of Two can already exist with any type for it. Define Two again, together with this method
+    def Two.one(self) -> {K: number} = {self.value: 1}; def Two.two(self) -> {K: number} = {self.value: 2};
+                                                                ^^^
+[line 1] This uses K for the keys of a map, but values of Two can already exist with any type for it. Define Two again, together with this method
+    def Two.one(self) -> number { len({self.value: 1}) } def Two.two(self) -> number { len({self.value: 1}) }
+                                                                 ^^^
+[line 1] sing has to be defined before line 1, because the call there can already need it
+    def g1() { bird.sing(); } call(g1); def Bird.sing(self) { print("la"); }
+                                                 ^^^^
+[line 1] b has to be defined before line 1, because the call there can already need it
+    def g5() { bird.b(); } call(g5); def Bird.b(self) { }
+                                              ^
+--- exit 0

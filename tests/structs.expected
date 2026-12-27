@@ -6,7 +6,6 @@ Dog {name: "Old", age: 7}
 4
 Dog {name: "Ada", age: 0}
 7
-<struct Dog>
 <fn Dog.new>
 Dog {name: "x", age: 1}
 [1]
@@ -18,12 +17,13 @@ many
 2
 2
 Node {value: 1, next: Node {value: 2, next: Node {value: 3, next: Nil}}}
-3
-20
+Node {value: 1, next: Node {value: 20, next: Node {value: 3, next: Nil}}}
 Node {value: 1, next: Node {value: 20, next: Node {value: 3, next: Node {...}}}}
+21
+21
 42
 Empty {}
-[Empty {}, {"e": Empty {}}]
+{"e": [Empty {}, Empty {}]}
 9
 [Dog {name: "Rex", age: 7}, Dog {name: "Bo", age: 9}]
 block
@@ -50,10 +50,9 @@ Local {from: 10, both: [10, 5]}
 Local {from: 20, both: [20, 5]}
 45
 25
-20
+45
 new
 3
-Woof, Rex
 15
 not a keyword
 Rex

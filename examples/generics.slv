@@ -1,7 +1,7 @@
 // =============================================
 //  Type parameters and any in solv
 // =============================================
-// This program passes `solv check examples/generics.slv`.
+// Everything here is checked before the program runs.
 
 // ── Enums with type parameters ────────────────
 // T stands for any type

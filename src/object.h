@@ -48,6 +48,14 @@ typedef struct ObjUpvalue {
     struct ObjUpvalue* next_open; /* next open upvalue, further down the stack */
 } ObjUpvalue;
 
+/* A variable of the top level. The code that uses it has this as a constant. */
+typedef struct {
+    struct Obj obj;
+    ObjString* name;
+    Value      value;
+    bool       is_defined; /* whether its definition has run */
+} ObjGlobal;
+
 /* A function together with the variables it captured: what running code calls. */
 typedef struct {
     struct Obj   obj;
@@ -148,6 +156,8 @@ typedef struct {
 #define IS_CLOSURE(value) is_obj_type(value, OBJ_CLOSURE)
 #define AS_CLOSURE(value) ((ObjClosure*)AS_OBJ(value))
 
+#define AS_GLOBAL(value) ((ObjGlobal*)AS_OBJ(value))
+
 #define IS_LIST(value) is_obj_type(value, OBJ_LIST)
 #define AS_LIST(value) ((ObjList*)AS_OBJ(value))
 
@@ -180,6 +190,7 @@ ObjNative*   new_native(Heap* heap, ObjString* name, int arity, NativeFn functio
 size_t       closure_size(int upvalue_count);
 ObjClosure*  new_closure(Heap* heap, ObjFunction* function); /* its upvalues start as NULL */
 ObjUpvalue*  new_upvalue(Heap* heap, Value* location);
+ObjGlobal*   new_global(Heap* heap, ObjString* name);
 ObjList*     new_list(Heap* heap);
 ObjMap*      new_map(Heap* heap);
 ObjStruct*   new_struct(Heap* heap, ObjString* name, ObjClosure* defaults);

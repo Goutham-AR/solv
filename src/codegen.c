@@ -38,6 +38,7 @@ typedef struct Compiler {
 
 typedef struct {
     Heap*      heap;     /* owns the objects used as constants */
+    Globals*   globals;
     Compiler*  compiler; /* innermost function being compiled */
     ErrorList* errors;
     Token      previous; /* the last token that the code so far comes from */
@@ -212,6 +213,10 @@ static u8 identifier_constant(Generator* g, const Token* name) {
     return make_constant(g, OBJ_VAL(copy_string(g->heap, name->start, name->length)));
 }
 
+static u8 global_constant(Generator* g, const Token* name) {
+    return make_constant(g, OBJ_VAL(globals_find(g->globals, name->start, name->length)));
+}
+
 static Local* find_local(Compiler* compiler, const Token* name) {
     for (int i = compiler->local_count - 1; i >= 0; i--) {
         if (identifiers_equal(name, &compiler->locals[i].name)) return &compiler->locals[i];
@@ -305,11 +310,11 @@ static void declare_variable(Generator* g) {
     add_local(g, g->previous);
 }
 
-/* Declares a variable called like the last token. Returns the name's constant for a global. */
+/* Declares a variable called like the last token. Returns the variable's constant for a global. */
 static u8 declared_name(Generator* g) {
     declare_variable(g);
     if (g->compiler->scope_depth > 0) return 0;
-    return identifier_constant(g, &g->previous);
+    return global_constant(g, &g->previous);
 }
 
 /* The instructions that read and change a variable. */
@@ -324,7 +329,7 @@ static Variable resolve_variable(Generator* g, const Token* name) {
     if (local != NULL) return (Variable){OP_GET_LOCAL, OP_SET_LOCAL, (u8)local->slot};
     int upvalue = resolve_upvalue(g, g->compiler, name);
     if (upvalue != -1) return (Variable){OP_GET_UPVALUE, OP_SET_UPVALUE, (u8)upvalue};
-    return (Variable){OP_GET_GLOBAL, OP_SET_GLOBAL, identifier_constant(g, name)};
+    return (Variable){OP_GET_GLOBAL, OP_SET_GLOBAL, global_constant(g, name)};
 }
 
 static void get_variable(Generator* g, const Token* name) {
@@ -791,8 +796,14 @@ static void function(Generator* g, const Node* node) {
     begin_scope(g);
     parameters(g, &node->as.function.parameters);
     if (node->as.function.needs != NULL) needs_clause(g, node->as.function.needs);
-    if (body->type == NODE_BLOCK) block_body(g, body, true);
-    else                          expression(g, body);
+    if (body->type != NODE_BLOCK) {
+        expression(g, body);
+    } else if (node->as.function.result != NULL) {
+        block_body(g, body, true);
+    } else {
+        block_body(g, body, false);
+        emit_opcode(g, OP_NIL);
+    }
     emit_opcode(g, OP_RETURN);
 
     /* OP_RETURN drops the whole frame, so the scope needs no end_scope(). */
@@ -1120,18 +1131,19 @@ static bool statement(Generator* g, const Node* node) {
 static void block_body(Generator* g, const Node* node, bool want_value) {
     bool has_value = false;
     for (const Node* part = node->as.parts.first; part != NULL; part = part->next) {
-        if (has_value) emit_opcode(g, OP_POP);
         has_value = statement(g, part);
+        if (has_value && (part->next != NULL || part->as.has_semicolon || !want_value)) {
+            emit_opcode(g, OP_POP);
+            has_value = false;
+        }
     }
     at(g, node->last);
-
     if (want_value && !has_value) emit_opcode(g, OP_NIL);
-    if (!want_value && has_value) emit_opcode(g, OP_POP);
 }
 
 /*
  * A block in a new scope. With `want_value`, it leaves the value of the last
- * statement, or nil if that has none. Otherwise it leaves nothing.
+ * statement, or nil if that has none or if a ';' drops it. Otherwise it leaves nothing.
  */
 static void block(Generator* g, const Node* node, bool want_value) {
     if (node->type == NODE_MISSING) {
@@ -1150,10 +1162,12 @@ static void mark_generator_roots(Heap* heap, void* owner) {
         heap_mark_object(heap, (Obj*)c->function);
 }
 
-ObjFunction* generate(Heap* heap, const Node* program, bool parsed, ErrorList* errors) {
-    Generator  g     = {.heap = heap, .errors = errors, .had_error = !parsed};
+ObjFunction* generate(Globals* globals, const Node* program, bool parsed, ErrorList* errors) {
+    Heap*      heap  = globals->heap;
+    Generator  g     = {.heap = heap, .globals = globals, .errors = errors, .had_error = !parsed};
     RootSource roots = {.mark = mark_generator_roots, .owner = &g};
     heap_add_roots(heap, &roots);
+    globals_start(globals, program);
 
     begin_function(&g);
     for (const Node* part = program->as.parts.first; part != NULL; part = part->next) {

@@ -1,0 +1,10 @@
+struct Dog { name, age = 0 } enum Shape { Circle(r), Empty } def f() { 1 } def g() -> any { 1; }
+print(Dog); print(Shape); print(f()); print(g()); print([Dog, Shape, print, f]); print(if false { 1 }); print(if true {});
+print(Dog == Dog); print(Dog == Shape); print(Shape.Empty == Shape); print([1] == 1); print([] == nil); print({} == []);
+def S = Shape; print(S.Circle(2)); print({"e": Shape}["e"].Empty); def D = Dog; print(D { name: "Bo" });
+def m = {1: "number", "1": "string", true: "boolean", 1.5: "fraction"}; print(m[1]); print(m["1"]); print(m[true]); print(has(m, false)); print(m);
+struct Dog { name } def Dog.speak(self) = 1; def Dog.speak(self) = "again"; print(Dog { name: 1 }.speak());
+print(match "text" { 0.. if nil + 1 => "never", _ => "skipped" });
+def x; print(x); x = 1; x = "a"; print(x + "b"); print([1, "a"][0] + 1); print((true and "and") or 5); print(nil and 1);
+def forget() { forget = nil; "gone" } forget(); print(forget);
+def h() { 1; } print(h()); def h() -> any { } print(h()); print(if true { 1; } else { 2 }); print(if true { 1 } else { 2 }); print(match 1 { _ => { 5; } });

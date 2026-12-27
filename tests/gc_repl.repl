@@ -1,9 +1,9 @@
-def churn() { def s = ""; for def i = 0; i < 2000; i = i + 1 { s = s + "x"; } nil }
-def get; def later() = "la" + "ter";
-{ def x = "after " + "an error"; get = def() = x; churn(); nil + 1; }
+def churn() { def s = ""; for def i = 0; i < 2000; i = i + 1 { s = s + "x"; } }
+def get = def() = ""; def later() = "la" + "ter";
+{ def x = "after " + "an error"; get = def() = x; churn(); [1][5]; }
 churn(); print(get());
 def broken() { def lost = "not compiled"; def f() = lost; ) }
 churn(); print(get()); print(later()); print(later);
-def fail(n) { churn(); if n == 0 { nil + 1 } else { fail(n - 1) } }
+def fail(n: number) -> number { churn(); if n == 0 { [1][5] } else { fail(n - 1) } }
 fail(2);
 churn(); print(get() + "s");

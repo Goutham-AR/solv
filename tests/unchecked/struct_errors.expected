@@ -1,0 +1,98 @@
+--- stdout
+>>> >>> >>> >>> >>> >>> >>> >>> >>> >>> >>> >>> >>> >>> >>> >>> >>> >>> >>> >>> >>> >>> >>> >>> >>> >>> >>> >>> >>> >>> >>> >>> >>> >>> >>> >>> >>> >>> >>> >>> Dog {name: "Rex", age: 0}
+Dog {name: "still works", age: 0}
+>>> 
+--- stderr
+This Dog needs a value for name
+[line 1] in script
+This Dog needs a value for name
+[line 1] in script
+Dog has no field called size
+[line 1] in script
+This Dog gets the field name twice
+[line 1] in script
+Dog.speak is a method, not a field
+[line 1] in script
+Dog has no field or method called size
+[line 1] in script
+Dog has no field called size
+[line 1] in script
+Dog has no field or method called size
+[line 1] in script
+Dog.speak is a method, not a field
+[line 1] in script
+Dog.speak is a method, so it can only be called
+[line 1] in script
+Expected 0 arguments but got 1
+[line 1] in script
+Dog.new has no self, so it is called on the struct and not on a value
+[line 1] in script
+Can only call functions
+[line 1] in script
+Dog.speak has self, so it is called on a value and not on the struct
+[line 1] in script
+Dog.speak has self, so it is called on a value and not on the struct
+[line 1] in script
+Dog is the struct itself, only its values have the field name
+[line 1] in script
+Only the fields of a struct's values can be changed
+[line 1] in script
+Dog has no field or method called nothing
+[line 1] in script
+Expected 1 argument but got 0
+[line 1] in script
+Dog is a struct, so it is created with its fields: Dog { ... }
+[line 1] in script
+Only a struct can be created with { }
+[line 1] in script
+Only structs have fields and methods
+[line 1] in script
+Only the fields of a struct's values can be changed
+[line 1] in script
+Only structs have fields and methods
+[line 1] in script
+Only structs have fields and methods
+[line 1] in script
+Dog already has a field called name
+[line 1] in script
+Only structs can have methods
+[line 1] in script
+Operands must be two numbers or two strings
+[line 1] in Dog.fail()
+[line 1] in script
+Dog.old needs self.age > 9
+[line 1] in script
+Operands must be two numbers or two strings
+[line 1] in Bad()
+[line 1] in script
+Stack overflow
+[line 1] in Loop()
+[line 1] in Loop()
+[line 1] in Loop()
+[line 1] in Loop()
+[line 1] in Loop()
+... 1014 more calls
+[line 1] in Loop()
+[line 1] in Loop()
+[line 1] in Loop()
+[line 1] in Loop()
+[line 1] in script
+Stack overflow
+[line 1] in Dog.forever()
+[line 1] in Dog.forever()
+[line 1] in Dog.forever()
+[line 1] in Dog.forever()
+[line 1] in Dog.forever()
+... 1014 more calls
+[line 1] in Dog.forever()
+[line 1] in Dog.forever()
+[line 1] in Dog.forever()
+[line 1] in Dog.forever()
+[line 1] in script
+A map key must be a string, a number or a boolean
+[line 1] in script
+Can only loop over lists and maps
+[line 1] in script
+len needs a list, a map or a string
+[line 1] in script
+--- exit 0

@@ -5,12 +5,12 @@
 >>> 12
 >>> >>> >>> 
 --- stderr
-Operands must be two numbers or two strings
+There is no position 5 in a list of length 1
 [line 1] in script
-Operand must be a number
+There is no position 5 in a list of length 1
 [line 1] in f()
 [line 1] in script
-Operand must be a number
+There is no position 5 in a list of length 1
 [line 1] in f()
 [line 1] in script
 anonymous function needs n <= limit

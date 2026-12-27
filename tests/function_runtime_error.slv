@@ -1,9 +1,9 @@
-def inner(x) {
-    return x + nil;
+def inner(list: [number]) -> number {
+    return list[5];
 }
-def middle(x) = inner(x);
+def middle(list: [number]) = inner(list);
 print("before");
 (def() {
-    middle(1);
+    middle([1]);
 })();
 print("not reached");

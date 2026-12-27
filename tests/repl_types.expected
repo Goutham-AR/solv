@@ -1,0 +1,50 @@
+--- stdout
+>>> >>> >>> 5
+>>> >>> 7
+>>> >>> >>> >>> >>> 5
+>>> >>> >>> ["a"]
+>>> >>> [1]
+>>> >>> >>> 1
+>>> >>> Dog {name: "Rex", age: 0}
+>>> >>> >>> >>> 2
+>>> >>> 2
+>>> >>> >>> >>> >>> 1
+>>> >>> True
+>>> >>> 5
+>>> 
+--- stderr
+[line 1] x must be a number, but this is a string
+    x = "five";
+        ^^^^^^
+[line 1] b must be a number, but this is a string
+    print(add(x, "2"));
+                 ^^^
+[line 1] z must be a string, but this is a number
+    def y = 1; def z: string = 2;
+                               ^
+[line 1] There is nothing called y
+    print(y);
+          ^
+[line 1] b must be a number, but this is a bool
+    x = 6; print(add(x, true));
+                        ^^^^
+[line 1] Nothing tells what this empty list holds. Write its type, as in def names: [string] = []
+    def xs = [];
+             ^^
+[line 1] A new element of this list must be a string, but this is a number
+    push(xs, 1);
+             ^
+[line 1] age must be a number, but this is a string
+    rex.age = "old";
+              ^^^^^
+[line 1] This match doesn't cover Shape.Empty
+    match s { Shape.Circle(r) => print(r) };
+    ^^^^^
+[line 1] '+' adds two numbers or two strings. The left side is a string, but this is a number
+    print(first(["a"]) + 1);
+                         ^
+[line 1] There is nothing called not_there
+    def later() -> number = not_there();
+                            ^^^^^^^^^
+[line 1] Error at ';': Expect expression
+--- exit 0

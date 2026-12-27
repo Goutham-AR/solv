@@ -1,0 +1,58 @@
+def x = 1;
+def get() -> number = x;
+def set(n: number) { x = n; }
+def x = "one";
+print(x);
+print(get() + 1);
+set(7);
+print(x); print(get());
+def x = x + "!";
+print(x);
+def f(n: number) -> number = n * 2;
+def twice(n: number) -> number = f(f(n));
+def f(s: string) -> string = s + s;
+print(twice(3));
+print(f("ab"));
+struct Dog { name: string }
+def Dog.hi(self) -> string = "I am " + self.name;
+def rex = Dog { name: "Rex" };
+def make() -> Dog = Dog { name: "made" };
+struct Dog { age: number }
+def Dog.hi(self) -> number = self.age;
+print(rex.hi());
+print(make().hi());
+def young = Dog { age: 1 };
+print(young.hi() + 1);
+young = rex;
+def dogs = [young]; push(dogs, make());
+print(rex.age);
+print(young.name);
+def d: Dog = rex;
+def is_dog(v: any) -> bool = match v { d: Dog => true, _ => false };
+print(is_dog(rex)); print(is_dog(young));
+print(rex == make());
+enum Color { Red, Green }
+def c = Color.Red;
+def name(c: Color) -> string = match c { Color.Red => "red", Color.Green => "green" };
+enum Color { Blue }
+print(name(c));
+print(name(Color.Blue));
+print(match c { Color.Blue => 1 });
+print(match Color.Blue { Color.Blue => 1 });
+def Dog = 5;
+print(Dog + 1);
+def e: Dog = nil;
+def Dog.bark(self) { }
+print(young.hi());
+struct x { a = 1 }
+print(x { });
+print(get());
+def print = 1;
+def twice = 1;
+def twice = 2; def twice = "a"; print(twice);
+struct Twice { a: number }
+struct Twice { b: number } struct Twice { c: number } print(Twice { c: 1 });
+print(Twice { a: 1 });
+struct Pair<T> { a: T, b: T }
+struct T { value: number }
+print(Pair { a: T { value: 1 }, b: T { value: 2 } });

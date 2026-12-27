@@ -1,18 +1,18 @@
 // A captured variable has to outlive its scope, whichever way the scope ends.
 def a = true;
-def clobber(x, y, z) { def p = "wrong"; def q = "wrong"; def r = "wrong"; p }
-def get;
+def clobber(x: number, y: number, z: number) -> string { def p = "wrong"; def q = "wrong"; def r = "wrong"; p }
+def get: def() -> any = def() = nil;
 
 // The end of a block, both used as a statement and for its value
 { def pad = 0; def x = "block"; get = def() = x; }
 clobber(1, 2, 3); { def w = "wrong"; def v = "wrong"; } print(get());
 
-def f = if a { def pad = 0; def x = "value"; def y = "!"; (def() = x + y) };
+def f = if a { def pad = 0; def x = "value"; def y = "!"; (def() = x + y) } else { def() = "" };
 clobber(1, 2, 3); print(f());
 
 // In the middle of an expression, above values that are still waiting
 print(1 + 2 + if a { def x = 2; def g() = x; x = 5; g() } else { 0 });
-def sum(p, q, r) = p * 100 + q * 10 + r;
+def sum(p: number, q: number, r: number) -> number = p * 100 + q * 10 + r;
 print(sum(1, if a { def t = 2; get = def() = t; t } else { 0 }, if a { def u = 3; def g() { u = u + 1; } g(); u } else { 0 }));
 print(get());
 
@@ -20,27 +20,27 @@ print(get());
 def h = match "arm" { s => def() = s };
 clobber(1, 2, 3); print(h());
 def m = match 5 {
-    n if (if a { n = n + 100; get = def() = n; n > 999 }) => "big",
+    n if (if a { n = n + 100; get = def() = n; n > 999 } else { false }) => def() = 0,
     k => { def twice = k * 2; (def() = twice + k) },
 };
 clobber(1, 2, 3); print(get()); print(m());
 print(1 + match 7 { n if (def() = n < 0)() => 0, n if (def() = n == 7)() => { def x = n; (def() = x)() }, _ => 0 });
 
 // Returning from inside several scopes
-def early(p) {
+def early(p: number) -> def() -> number {
     def x = 1;
     while true {
         def y = 2;
-        if p > 0 { def z = 3; return def() { x = x + 1; x * 1000 + y * 100 + z * 10 + p }; }
+        if p > 0 { def z = 3; return def() -> number { x = x + 1; x * 1000 + y * 100 + z * 10 + p }; }
     }
 }
 def e = early(4);
 clobber(1, 2, 3); print(e()); print(e());
 
 // Each time through a loop body makes new variables...
-def f1; def f2;
+def f1 = def() = 0; def f2 = f1;
 def i = 0;
-while i < 2 { def x = i * 10; def g() { x = x + 1; x } if i == 0 { f1 = g; } else { f2 = g; } i = i + 1; }
+while i < 2 { def x = i * 10; def g() -> number { x = x + 1; x } if i == 0 { f1 = g; } else { f2 = g; } i = i + 1; }
 print(f1()); print(f1()); print(f2());
 
 // ...and so does each time through a `for`, for its own variable too

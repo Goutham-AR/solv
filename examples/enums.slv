@@ -4,8 +4,8 @@
 
 // A value of an enum is one of its variants, together with what that holds
 enum Shape {
-  Circle(radius),
-  Rect(width, height),
+  Circle(radius: number),
+  Rect(width: number, height: number),
   Empty,
 }
 
@@ -28,13 +28,14 @@ print(s == Shape.Rect(4, 5));             // True
 print(Shape.Circle(0) == Shape.Empty);    // False
 
 // Each place in the brackets takes any pattern
-def describe(shape) = match shape {
+def describe(shape: Shape?) = match shape {
   Shape.Circle(0) | Shape.Rect(0, _) | Shape.Rect(_, 0) => "nothing to see",
   Shape.Circle(..1)          => "a small circle",
   Shape.Rect(w, h) if w == h => "a square",
   Shape.Rect(_, h)           => if h > 100 { "a tower" } else { "a box" },
   Shape.Circle(_)            => "a circle",
-  _                          => "no shape at all",
+  Shape.Empty                => "an empty shape",
+  nil                        => "no shape at all",
 };
 print(describe(Shape.Rect(3, 0)));      // nothing to see
 print(describe(Shape.Circle(0.5)));     // a small circle
@@ -44,14 +45,14 @@ print(describe(nil));                   // no shape at all
 
 // Variants can hold each other: a small calculator
 enum Expr {
-  Num(value),
-  Var(name),
-  Neg(expr),
-  Add(left, right),
-  Mul(left, right),
+  Num(value: number),
+  Var(name: string),
+  Neg(expr: Expr),
+  Add(left: Expr, right: Expr),
+  Mul(left: Expr, right: Expr),
 }
 
-def Expr.eval(self, vars) = match self {
+def Expr.eval(self, vars: {string: number}) -> number = match self {
   Expr.Num(n)    => n,
   Expr.Var(name) => vars[name],
   Expr.Neg(e)    => -e.eval(vars),
@@ -60,7 +61,7 @@ def Expr.eval(self, vars) = match self {
 };
 
 // Patterns inside patterns find what can be left out
-def Expr.simplify(self) = match self {
+def Expr.simplify(self) -> Expr = match self {
   Expr.Neg(Expr.Neg(e))                            => e.simplify(),
   Expr.Add(Expr.Num(0), e)                         => e.simplify(),
   Expr.Mul(Expr.Num(1), e)                         => e.simplify(),

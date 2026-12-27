@@ -4,6 +4,7 @@
 #include "common.h"
 #include "ast.h"
 #include "cases.h"
+#include "checker.h"
 #include "flow.h"
 #include "heap.h"
 #include "type_errors.h"
@@ -33,7 +34,7 @@ typedef struct Code {
     bool             calls_any;     /* whether it calls a value, which can be any function in Checker.values */
     bool             is_replaced;   /* its variable gets other functions, too */
     bool             is_value;      /* whether it is in Checker.values */
-    bool             is_reached;
+    int              reached_in;    /* the last program whose calls can run it, see Checker.program */
     struct Function* global_method; /* the one with this code, or NULL */
     struct Code*     next_value;
     struct Code*     next_in_search;
@@ -89,6 +90,8 @@ struct TypeInfo {
     const Node* last_effect;       /* that of its scope when it was declared */
     Code        defaults;
     bool        defaults_checked;
+    bool        is_replaced; /* a later line in the REPL has defined its name again */
+    int         extended_in; /* the last program with a method for it that came after the one with itself */
 };
 
 /* A name that can stand in an expression. */
@@ -146,7 +149,7 @@ struct Scope {
     int         enum_level;  /* that of the innermost block with an enum or function with type parameters around this point, see leaves_block() */
 };
 
-typedef struct {
+struct Checker {
     Heap*         heap;
     Pool          pool;
     TypeMaker     types;
@@ -167,7 +170,11 @@ typedef struct {
     TopLevelCall* calls;
     int           call_count;
     int           call_capacity;
-} Checker;
+    int           program;    /* the number of the one that is checked now, from 1 */
+    const char*   source;     /* its text */
+    const char*   source_end;
+    TypeName*     earlier_types; /* the first one in `globals` that is from an earlier program */
+};
 
 /* ── What a place in the program needs ── */
 
@@ -267,6 +274,8 @@ Variable* find_in_scope(const Scope* scope, const Token* name);
 Variable* find_variable(const Checker* c, const Token* name);
 TypeName* find_type_name_in(const Scope* scope, const Token* name);
 TypeName* find_type_name(const Checker* c, const Token* name);
+bool in_this_program(const Checker* c, const char* place);
+const char* where_defined(Checker* c, const Token* name);
 const Node* find_further_down(const Checker* c, const Token* name);
 void has_effect(Checker* c, const Node* node);
 void calls_code(Checker* c, const Node* node, Code* code);
@@ -282,6 +291,8 @@ void check_type_name(Checker* c, const TypeName* type_name);
 void check_used_in_function(Checker* c, const Function* function);
 void check_used_in_type(Checker* c, const TypeInfo* info);
 void check_keys(Checker* c);
+void extend_earlier(Checker* c, TypeInfo* info);
+void check_extended(Checker* c);
 Type* with_written_types(Checker* c, const Node* node, const TypeInfo* info, Type** arguments);
 Made make_value(Checker* c, const Node* node, const TypeInfo* info);
 Made use_function(Checker* c, const Node* node, const Function* function, Type* receiver);

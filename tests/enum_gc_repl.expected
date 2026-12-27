@@ -1,8 +1,13 @@
 --- stdout
->>> >>> >>> >>> <enum Local>
-Local.Has("ab")
+>>> >>> >>> >>> Kept.Has("ab")
+ab!
+True
+Kept.Has("ab")
 ab
->>> >>> >>> Local.Has("ab")
+>>> >>> >>> Kept.Other
+Kept.Has("ab")
+ab!
+True
 >>> 
 --- stderr
 --- exit 0

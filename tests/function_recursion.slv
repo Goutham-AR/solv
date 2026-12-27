@@ -1,31 +1,31 @@
-def fib(n) {
+def fib(n: number) -> number {
     if (n < 2) { return n; }
     return fib(n - 1) + fib(n - 2);
 }
 print(fib(20));
 
 // Mutual recursion through globals
-def is_even(n) { if (n == 0) { return true; } return is_odd(n - 1); }
-def is_odd(n)  { if (n == 0) { return false; } return is_even(n - 1); }
+def is_even(n: number) -> bool { if (n == 0) { return true; } return is_odd(n - 1); }
+def is_odd(n: number) -> bool { if (n == 0) { return false; } return is_even(n - 1); }
 print(is_even(10));
 print(is_even(7));
 
 // A local function can call itself
 {
-    def fact(n) { if (n <= 1) { return 1; } return n * fact(n - 1); }
+    def fact(n: number) -> number { if (n <= 1) { return 1; } return n * fact(n - 1); }
     print(fact(10));
 }
-def outer(n) {
-    def triangle(k) { if (k == 0) { return 0; } return k + triangle(k - 1); }
+def outer(n: number) -> number {
+    def triangle(k: number) -> number { if (k == 0) { return 0; } return k + triangle(k - 1); }
     return triangle(n);
 }
 print(outer(4));
 
 // A parameter may share the function's name
 {
-    def same(same) = same + 1;
+    def same(same: number) = same + 1;
     print(same(1));
 }
 
-def depth(n) { if (n == 0) { return 0; } return 1 + depth(n - 1); }
+def depth(n: number) -> number { if (n == 0) { return 0; } return 1 + depth(n - 1); }
 print(depth(1000));

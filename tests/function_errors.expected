@@ -4,14 +4,18 @@
 >>> >>> -1
 >>> 
 --- stderr
-Expected 2 arguments but got 1
-[line 1] in script
-Expected 2 arguments but got 3
-[line 1] in script
-Can only call functions
-[line 1] in script
-Can only call functions
-[line 1] in script
+[line 1] add takes 2 arguments (a: number, b: number), but gets 1 here
+    add(1);
+    ^^^
+[line 1] add takes 2 arguments (a: number, b: number), but gets 3 here
+    add(1, 2, 3);
+              ^
+[line 1] Only functions can be called, but this is a string
+    "text"();
+    ^^^^^^
+[line 1] Only functions can be called, but this is nil
+    nil(1);
+    ^^^
 Stack overflow
 [line 1] in forever()
 [line 1] in forever()

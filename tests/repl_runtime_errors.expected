@@ -1,0 +1,57 @@
+--- stdout
+>>> >>> 1
+>>> 1
+>>> >>> >>> 2
+>>> >>> >>> >>> >>> >>> >>> >>> >>> Dog {name: "Rex"}
+>>> >>> >>> >>> >>> >>> 1
+>>> >>> >>> >>> >>> >>> 1
+>>> 1
+>>> still here
+>>> 
+--- stderr
+There is no position 5 in a list of length 1
+[line 1] in script
+Undefined variable 'b'.
+[line 1] in script
+Undefined variable 'c'.
+[line 1] in script
+[line 1] b must be a number, but this is a string
+    b = "x";
+        ^^^
+Undefined variable 'c'.
+[line 1] in script
+Undefined variable 'c'.
+[line 1] in use_c()
+[line 1] in script
+Undefined variable 'c'.
+[line 1] in use_c()
+[line 1] in script
+There is no position 9 in a list of length 1
+[line 1] in script
+Undefined variable 'Dog'.
+[line 1] in script
+There is no position 9 in a list of length 1
+[line 1] in script
+Dog has no field or method called hi
+[line 1] in script
+There is no position 9 in a list of length 1
+[line 1] in script
+Undefined variable 'x'.
+[line 1] in script
+Stack overflow
+[line 1] in deep()
+[line 1] in deep()
+[line 1] in deep()
+[line 1] in deep()
+[line 1] in deep()
+... 1014 more calls
+[line 1] in deep()
+[line 1] in deep()
+[line 1] in deep()
+[line 1] in deep()
+[line 1] in script
+pay needs n > 0
+[line 1] in script
+There is no position 3 in a list of length 1
+[line 1] in script
+--- exit 0

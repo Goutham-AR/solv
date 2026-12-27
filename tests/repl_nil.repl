@@ -1,0 +1,26 @@
+def n: number? = 5;
+print(n + 1);
+if n != nil { print(n + 1); }
+def m: number? = 5; print(m + 1);
+print(m + 1);
+def get() -> number { if n != nil { n } else { 0 } }
+def get() -> number { def copy = n; if copy != nil { copy } else { 0 } }
+print(get());
+def reset() { n = nil; }
+if n != nil { reset(); print(n + 1); }
+if n != nil { print(n + 1); }
+def o: number? = 3; def reset_o() { o = nil; }
+if o != nil { print(o + 1); }
+{ def k: number? = 1; def f() -> number = k; print(f()); }
+def p: number? = 1; def f() -> number = p;
+def list: [number?] = [1, nil];
+for v in list { if v != nil { print(v + 1); } }
+def i: number? = 0;
+while i != nil { print(i + 1); i = nil; }
+while i != nil { print(i + 1); if true { i = nil; } print(i + 1); }
+def y: number? = 1;
+if y != nil { def f() -> number { y } print(f()); }
+if y != nil { def z = y; def f() -> number { z } print(f()); }
+def early() -> number = late; def late = if y != nil { y } else { 0 }; print(early());
+y = 5; for i in [1] { if y != nil { print(y + i); } y = nil; }
+print(y + 1);

@@ -1,5 +1,5 @@
 // One function can capture 256 variables of the functions around it.
-def outer() {
+def outer() -> def() -> number {
     def a0 = 1; def a1 = 1; def a2 = 1; def a3 = 1; def a4 = 1; def a5 = 1; def a6 = 1; def a7 = 1; def a8 = 1; def a9 = 1;
     def a10 = 1; def a11 = 1; def a12 = 1; def a13 = 1; def a14 = 1; def a15 = 1; def a16 = 1; def a17 = 1; def a18 = 1; def a19 = 1;
     def a20 = 1; def a21 = 1; def a22 = 1; def a23 = 1; def a24 = 1; def a25 = 1; def a26 = 1; def a27 = 1; def a28 = 1; def a29 = 1;
@@ -20,14 +20,14 @@ def outer() {
     def a170 = 1; def a171 = 1; def a172 = 1; def a173 = 1; def a174 = 1; def a175 = 1; def a176 = 1; def a177 = 1; def a178 = 1; def a179 = 1;
     def a180 = 1; def a181 = 1; def a182 = 1; def a183 = 1; def a184 = 1; def a185 = 1; def a186 = 1; def a187 = 1; def a188 = 1; def a189 = 1;
     def a190 = 1; def a191 = 1; def a192 = 1; def a193 = 1; def a194 = 1; def a195 = 1; def a196 = 1; def a197 = 1; def a198 = 1; def a199 = 1;
-    def middle() {
+    def middle() -> def() -> number {
         def b0 = 1; def b1 = 1; def b2 = 1; def b3 = 1; def b4 = 1; def b5 = 1; def b6 = 1; def b7 = 1; def b8 = 1; def b9 = 1;
         def b10 = 1; def b11 = 1; def b12 = 1; def b13 = 1; def b14 = 1; def b15 = 1; def b16 = 1; def b17 = 1; def b18 = 1; def b19 = 1;
         def b20 = 1; def b21 = 1; def b22 = 1; def b23 = 1; def b24 = 1; def b25 = 1; def b26 = 1; def b27 = 1; def b28 = 1; def b29 = 1;
         def b30 = 1; def b31 = 1; def b32 = 1; def b33 = 1; def b34 = 1; def b35 = 1; def b36 = 1; def b37 = 1; def b38 = 1; def b39 = 1;
         def b40 = 1; def b41 = 1; def b42 = 1; def b43 = 1; def b44 = 1; def b45 = 1; def b46 = 1; def b47 = 1; def b48 = 1; def b49 = 1;
         def b50 = 1; def b51 = 1; def b52 = 1; def b53 = 1; def b54 = 1; def b55 = 1;
-        def inner() {
+        def inner() -> number {
             def total = 0;
             total = total + a0; total = total + a1; total = total + a2; total = total + a3; total = total + a4; total = total + a5;
             total = total + a6; total = total + a7; total = total + a8; total = total + a9; total = total + a10; total = total + a11;

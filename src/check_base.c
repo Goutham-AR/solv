@@ -209,6 +209,8 @@ static void add_advice(const Checker* c, Text* text, const Node* node) {
     if (tracked == NULL) return;
     if (tracked->changed_elsewhere)
         add_text(text, ". A function can change %N at any time, so copy it to another variable first and check that", name);
+    else if (tracked->is_open && c->context != NULL)
+        add_text(text, ". A later line can change %N, so in a function, copy it to another variable first and check that", name);
     else if (tracked->not_nil_in != NULL)
         add_text(text, ". A check outside of this function doesn't count, because it can run at another time");
     else if (tracked->loop != NULL && node->start > tracked->loop->start &&
@@ -399,14 +401,23 @@ TypeName* find_type_name(const Checker* c, const Token* name) {
     return NULL;
 }
 
+/* Whether something in a source is in that of the program that is checked now, and not from an earlier line in the REPL. */
+bool in_this_program(const Checker* c, const char* place) { return c->source <= place && place < c->source_end; }
+
+/* Where a name is defined, as in "on line 5". */
+const char* where_defined(Checker* c, const Token* name) {
+    Text text = {.pool = &c->pool};
+    if (in_this_program(c, name->start)) add_text(&text, "on line %d", name->line);
+    else                                 text_add_string(&text, "in an earlier line");
+    return text.chars;
+}
+
 /* Finds what a block around this point defines under a name, although only further down. */
 const Node* find_further_down(const Checker* c, const Token* name) {
     for (const Scope* scope = c->scope; scope != &c->globals && scope != NULL; scope = scope->outer) {
         if (scope->block == NULL) continue;
         for (const Node* node = scope->block->as.parts.first; node != NULL; node = node->next) {
-            bool defines = node->type == NODE_DEF_VARIABLE || node->type == NODE_DEF_FUNCTION ||
-                           node->type == NODE_STRUCT || node->type == NODE_ENUM;
-            if (defines && node->start > name->start && identifiers_equal(&node->as.name, name)) return node;
+            if (defines_name(node) && node->start > name->start && identifiers_equal(&node->as.name, name)) return node;
         }
     }
     return NULL;

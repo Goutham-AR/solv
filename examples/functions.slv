@@ -3,22 +3,26 @@
 // =============================================
 
 // A body can be a single expression...
-def area(w, h) = w * h;
+def area(w: number, h: number) = w * h;
 print(area(3, 4));   // 12
 
-// ...or a block. Without a return, the result is nil.
-def abs(n) {
+// ...or a block, which gives back a value if there is a type after '->'
+def abs(n: number) -> number {
   if (n < 0) { return -n; }
   return n;
 }
 print(abs(-5));   // 5
 
+// The last line of a block is its value, if it has no ';' at the end
+def double(n: number) -> number { n * 2 }
+print(double(4));   // 8
+
 // Functions are values, and can be written without a name
-def apply_twice(f, x) = f(f(x));
+def apply_twice(f: def(number) -> number, x: number) = f(f(x));
 print(apply_twice(def(n) = n * n, 3));   // 81
 
 // Recursion
-def fib(n) {
+def fib(n: number) -> number {
   if (n < 2) { return n; }
   return fib(n - 1) + fib(n - 2);
 }

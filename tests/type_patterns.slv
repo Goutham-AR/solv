@@ -1,9 +1,9 @@
-struct Dog { name }
-struct Cat { name }
-enum Shape { Circle(r), Pair(a, b), Empty }
+struct Dog { name: any }
+struct Cat { name: any }
+enum Shape { Circle(r: any), Pair(a: any, b: any), Empty }
 
 // Every type, and the name holds the value
-def describe(x) = match x {
+def describe(x: any) -> any = match x {
   nil       => "nothing",
   n: number => if n > 0 { "positive" } else { "not positive" },
   d: Dog    => d.name,
@@ -26,24 +26,21 @@ print(describe(Cat { name: "Tom" }));
 print(describe([1]));
 print(describe({1: 2}));
 print(describe(describe));
-print(describe(Dog));
-print(describe(Shape));
-print(describe(len));
 
 // With '|', and only '_'
-def kind(x) = match x { _: number | _: string => "plain", _: Dog | nil | true => "other", _ => "rest" };
+def kind(x: any) = match x { _: number | _: string => "plain", _: Dog | nil | true => "other", _ => "rest" };
 print(kind(1)); print(kind("a")); print(kind(Dog { name: "a" })); print(kind(nil)); print(kind(true)); print(kind(false));
 
 // With a condition, which the next arm doesn't see
-def size(x) = match x { n: number if n > 10 => "big", n: number => n, _ => nil };
+def size(x: any) -> any = match x { n: number if n > 10 => "big", n: number => n, _ => nil };
 print(size(11)); print(size(3)); print(size("a"));
 
 // Inside variants, also with other names around
-def inside(s) = match s {
+def inside(s: any) -> any = match s {
   Shape.Pair(a: number, b: number)          => a + b,
   Shape.Pair(a: string, _: string)          => a,
   Shape.Pair(a, Shape.Circle(r: number))    => [a, r],
-  Shape.Pair(Shape.Pair(x: Dog, y), z: Dog) => [x.name, y, z.name],
+  Shape.Pair(Shape.Pair(x: Dog, y), z: Dog) => { def all: [any] = [x.name, y, z.name]; all }
   Shape.Pair(_: bool | 5 | nil, b)          => b,
   Shape.Circle(_: number | _: string)       => "simple circle",
   Shape.Circle(f)                           => f,
@@ -70,22 +67,24 @@ def changed = match value { n: number => { n = n + 1; n } };
 print(value); print(changed);
 
 // Closures keep the name
-def closures = [];
-for x in [1, "a", rex, 2] {
+def closures: [def() -> any] = [];
+def values: [any] = [1, "a", rex, 2];
+for x in values {
   match x {
-    n: number if push(closures, def() = n) == "never" => 0,
+    n: number if (if true { push(closures, def() = n); false } else { true }) => {}
     n: number => { push(closures, def() = n * 100); }
     s: string => { push(closures, def() = s); }
     d: Dog    => { push(closures, def() = d.name); }
+    _         => {}
   }
 }
 for f in closures { print(f()); }
 
 // Types in blocks, functions and closures
 def local() {
-  struct Dog { age }
+  struct Dog { age: number }
   enum Shape { Dot }
-  def old = def(x) = match x { d: Dog => d.age, _: Shape => "a dot", _ => "not from here" };
+  def old = def(x: any) -> any = match x { d: Dog => d.age, _: Shape => "a dot", _ => "not from here" };
   print(old(Dog { age: 9 }));
   print(old(Shape.Dot));
   print(old(rex));
@@ -95,7 +94,7 @@ local();
 // number, string and bool can't be hidden
 {
   def number = 5;
-  print(match "a" { _: number => 1, _ => 2 });
+  def text: any = "a"; print(match text { _: number => 1, _ => 2 });
   print(match 1 { number: number => number });
 }
 
@@ -104,9 +103,9 @@ print(match 5 { n:number=>n });
 match 6 { n
   :
   number => print(n) }
-def last(x) { match x { b: bool => b, _: (number) => "number" } }
+def last(x: any) -> any { match x { b: bool => b, _: (number) => "number", _ => 0 } }
 print(last(false)); print(last(1));
 
 // `_` is still no name
-def hidden(x) = match x { _: number => 1, _ => 2 };
+def hidden(x: any) = match x { _: number => 1, _ => 2 };
 print(hidden(1) + hidden(nil));

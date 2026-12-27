@@ -2,13 +2,18 @@
 
 #include "ast.h"
 
-#define NODES_PER_BLOCK 64
+/* A block has room for as many nodes as all before it, so a short line in the REPL takes little memory. */
+#define FIRST_BLOCK 8
+#define BLOCK_MAX   128
 
 typedef struct NodeBlock {
     struct NodeBlock* next;
     int               count;
-    Node              nodes[NODES_PER_BLOCK];
+    int               capacity;
+    Node              nodes[];
 } NodeBlock;
+
+static size_t block_size(int capacity) { return sizeof(NodeBlock) + (size_t)capacity * sizeof(Node); }
 
 void node_arena_init(NodeArena* arena, Heap* heap) {
     arena->heap   = heap;
@@ -19,17 +24,20 @@ void node_arena_free(NodeArena* arena) {
     NodeBlock* block = arena->blocks;
     while (block != NULL) {
         NodeBlock* next = block->next;
-        FREE_ARRAY(arena->heap, NodeBlock, block, 1);
+        reallocate(arena->heap, block, block_size(block->capacity), 0);
         block = next;
     }
     arena->blocks = NULL;
 }
 
 Node* node_arena_add(NodeArena* arena, NodeType type) {
-    if (arena->blocks == NULL || arena->blocks->count == NODES_PER_BLOCK) {
-        NodeBlock* block = ALLOCATE(arena->heap, NodeBlock, 1);
-        block->next      = arena->blocks;
-        block->count     = 0;
+    if (arena->blocks == NULL || arena->blocks->count == arena->blocks->capacity) {
+        int        last     = arena->blocks != NULL ? arena->blocks->capacity : 0;
+        int        capacity = last == 0 ? FIRST_BLOCK : last < BLOCK_MAX ? last * 2 : BLOCK_MAX;
+        NodeBlock* block    = reallocate(arena->heap, NULL, 0, block_size(capacity));
+        block->next         = arena->blocks;
+        block->count        = 0;
+        block->capacity     = capacity;
         arena->blocks    = block;
     }
     Node* node = &arena->blocks->nodes[arena->blocks->count++];
@@ -54,4 +62,9 @@ bool arm_fits_all(const Node* arm) {
     NodeType pattern = arm->as.arm.pattern->type;
     return arm->as.arm.condition == NULL &&
            (pattern == NODE_ANY_PATTERN || pattern == NODE_NAME_PATTERN);
+}
+
+bool defines_name(const Node* node) {
+    return node->type == NODE_DEF_VARIABLE || node->type == NODE_DEF_FUNCTION || node->type == NODE_STRUCT ||
+           node->type == NODE_ENUM;
 }

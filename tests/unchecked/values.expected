@@ -1,0 +1,38 @@
+--- stdout
+>>> >>> <struct Dog>
+<enum Shape>
+Nil
+Nil
+[<struct Dog>, <enum Shape>, <fn print>, <fn f>]
+Nil
+Nil
+>>> True
+False
+False
+False
+False
+False
+>>> Shape.Circle(2)
+Shape.Empty
+Dog {name: "Bo", age: 0}
+>>> number
+string
+boolean
+False
+{1: "number", "1": "string", True: "boolean", 1.5: "fraction"}
+>>> again
+>>> skipped
+>>> Nil
+ab
+2
+and
+Nil
+>>> Nil
+>>> Nil
+Nil
+Nil
+1
+Nil
+>>> 
+--- stderr
+--- exit 0

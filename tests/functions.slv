@@ -1,26 +1,26 @@
 // Expression body
-def area(w, h) = w * h;
+def area(w: number, h: number) = w * h;
 print(area(3, 4));
 print(area(area(1, 2), 5) + 1);
 def zero() = 0;
 print(zero());
 
 // Block body
-def abs(n) {
+def abs(n: number) -> number {
     if (n < 0) { return -n; }
     return n;
 }
 print(abs(-5));
 print(abs(5));
 
-// Without a value, the result is nil
-def greet(name) { print("hi " + name); }
-print(greet("solv"));
+// Without an '->', a function gives nothing back
+def greet(name: string) { print("hi " + name); }
+greet("solv");
 def early() { return; print("unreachable"); }
-print(early());
+early();
 
 // Each call has its own locals
-def sum_to(n) {
+def sum_to(n: number) -> number {
     def total = 0;
     for (def i = 1; i <= n; i = i + 1) { total = total + i; }
     return total;
@@ -33,7 +33,7 @@ def sum_to(n) {
 
 // Globals are shared
 def count = 0;
-def bump() { count = count + 1; return count; }
+def bump() -> number { count = count + 1; return count; }
 bump();
 bump();
 print(count);

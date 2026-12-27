@@ -2,8 +2,6 @@ def score = 60;
 def label = if score > 50 { "pass" } else { "fail" };
 print(label);
 print(if score > 90 { "A" } else if score > 50 { "B" } else { "C" });
-print(if false { 1 });
-print(if true {});
 
 // Brackets around conditions are optional
 if (score > 50) { print("brackets"); }
@@ -17,8 +15,8 @@ for (def k = 0; k < 2; k = k + 1) { print(k); }
 for def k = 2; k < 4; k = k + 1 { print(k); }
 for i = 0; i < 2; i = i + 1 {}
 print(i);
-def stop() { for ;; { return "stopped"; } }
-def stop_brackets() { for (;;) { return "stopped"; } }
+def stop() -> string { for ;; { return "stopped"; } }
+def stop_brackets() -> string { for (;;) { return "stopped"; } }
 print(stop());
 print(stop_brackets());
 

@@ -1,0 +1,31 @@
+def l = [1, 2, 3]; def m = {"a": 1};
+l[3];
+l[-1];
+l[0.5];
+l["0"];
+l[1000000];
+l[0 / 0];
+[][0];
+l[3] = 1;
+m["b"];
+m[7];
+m[nil];
+m[l];
+m[0 / 0] = 1;
+m[nil] = 1;
+({nil: 1});
+"text"[0];
+nil[0];
+5[0] = 1;
+push(m, 1);
+push(l);
+len(5);
+has(l, 1);
+has(m, nil);
+for x in 5 { print(x); }
+for x in "text" { print(x); }
+def f(list) { for x in list { x + nil; } } f([1]);
+match [1, "a"] { 1 => 2 };
+print(l); print(m);
+def deep = []; for def i = 0; i < 500; i = i + 1 { deep = [deep]; }
+print(len(deep)); print(deep);

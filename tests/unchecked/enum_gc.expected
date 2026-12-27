@@ -1,0 +1,8 @@
+--- stdout
+>>> >>> >>> >>> <enum Local>
+Local.Has("ab")
+ab
+>>> >>> >>> Local.Has("ab")
+>>> 
+--- stderr
+--- exit 0

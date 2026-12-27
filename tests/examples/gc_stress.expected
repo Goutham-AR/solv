@@ -1,0 +1,10 @@
+--- stdout
+gc_stress.slv: no type errors
+--- stderr
+--- exit 0
+=== run
+--- stdout
+200001
+True
+--- stderr
+--- exit 0

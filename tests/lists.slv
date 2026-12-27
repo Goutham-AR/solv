@@ -7,31 +7,32 @@ marks[1] = 75; print(marks[1] = marks[1] + 1); print(marks);
 def i = 0; marks[(i = i + 1)] = marks[i] * 2; print(marks[1]); print(i);
 
 // What a list prints as
-print([]); print([1.5, "two", true, nil, [3, ["four"]], print, def() = 1]);
+def make() = [1, 2, 3];
+def nothing: [number] = []; print(nothing); def inner: [any] = [3, ["four"]]; def all: [any] = [1.5, "two", true, nil, inner, make, def() = 1]; print(all);
 
 // Any expression, a comma after the last one, and any number of elements
-def add(a, b) = a + b;
-print([add(1, 2), if true { def x = 4; x + 1 } else { 0 }, "a" + "b",]);
+def add(a: number, b: number) = a + b;
+print([add(1, 2), if true { def x = 4; x + 1 } else { 0 }, 3 * 4,]);
 print(1 + [10, 20][1] * 2); print([[1, 2], [3, 4]][1][0]); print(-[5][0]);
 def table = [[0, 0], [0, 0]]; table[1][0] = 7; print(table);
-def functions = [def(x) = x + 1, def(x) = x * 2]; print(functions[1](21));
-def make() = [1, 2, 3]; make()[0] = 9; print(make()[0]);
+def functions = [def(x: number) = x + 1, def(x: number) = x * 2]; print(functions[1](21));
+make()[0] = 9; print(make()[0]);
 
 // A list is one object, whoever holds it
-def same = marks; push(same, "end"); print(len(marks)); print(same == marks);
+def same = marks; push(same, 7); print(len(marks)); print(same == marks);
 print([1] == [1]);
-def fill(list, n) { if n > 0 { push(list, n); fill(list, n - 1) } else { list } }
+def fill(list: [number], n: number) -> [number] { if n > 0 { push(list, n); fill(list, n - 1) } else { list } }
 print(fill([], 5));
 
 // Captured by a function, and as a local in the middle of an expression
-def stack() { def items = []; def(x) { push(items, x); len(items) } }
+def stack() -> def(string) -> number { def items: [string] = []; def(x) -> number { push(items, x); len(items) } }
 def s = stack(); s("a"); print(s("b"));
-print(1 + if true { def l = [1, 2]; l[0] = 5; l[0] + l[1] });
+print(1 + if true { def l = [1, 2]; l[0] = 5; l[0] + l[1] } else { 0 });
 
 // Large enough to grow many times
 def big = []; for def n = 0; n < 5000; n = n + 1 { push(big, n * n); }
 print(len(big)); print(big[4999]);
 
 // A list that contains itself
-def loop = [1]; push(loop, loop); print(loop); print(loop[1][1][0]);
+def loop: [any] = [1]; push(loop, loop); print(loop); print(loop[1] == loop);
 print(match [1, 2] { l if len(l) == 2 => l[1], _ => 0 });

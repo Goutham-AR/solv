@@ -3,13 +3,6 @@
 
 /* ── Which variables get new values ── */
 
-/* A name that code can use at some point. */
-typedef struct {
-    Token    name;
-    Tracked* variable;
-    int      function; /* that defines it */
-} Visible;
-
 /* The state of the walk through the program. Names must mean the same as in codegen.c. */
 typedef struct {
     Flow*       flow;
@@ -39,19 +32,26 @@ static void define(Walk* w, const Token* name) {
     w->names[w->count++] = (Visible){.name = *name, .variable = variable, .function = w->function};
 }
 
+static Visible* find_visible(Visible* names, int count, const Token* name) {
+    for (int i = count - 1; i >= 0; i--) {
+        if (identifiers_equal(&names[i].name, name)) return &names[i];
+    }
+    return NULL;
+}
+
 static void define_statement(Walk* w, const Node* node) {
     if (node != w->statement) define(w, &node->as.name);
 }
 
 static void add_new_value(Walk* w, const Token* name) {
-    Flow* flow = w->flow;
-    int   i    = w->count - 1;
-    while (i >= 0 && !identifiers_equal(&w->names[i].name, name)) i--;
-    if (i < 0) return;
+    Flow*          flow  = w->flow;
+    const Visible* found = find_visible(w->names, w->count, name);
+    if (found == NULL) found = find_visible(flow->earlier, flow->earlier_count, name);
+    if (found == NULL) return;
 
-    Tracked* variable = w->names[i].variable;
+    Tracked* variable = found->variable;
     variable->new_values++;
-    if (w->names[i].function != w->function) variable->changed_elsewhere = true;
+    if (found->function != w->function) variable->changed_elsewhere = true;
     if (flow->new_value_count == flow->new_value_capacity) {
         int old                  = flow->new_value_capacity;
         flow->new_value_capacity = GROW_CAPACITY(old);
@@ -168,31 +168,45 @@ static void walk(Walk* w, const Node* node) {
     walk_node(w, node);
 }
 
-static bool defines_name(const Node* node) {
-    return node->type == NODE_DEF_VARIABLE || node->type == NODE_DEF_FUNCTION || node->type == NODE_STRUCT ||
-           node->type == NODE_ENUM;
-}
-
 static int compare_places(const char* a, const char* b) { return a < b ? -1 : a > b; }
 
 static int compare_variables(const void* a, const void* b) {
     return compare_places((*(Tracked* const*)a)->name, (*(Tracked* const*)b)->name);
 }
 
-void flow_init(Flow* flow, Heap* heap, Pool* pool, const Node* program) {
-    *flow      = (Flow){.heap = heap, .pool = pool};
+void flow_init(Flow* flow, Heap* heap, Pool* pool, bool is_repl) {
+    *flow      = (Flow){.heap = heap, .pool = pool, .is_repl = is_repl, .top_level.is_top_level = true};
     flow->here = &flow->top_level;
+}
+
+/* Keeps a name of the top level for later lines, which find the last one if there are more. */
+static void keep_name(Flow* flow, Visible name) {
+    if (flow->earlier_count == flow->earlier_capacity) {
+        int old                = flow->earlier_capacity;
+        flow->earlier_capacity = GROW_CAPACITY(old);
+        flow->earlier          = GROW_ARRAY(flow->heap, Visible, flow->earlier, old, flow->earlier_capacity);
+    }
+    flow->earlier[flow->earlier_count++] = name;
+}
+
+void flow_start(Flow* flow, const Node* program) {
+    flow_undo(flow, 0);
+    flow->new_value_count = 0;
+    flow->variable_count  = 0;
 
     Walk w = {.flow = flow};
     /* The names of the top level can be used everywhere. */
     for (const Node* node = program->as.parts.first; node != NULL; node = node->next) {
-        if (defines_name(node)) define(&w, &node->as.name);
+        if (!defines_name(node)) continue;
+        define(&w, &node->as.name);
+        w.names[w.count - 1].variable->is_open = flow->is_repl;
     }
     for (const Node* node = program->as.parts.first; node != NULL; node = node->next) {
         w.statement = node;
         walk(&w, node);
     }
-    FREE_ARRAY(heap, Visible, w.names, w.capacity);
+    for (int i = 0; flow->is_repl && i < w.count; i++) keep_name(flow, w.names[i]);
+    FREE_ARRAY(flow->heap, Visible, w.names, w.capacity);
     if (flow->variable_count > 0)
         qsort(flow->variables, (size_t)flow->variable_count, sizeof(Tracked*), compare_variables);
 }
@@ -201,6 +215,7 @@ void flow_free(Flow* flow) {
     FREE_ARRAY(flow->heap, Tracked*, flow->variables, flow->variable_capacity);
     FREE_ARRAY(flow->heap, NewValue, flow->new_values, flow->new_value_capacity);
     FREE_ARRAY(flow->heap, Change, flow->changes, flow->change_capacity);
+    FREE_ARRAY(flow->heap, Visible, flow->earlier, flow->earlier_capacity);
 }
 
 Tracked* flow_find(const Flow* flow, const Token* name) {
@@ -241,7 +256,7 @@ void flow_leave(Flow* flow) {
 /* Whether what the code `in` knows about the variable, or NULL, counts here. */
 static bool counts_here(const Flow* flow, const Tracked* variable, const Body* in) {
     if (in == NULL || in == flow->here) return in != NULL;
-    if (variable->new_values > 0) return false;
+    if (variable->new_values > 0 || variable->is_open) return false;
     const Body* body = flow->here->around;
     while (body != NULL && body != in) body = body->around;
     return body != NULL;
@@ -249,7 +264,7 @@ static bool counts_here(const Flow* flow, const Tracked* variable, const Body* i
 
 bool flow_not_nil(const Flow* flow, const Tracked* variable, const char* place) {
     return counts_here(flow, variable, variable->not_nil_in) ||
-           (variable->starts_not_nil && variable->new_values == 0 && variable->name < place);
+           (variable->starts_not_nil && variable->new_values == 0 && !variable->is_open && variable->name < place);
 }
 
 static void change(Flow* flow, Tracked* variable, const Body* not_nil_in) {
@@ -265,7 +280,8 @@ static void change(Flow* flow, Tracked* variable, const Body* not_nil_in) {
 
 void flow_set(Flow* flow, Tracked* variable, bool not_nil) {
     if (!not_nil) variable->loop = NULL;
-    change(flow, variable, not_nil && !variable->changed_elsewhere ? flow->here : NULL);
+    if (variable->changed_elsewhere || (variable->is_open && !flow->here->is_top_level)) not_nil = false;
+    change(flow, variable, not_nil ? flow->here : NULL);
 }
 
 void flow_forget(Flow* flow, const char* start, const char* end, const Node* loop) {

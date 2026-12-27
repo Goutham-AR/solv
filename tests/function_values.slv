@@ -1,18 +1,19 @@
-def square = def(n) = n * n;
+def square = def(n: number) = n * n;
 print(square(5));
 
-def apply(f, x) = f(x);
+def apply<T>(f: def(T) -> T, x: T) = f(x);
 print(apply(square, 3));
 print(apply(def(n) = n + 1, 4));
-print(apply(def(n) { return n * 2; }, 4));
+print(apply(def(n) -> number { return n * 2; }, 4));
 
-print((def(a, b) = a - b)(5, 3));
-print(def(a) { return a; }(7));
+print((def(a: number, b: number) = a - b)(5, 3));
+print(def(a: number) -> number { return a; }(7));
 
-def make() = def(n) = n + 10;
+def make() = def(n: number) = n + 10;
 print(make()(5));
 
-print(apply);
+def apply_number: def(def(number) -> number, number) -> number = apply;
+print(apply_number);
 print(square);
 print(square == square);
-print(square == apply);
+def value: any = square; print(value == square); value = def() = 1; print(value == square);

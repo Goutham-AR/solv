@@ -5,6 +5,7 @@ l[0.5];
 l["0"];
 l[1000000];
 l[0 / 0];
+def none: [number] = []; none[0];
 [][0];
 l[3] = 1;
 m["b"];
@@ -12,6 +13,9 @@ m[7];
 m[nil];
 m[l];
 m[0 / 0] = 1;
+def n = {1: 1}; n[0 / 0] = 1;
+n[0 / 0];
+n[2];
 m[nil] = 1;
 ({nil: 1});
 "text"[0];
@@ -24,8 +28,9 @@ has(l, 1);
 has(m, nil);
 for x in 5 { print(x); }
 for x in "text" { print(x); }
-def f(list) { for x in list { x + nil; } } f([1]);
+def f(list: [number]) { for x in list { x + nil; } } f([1]);
+def f(list: [number]) { for x in list { list[x]; } } f([1]);
 match [1, "a"] { 1 => 2 };
 print(l); print(m);
-def deep = []; for def i = 0; i < 500; i = i + 1 { deep = [deep]; }
+def deep: [any] = []; for def i = 0; i < 500; i = i + 1 { deep = [deep]; }
 print(len(deep)); print(deep);

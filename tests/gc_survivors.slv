@@ -1,34 +1,34 @@
 // What a program can still reach has to survive a garbage collection.
 // Each call makes over 2 MB of strings, which is enough to start one.
-def churn() { def s = ""; for def i = 0; i < 2000; i = i + 1 { s = s + "x"; } nil }
+def churn() { def s = ""; for def i = 0; i < 2000; i = i + 1 { s = s + "x"; } }
 
 // Globals, and what they hold
 def word = "glo" + "bal";
-def named(n) = n + 1;
-def unnamed = def(s) = s + "!";
-churn(); print(word); print(named(1)); print(named); print(unnamed("un" + "named")); print(print);
+def named(n: number) = n + 1;
+def unnamed = def(s: string) = s + "!";
+churn(); print(word); print(named(1)); print(named); print(unnamed("un" + "named"));
 
 // Constants of functions that haven't run yet
-def outer() { def inner() = "con" + "stant"; inner }
+def outer() -> def() -> string { def inner() = "con" + "stant"; inner }
 churn(); print(outer()()); print(outer());
 
 // Locals, arguments, and values in the middle of an expression
-def id(x) = x;
-def join(a, b) { def c = a + b; churn(); c + a + b }
+def id(x: string) = x;
+def join(a: string, b: string) -> string { def c = a + b; churn(); c + a + b }
 print(join("lo" + "cal", id("-ar" + "gument")));
 print("wai" + "ting" + if true { churn(); id("-va") + "lue" } else { "" });
-print(match "sub" + "ject" { "other" => 0, s if (if true { churn(); s == "subject" }) => s + "-fits" });
+print(match "sub" + "ject" { "other" => "", s if (if true { churn(); s == "subject" } else { false }) => s + "-fits", _ => "" });
 
 // Captured variables: still on the stack, then moved off it, shared and nested
-def make() {
+def make() -> def(string?) -> string {
     def shared = "op" + "en";
     def get() = shared;
-    def set(v) { shared = v; }
+    def set(v: string) { shared = v; }
     churn(); print(get());
     set("still " + get()); churn(); print(shared);
-    def middle() = def() = shared + "-nested";
+    def middle() = def() -> string = shared + "-nested";
     set("clo" + "sed");
-    def both(v) { if v == nil { middle()() } else { set(v); get() } }
+    def both(v: string?) -> string { if v == nil { middle()() } else { set(v); get() } }
     both
 }
 def both = make();
@@ -36,41 +36,48 @@ churn(); print(both(nil));
 print(both("chan" + "ged")); churn(); print(both(nil));
 
 // A function that nothing but its own call holds
-print((def(a) { churn(); a + "-once" })("cal" + "led"));
-def forget() { forget = nil; churn(); "for" + "gotten" }
-print(forget()); print(forget);
+print((def(a: string) -> string { churn(); a + "-once" })("cal" + "led"));
+def forget = def() = "a" + "gain";
+forget = def() -> string { forget = def() = "a" + "gain"; churn(); "for" + "gotten" };
+print(forget()); print(forget());
 
 // Local functions that hold themselves
-{ def down(n) = if n == 0 { churn(); "bot" + "tom" } else { down(n - 1) }; print(down(50)); }
+{ def down(n: number) -> string = if n == 0 { churn(); "bot" + "tom" } else { down(n - 1) }; print(down(50)); }
 
 // Equal strings are the same object, whether the first is still there or not
 def kept = "same" + "ness";
 churn(); print(kept == "same" + "ness"); print(word == "glob" + "al");
-def lost = "gone" + "again"; lost = nil;
+def lost = "gone" + "again"; lost = "";
 churn(); lost = "gone" + "again"; churn(); print(lost == "go" + "neagain");
 
 // Lists and maps, what they hold, and while they are being built
-def list = ["el" + "ement", ["nes" + "ted"], {"k" + "ey": "val" + "ue"}];
-churn(); print(list); print(list[2]["key"]);
-def slow(x) { churn(); x + "!" }
-print([slow("a"), [slow("b")], {slow("c"): slow("d"), slow("e"): slow("f")}]);
+def list_in: [string] = ["nes" + "ted"]; def map_in = {"k" + "ey": "val" + "ue"};
+def list: [any] = ["el" + "ement", list_in, map_in];
+churn(); print(list); print(map_in["key"]);
+def slow(x: string) -> string { churn(); x + "!" }
+def built: [any] = [slow("a"), [slow("b")], {slow("c"): slow("d"), slow("e"): slow("f")}]; print(built);
 def grown = {}; for def i = 0; i < 20; i = i + 1 { grown[i] = "n" + "ew"; if i / 5 == 2 { churn(); } }
-churn(); print(grown[0] + grown[19]); push(list[1], "la" + "te"); churn(); print(list[1]);
+churn(); print(grown[0] + grown[19]); push(list_in, "la" + "te"); churn(); print(list[1]);
 
 // A list that only the loop over it holds, and an element that only its variable does
 for x in ["fi" + "rst", "sec" + "ond"] { churn(); print(x); }
 for k in {"on" + "ly": 1} { churn(); print(k); }
-def queue = ["ta" + "ken"]; for x in queue { queue[0] = nil; churn(); print(x); } print(queue);
-print(["tem" + "porary"][(if true { churn(); 0 })]);
+def queue = ["ta" + "ken"]; for x in queue { queue[0] = ""; churn(); print(x); } print(queue);
+print(["tem" + "porary"][(if true { churn(); 0 } else { 1 })]);
 
 // Structs: their names, defaults and methods, and values that are only half created
-def make_type() {
-    def word = "de" + "fault";
-    struct Thing { a, b = slow(word), c = [word] }
-    def Thing.show(self, x) { churn(); [self, x, word] }
-    def Thing.make(a) = Thing { a: slow(a) };
-    Thing
+def default = "de" + "fault";
+struct Thing { a: string, b: any = slow(default), c: any = [default] }
+def Thing.show(self, x: any) -> [any] { churn(); [self, x, default] }
+def Thing.make(a: string) = Thing { a: slow(a) };
+churn(); print(Thing.make("a" + "a").show("ar" + "g"));
+print(Thing { a: slow("b"), c: slow("c") });
+
+// A value keeps its struct, with the names, defaults and methods, when nothing else does
+def make_maker() -> def(string) -> def(any) -> [any] {
+    def word = "in" + "side";
+    struct Local { a: string, b: string = slow(word), c: [string] = [word] }
+    def Local.show(self, x: any) -> [any] { churn(); [self, x, word] }
+    def(a) -> def(any) -> [any] { def value = Local { a: slow(a) }; def(x) = value.show(x) }
 }
-def Thing = make_type(); churn(); print(Thing); print(Thing.make("a" + "a").show("ar" + "g"));
-def only = Thing { a: slow("b"), c: slow("c") }; Thing = nil; churn(); print(only); print(only.show(1));
-{ def T = make_type(); print(T { a: "te" + "mp" }.show("la" + "st")); }
+def maker = make_maker(); churn(); def only = maker("b"); maker = def(a) = def(x) = []; churn(); print(only(1)); print(only("la" + "st"));

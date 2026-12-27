@@ -1,0 +1,22 @@
+--- stdout
+enums.slv: no type errors
+--- stderr
+--- exit 0
+=== run
+--- stdout
+20
+Shape.Rect(4, 5)
+3.14
+0
+True
+False
+nothing to see
+a small circle
+a square
+a tower
+no shape at all
+-21
+Expr.Mul(Expr.Add(Expr.Var("x"), Expr.Num(2)), Expr.Neg(Expr.Num(3)))
+Expr.Var("x")
+--- stderr
+--- exit 0

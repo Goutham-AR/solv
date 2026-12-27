@@ -420,6 +420,12 @@ static void write_name(Text* text, const Token* name, bool lines) {
     text_add_string(text, ")");
 }
 
+/* The name of a struct or enum. In the REPL, a later one can have the same. */
+static void write_declared(Text* text, const Type* type, bool lines) {
+    if (*type->as.declared.is_replaced) text_add_string(text, "older ");
+    write_name(text, &type->as.declared.name, lines);
+}
+
 static void write_inside(Text* text, Type* type, bool lines, Walk* walk) {
     type = settled(type);
     if (text->length > TEXT_MAX || !enter(walk)) {
@@ -469,7 +475,7 @@ static void write_inside(Text* text, Type* type, bool lines, Walk* walk) {
         break;
     }
     case TYPE_STRUCT: case TYPE_STRUCT_ITSELF: case TYPE_ENUM: case TYPE_ENUM_ITSELF:
-        write_name(text, &type->as.declared.name, lines);
+        write_declared(text, type, lines);
         for (int i = 0; i < part_count(type); i++) {
             text_add_string(text, i == 0 ? "<" : ", ");
             write_inside(text, part_at(type, i), lines, walk);
@@ -510,9 +516,10 @@ void describe_type(Text* text, Type* type, bool lines) {
     case TYPE_MAP:      text_add_string(text, "a map of type ");      break;
     case TYPE_FUNCTION: text_add_string(text, "a function of type "); break;
     case TYPE_STRUCT: case TYPE_ENUM:
-        write_article(text, &type->as.declared.name);
+        if (*type->as.declared.is_replaced) text_add_string(text, "an ");
+        else                                write_article(text, &type->as.declared.name);
         if (!has_gaps(type)) break;
-        write_name(text, &type->as.declared.name, lines); /* no more is known about it */
+        write_declared(text, type, lines); /* no more is known about it */
         return;
     case TYPE_PARAMETER: write_article(text, &type->as.parameter.name); break;
     case TYPE_ANY:      text_add_string(text, "an "); break;

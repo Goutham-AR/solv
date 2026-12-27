@@ -1,22 +1,22 @@
-def withdraw(balance, amount)
+def withdraw(balance: number, amount: number) -> number
   needs amount > 0 and amount <= balance {
   balance - amount
 }
 print(withdraw(100, 30));
 
 // It also works with an expression body, and without a name
-def ratio(a, b) needs b != 0 = a / b;
+def ratio(a: number, b: number) needs b != 0 = a / b;
 print(ratio(6, 3));
-def half = def(n) needs n >= 0 { n / 2 };
+def half = def(n: number) -> number needs n >= 0 { n / 2 };
 print(half(8));
 
 // Checked on every call, also deep in a recursion
-def countdown(n) needs n >= 0 { if n == 0 { "done" } else { countdown(n - 1) } }
+def countdown(n: number) -> string needs n >= 0 { if n == 0 { "done" } else { countdown(n - 1) } }
 print(countdown(3));
 
-def pay(amount) {
+def pay(amount: number) {
   print("paying");
-  withdraw(50, amount)
+  withdraw(50, amount);
 }
 pay(20);
 pay(

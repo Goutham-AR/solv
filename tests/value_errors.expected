@@ -1,26 +1,43 @@
 --- stdout
+>>> >>> many
 >>> >>> >>> >>> >>> >>> >>> >>> >>> >>> 2
->>> >>> >>> >>> hi
->>> <fn print>
->>> nil
-Nil
->>> 
+>>> >>> >>> >>> >>> hi
+>>> >>> >>> 
 --- stderr
-nothing in this match fits 9
-[line 1] in script
-nothing in this match fits "9"
-[line 1] in script
-nothing in this match fits 9
-[line 1] in script
+[line 1] This match doesn't cover every number. Put a _ or a name at the end
+    print(match 9 { 1 => "one", 2 | 3 => "few" });
+          ^^^^^
+[line 1] This pattern is for a number, but the value here is a string
+    print(match "9" { 9 => "nine" });
+                      ^
+[line 1] This match doesn't cover every number. Put a _ or a name at the end
+    print(match 9 {});
+          ^^^^^
 withdraw needs amount > 0 and amount <= balance
 [line 1] in script
 anonymous function needs n > 0
 [line 1] in script
-Operands must be numbers
-[line 1] in bad()
+[line 1] n must be a number, but this is a string
+    bad("text");
+        ^^^^^^
+[line 1] '+' adds two numbers or two strings. The left side is a number, but this is nil
+    1 + if true { def x = 1; def y = 2; x + nil } else { 0 };
+                                            ^^^
+There is no position 5 in a list of length 1
 [line 1] in script
-Operands must be two numbers or two strings
-[line 1] in script
-Expected 1 argument but got 2
-[line 1] in script
+[line 1] print takes 1 argument, but gets 2 here
+    print(1, 2);
+    ^^^^^
+[line 1] print is built in and can only be called. Put it in a function to use it as a value
+    def say = print;
+              ^^^^^
+[line 1] There is nothing called say
+    say("hi");
+    ^^^
+[line 1] print is built in and can only be called. Put it in a function to use it as a value
+    print(print);
+          ^^^^^
+[line 1] print gives nothing back, so it can't be used as a value
+    print(print("nil"));
+          ^^^^^^^^^^^^
 --- exit 0

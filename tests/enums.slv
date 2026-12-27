@@ -1,52 +1,51 @@
-enum Shape { Circle(radius), Rect(width, height), Empty, }
-def Shape.unit() = Shape.Circle(1);
+enum Shape { Circle(radius: number), Rect(width: number, height: number), Empty, }
+def Shape.unit() -> Shape = Shape.Circle(1);
 def Shape.area(self) = match self {
   Shape.Circle(r)  => 3.14 * r * r,
   Shape.Rect(w, h) => w * h,
   Shape.Empty      => 0,
 };
 def s = Shape.Rect(4, 5);
-print(s.area()); print(s); print(Shape.unit()); print(Shape.unit().area()); print(Shape.Empty); print(Shape.Empty.area()); print(Shape);
+print(s.area()); print(s); print(Shape.unit()); print(Shape.unit().area()); print(Shape.Empty); print(Shape.Empty.area());
 
 // The last comma is optional, on one line and on several, and so is what follows the '}'
-enum A { X, Y(v) } enum B { X, Y(v), }; enum None {} enum One { Only }
-print(A.Y(1)); print(B.Y(2)); print(None); print(One.Only);
+enum A { X, Y(v: any) } enum B { X, Y(v: any), }; enum None {} enum One { Only }
+print(A.Y(1)); print(B.Y(2)); print(One.Only);
 
 // Variants hold any values, which print as they do in a list
-struct Dog { name }
-print(A.Y("text")); print(A.Y(nil)); print(A.Y([1, "a", {"k": A.X}])); print(A.Y(Dog { name: "Rex" })); print(A.Y(A.Y(A.X))); print([A.X, A.Y("b")]); print(Dog { name: A.Y(1) }); print(A.Y(A));
-def list = [1]; def cycle = A.Y(list); push(list, cycle); print(cycle);
+struct Dog { name: any }
+print(A.Y("text")); print(A.Y(nil)); { def l: [any] = [1, "a", {"k": A.X}]; print(A.Y(l)); } print(A.Y(Dog { name: "Rex" })); print(A.Y(A.Y(A.X))); print([A.X, A.Y("b")]); print(Dog { name: A.Y(1) });
+def list: [any] = [1]; def cycle = A.Y(list); push(list, cycle); print(cycle);
 
 // == compares the variant and what it holds
 print(Shape.Rect(1, 2) == Shape.Rect(1, 2)); print(Shape.Rect(1, 2) == Shape.Rect(2, 1)); print(Shape.Rect(1, 2) != Shape.Rect(1, 2));
-print(Shape.Empty == Shape.Empty); print(Shape.Empty == Shape.Circle(0)); print(Shape.Empty == nil); print(Shape.Circle(1) == 1); print(Shape == Shape); print(Shape.Empty == Shape);
-enum Same { L(v), R(v) } print(Same.L(1) == Same.R(1)); print(A.Y(1) == B.Y(1)); print(A.X == B.X);
-print(A.Y([1, {"k": A.X}]) == A.Y([1, {"k": A.X}])); print(A.Y([1, {"k": A.X}]) == A.Y([1, {"k": A.Y(1)}])); print([A.Y(1)] == [A.Y(1)]);
-def other = [1]; push(other, A.Y(other)); print(A.Y(other) == cycle);
-{ def e1 = A; enum A { X, Y(v) } print(e1.X == A.X); }
+print(Shape.Empty == Shape.Empty); print(Shape.Empty == Shape.Circle(0)); def e: any = Shape.Empty; print(e == nil); e = Shape.Circle(1); print(e == 1); print(e == Shape.Circle(1));
+enum Same { L(v: any), R(v: any) } print(Same.L(1) == Same.R(1)); { def a: any = A.Y(1); def b: any = B.Y(1); print(a == b); a = A.X; b = B.X; print(a == b); }
+def mixed(v: any) -> [any] = [1, {"k": v}]; print(A.Y(mixed(A.X)) == A.Y(mixed(A.X))); print(A.Y(mixed(A.X)) == A.Y(mixed(A.Y(1)))); print([A.Y(1)] == [A.Y(1)]);
+def other: [any] = [1]; push(other, A.Y(other)); print(A.Y(other) == cycle);
+{ def e1: any = A.X; enum A { X, Y(v: any) } def e2: any = A.X; print(e1 == e2); }
 
 // Methods: with and without self, with arguments, passed around, replaced, with needs
-def Shape.scale(self, x, y) = match self { Shape.Rect(w, h) => Shape.Rect(w * x, h * y), other => other };
+def Shape.scale(self, x: number, y: number) -> Shape = match self { Shape.Rect(w, h) => Shape.Rect(w * x, h * y), other => other };
 print(s.scale(2, 3)); print(s); print(s.scale(2, 1).scale(1, 2).area()); print(Shape.Empty.scale(1, 1));
-def Shape.square(size) needs size > 0 = Shape.Rect(size, size); print(Shape.square(3)); def make = Shape.square; print(make(2)); print(make);
-def Shape.area(self) = 1; print(s.area());
-def Shape.adder(self) = def(n) = match self { Shape.Circle(r) => r + n, _ => n }; def add = Shape.Circle(5).adder(); print(add(1)); print(add(2));
+def Shape.square(size: number) -> Shape needs size > 0 = Shape.Rect(size, size); print(Shape.square(3)); def make = Shape.square; print(make(2)); print(make);
+{ enum Shape { Dot } def Shape.area(self) = 1; print(Shape.Dot.area()); } print(s.area());
+def Shape.adder(self) = def(n: number) = match self { Shape.Circle(r) => r + n, _ => n }; def add = Shape.Circle(5).adder(); print(add(1)); print(add(2));
 
 // Variants in expressions, as arguments, and in the values given to them
-print(1 + Shape.Rect(1 + 1, [3][0]).scale(1, 1).area() * 2); print(A.Y(if true { A.X } else { nil })); print(A.Y(def(x) = x)); def id(x) = x; print(id(A.Y(id(1))));
+print(1 + Shape.Rect(1 + 1, [3][0]).scale(1, 1).area() * 2); print(A.Y(if true { A.X } else { nil })); print(A.Y(def(x: any) = x)); def id<T>(x: T) = x; print(id(A.Y(id(1))));
 if A.X == A.X { print("no brackets needed"); } for x in [A.X, A.Y(1)] { print(x); }
-def E = Shape; print(E.Circle(2)); print({"e": Shape}["e"].Empty);
 
 // Local enums: methods use the variables around them, and each call makes a new enum
-def build(start) {
-  enum Local { Has(n), Not }
+def build(start: number) -> def(number) -> any {
+  enum Local { Has(n: number), Not }
   def Local.get(self) = match self { Local.Has(n) => n + start, Local.Not => start };
   def before = Local.Has(1);
   print(before.get()); print(Local.Not.get());
-  Local
+  def(n) = if n == 0 { Local.Not } else { Local.Has(n).get() }
 }
-def L1 = build(10); def L2 = build(20); print(L1.Has(5).get()); print(L2.Has(5).get()); print(L1.Not == L2.Not);
-{ def before = 1; enum In { V(x) } def after = 2; print(In.V(before + after)); }
+def L1 = build(10); def L2 = build(20); print(L1(5)); print(L2(5)); print(L1(0) == L2(0)); print(L1(0) == L1(0));
+{ def before = 1; enum In { V(x: number) } def after = 2; print(In.V(before + after)); }
 
 // The names of variants, and words like enum, are free elsewhere
 def Circle = 1; def Empty = 2; def enumerate = 3; def enu = 4; def variant = 5; print(Circle + Empty + enumerate + enu + variant);

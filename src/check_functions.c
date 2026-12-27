@@ -515,7 +515,8 @@ void check_global(Checker* c, Variable* variable, bool is_jump) {
     Body         body;
     if (is_jump) {
         flow_enter(&c->flow, &body, false);
-        c->jumped_to = &variable->name;
+        body.is_top_level = true;
+        c->jumped_to      = &variable->name;
     }
     c->context             = NULL;
     c->scope               = &c->globals;

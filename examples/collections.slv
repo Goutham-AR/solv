@@ -11,7 +11,7 @@ print(marks[0]);     // 90
 print(len(marks));   // 4
 
 // A `for` can go over the elements
-def sum(list) {
+def sum(list: [number]) -> number {
   def total = 0;
   for x in list { total = total + x; }
   total
@@ -27,16 +27,16 @@ print(has(ages, "Tom"));    // False
 // Going over a map gives its keys, in the order they were added
 for name in ages { print(name); print(ages[name]); }
 
-// They can hold anything, also functions and each other
-def map(list, f) {
+// All elements have the same type, which can be anything, also a function or another list
+def map<T, U>(list: [T], f: def(T) -> U) -> [U] {
   def result = [];
   for x in list { push(result, f(x)); }
   result
 }
 print(map([1, 2, 3], def(x) = x * x));   // [1, 4, 9]
 
-def count(words) {
-  def counts = {};
+def count(words: [string]) -> {string: number} {
+  def counts: {string: number} = {};
   for word in words {
     counts[word] = if has(counts, word) { counts[word] + 1 } else { 1 };
   }
@@ -44,10 +44,16 @@ def count(words) {
 }
 print(count(["to", "be", "or", "not", "to", "be"]));   // {"to": 2, "be": 2, "or": 1, "not": 1}
 
-def people = [
-  {"name": "Asha", "langs": ["solv", "c"]},
-  {"name": "Ravi", "langs": ["lua"]},
-];
-for person in people {
-  if len(person["langs"]) > 1 { print(person["name"]); }   // Asha
+def langs = {
+  "Asha": ["solv", "c"],
+  "Ravi": ["lua"],
+};
+for person in langs {
+  if len(langs[person]) > 1 { print(person); }   // Asha
 }
+
+// The type of an empty list or map comes from what is put into it, or is written
+def scores = {};
+scores["Asha"] = 3;
+def notes: [string] = [];
+print(len(scores) + len(notes));   // 1

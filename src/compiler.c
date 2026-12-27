@@ -1,7 +1,7 @@
 #include "compiler.h"
-#include "checker.h"
 #include "codegen.h"
 #include "parser.h"
+#include <string.h>
 
 /*
  * Some errors, such as a second variable with the same name, are only found when
@@ -41,41 +41,100 @@ static bool update_known_errors(KnownErrors* errors, ErrorList* found) {
     return false;
 }
 
-ObjFunction* compile(Heap* heap, const char* source) {
-    KnownErrors  known = {0};
-    ErrorList    errors; /* all, in the order of the source */
-    ObjFunction* script;
+/* Finds and prints all errors that show without the types. Returns the tree of the program, or NULL if there are any. */
+static const Node* parse_program(Globals* globals, NodeArena* arena, const char* source) {
+    Heap*       heap  = globals->heap;
+    KnownErrors known = {0};
+    ErrorList   errors; /* all, in the order of the source */
+    const Node* program;
     while (true) {
-        NodeArena arena;
-        node_arena_init(&arena, heap);
         ErrorList found = {0};
         errors          = (ErrorList){0};
-
-        const Node* program = parse(&arena, source, &known.known, &errors);
-        script              = generate(heap, program, errors.count == 0, &found);
-        node_arena_free(&arena);
+        program         = parse(arena, source, &known.known, &errors);
+        generate(globals, program, errors.count == 0, &found);
 
         bool complete = update_known_errors(&known, &found);
         error_list_free(heap, &found);
         if (complete) break;
         error_list_free(heap, &errors);
+        node_arena_free(arena);
     }
-    if (errors.count > 0) script = NULL;
+    if (errors.count > 0) program = NULL;
     error_list_print(&errors);
     error_list_free(heap, &errors);
     error_list_free(heap, &known.known);
-    return script;
+    return program;
 }
 
-bool check_program(Heap* heap, const char* source) {
-    if (compile(heap, source) == NULL) return false;
+/* ── Sessions ── */
 
-    NodeArena   arena;
-    ErrorList   known  = {0};
-    ErrorList   errors = {0}; /* there are none, or it wouldn't have compiled */
-    node_arena_init(&arena, heap);
-    const Node* program = parse(&arena, source, &known, &errors);
-    bool        correct = check_types(heap, program, source);
-    node_arena_free(&arena);
-    return correct;
+void session_init(Session* session, Heap* heap, bool is_repl) {
+    *session = (Session){.is_repl = is_repl};
+    globals_init(&session->globals, heap);
+}
+
+static void free_program(Heap* heap, Program* program) {
+    node_arena_free(&program->arena);
+    FREE_ARRAY(heap, char, program->source, strlen(program->source) + 1);
+}
+
+static void forget_types(Session* session) {
+    if (session->checker != NULL) checker_free(session->checker);
+    session->checker = NULL;
+}
+
+void session_free(Session* session) {
+    Heap* heap = session->globals.heap;
+    forget_types(session);
+    for (int i = 0; i < session->count; i++) free_program(heap, &session->programs[i]);
+    FREE_ARRAY(heap, Program, session->programs, session->capacity);
+    globals_free(&session->globals);
+}
+
+/*
+ * Checks a program after all before it. An error can leave anything behind in the
+ * checker, so after one, the next program gets a new checker that goes through those
+ * before it again.
+ */
+static bool check_program(Session* session, const Program* program) {
+    if (session->checker == NULL) {
+        session->checker = checker_new(session->globals.heap, session->is_repl);
+        for (int i = 0; i < session->count; i++)
+            checker_add(session->checker, session->programs[i].tree, session->programs[i].source);
+    }
+    if (checker_add(session->checker, program->tree, program->source)) return true;
+    forget_types(session);
+    return false;
+}
+
+static void keep_program(Session* session, Program program) {
+    if (session->count == session->capacity) {
+        int old           = session->capacity;
+        session->capacity = GROW_CAPACITY(old);
+        session->programs = GROW_ARRAY(session->globals.heap, Program, session->programs, old, session->capacity);
+    }
+    session->programs[session->count++] = program;
+}
+
+ObjFunction* session_compile(Session* session, const char* source) {
+    Heap*   heap    = session->globals.heap;
+    size_t  size    = strlen(source) + 1;
+    Program program = {.source = ALLOCATE(heap, char, size)};
+    memcpy(program.source, source, size);
+    node_arena_init(&program.arena, heap);
+
+    ObjFunction* script = NULL;
+    program.tree        = parse_program(&session->globals, &program.arena, program.source);
+    if (program.tree != NULL && check_program(session, &program)) {
+        ErrorList errors = {0}; /* there are none, or parse_program() would have found them */
+        script           = generate(&session->globals, program.tree, true, &errors);
+        globals_accept(&session->globals);
+        if (session->is_repl) {
+            keep_program(session, program);
+            return script;
+        }
+        forget_types(session);
+    }
+    free_program(heap, &program);
+    return script;
 }

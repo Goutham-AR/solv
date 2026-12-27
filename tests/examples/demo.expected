@@ -1,0 +1,93 @@
+--- stdout
+demo.slv: no type errors
+--- stderr
+--- exit 0
+=== run
+--- stdout
+=== Welcome to solv! ===
+
+Language: solv
+=== Arithmetic ===
+19
+11
+60
+3.75
+=== Booleans ===
+True
+True
+False
+True
+=== Comparisons ===
+True
+True
+True
+True
+=== Strings ===
+Hello, World!
+=== If/Else ===
+Grade: B
+=== Countdown ===
+5
+4
+3
+2
+1
+Liftoff!
+=== Multiplication Table (7) ===
+7
+14
+21
+28
+35
+42
+49
+56
+63
+70
+=== Factorial of 10 ===
+3628800
+=== Fibonacci ===
+0
+1
+1
+2
+3
+5
+8
+13
+21
+34
+55
+89
+144
+233
+377
+=== Scoping ===
+outside
+inside
+outside
+=== FizzBuzz ===
+1
+2
+Fizz
+4
+Buzz
+Fizz
+7
+8
+Fizz
+Buzz
+11
+Fizz
+13
+14
+FizzBuzz
+16
+17
+Fizz
+19
+Buzz
+
+=== Done! ===
+--- stderr
+--- exit 0

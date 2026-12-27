@@ -8,8 +8,8 @@
 152
 1
 []
-[1.5, "two", True, Nil, [3, ["four"]], <fn print>, <fn>]
-[3, 5, "ab"]
+[1.5, "two", True, Nil, [3, ["four"]], <fn make>, <fn>]
+[3, 5, 12]
 41
 3
 -5
@@ -25,7 +25,7 @@ True
 5000
 24990001
 [1, [...]]
-1
+True
 2
 --- stderr
 --- exit 0

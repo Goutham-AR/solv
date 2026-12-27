@@ -3,8 +3,8 @@
 
 #include "common.h"
 #include "object.h"
-#include "table.h"
 #include "heap.h"
+#include "compiler.h"
 
 #define FRAMES_MAX 1024
 #define STACK_MAX  (16 * FRAMES_MAX)
@@ -22,17 +22,20 @@ typedef struct VM {
     Value       stack[STACK_MAX];
     Value*      stack_top;
     ObjUpvalue* open_upvalues; /* for variables still on the stack, topmost first */
-    Table       globals;
     Heap        heap;
+    Session     session;
     RootSource  roots;
 } VM;
 
 /*
- * Globals live from vm_init() to vm_free(), across any number of interpret() calls.
- * The VM can't be moved in between, because its heap points back at it.
+ * In the REPL, what a program defines lives until vm_free(), for all later calls of
+ * interpret(). Otherwise that is called only once. The VM can't be moved in between, because its heap points back at it.
  */
-void   vm_init(VM* vm);
+void   vm_init(VM* vm, bool is_repl);
 void   vm_free(VM* vm);
 Result interpret(VM* vm, const char* source);
+
+/* Runs a script whose types nothing has checked. Any mistake in them is a runtime error. */
+Result run_script(VM* vm, ObjFunction* script);
 
 #endif /* SOLV_VM_H */

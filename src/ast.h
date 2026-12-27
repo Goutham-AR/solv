@@ -110,7 +110,7 @@ struct Node {
             NodeList  parts;
             Node*     annotation;      /* the type after the ':', or NULL if there is none */
             NodeList  type_parameters; /* a NAME for each */
-            bool      has_semicolon;   /* whether a ';' ends it. Only the type checker needs to know. */
+            bool      has_semicolon;   /* whether a ';' ends it, which drops its value */
         };
         struct {
             Node* pattern;
@@ -175,5 +175,8 @@ bool is_underscore(const Token* name);
 
 /* Whether a match arm takes every value, so that no other arm can follow. */
 bool arm_fits_all(const Node* arm);
+
+/* Whether a statement defines the name in `as.name`: a variable, function, struct or enum. */
+bool defines_name(const Node* node);
 
 #endif /* SOLV_AST_H */

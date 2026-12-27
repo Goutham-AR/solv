@@ -273,6 +273,7 @@ static void collect_type_name(Checker* c, const Node* node) {
     type->kind        = is_enum ? TYPE_ENUM : TYPE_STRUCT;
     type->as.declared.info  = info;
     type->as.declared.name  = info->name;
+    type->as.declared.is_replaced = &info->is_replaced;
     type->as.declared.level = c->scope->enum_level;
     type->as.declared.arguments      = type_name->scope->parameters;
     type->as.declared.argument_count = type_name->scope->parameter_count;
@@ -335,7 +336,7 @@ static void collect_fields(Checker* c, const TypeName* type_name) {
 static TypeName* type_of_method(Checker* c, const Node* node) {
     const Token* name      = &node->as.method.type;
     TypeName*    type_name = find_type_name_in(c->scope, name);
-    if (type_name != NULL && type_name->node->start < node->start) return type_name;
+    if (type_name != NULL && (!in_this_program(c, type_name->node->start) || type_name->node->start < node->start)) return type_name;
     if (type_name != NULL) {
         report_token(c, name, "%N is only defined on line %d, and its methods have to come after that",
                      name, type_name->name.line);
@@ -346,9 +347,9 @@ static TypeName* type_of_method(Checker* c, const Node* node) {
         report_token(c, name, "There is no struct called %N", name);
     else if (type_name->info != NULL)
         report_token(c, name, is_enum(type_name->info)
-                                  ? "Methods of %N have to be in the same block as the enum, which is on line %d"
-                                  : "Methods of %N have to be in the same block as the struct, which is on line %d",
-                     name, type_name->name.line);
+                                  ? "Methods of %N have to be in the same block as the enum, which is %s"
+                                  : "Methods of %N have to be in the same block as the struct, which is %s",
+                     name, where_defined(c, &type_name->name));
     return NULL;
 }
 
@@ -356,6 +357,7 @@ static void collect_method(Checker* c, const Node* node) {
     const Token* name      = &node->as.method.name;
     TypeName*    type_name = type_of_method(c, node);
     TypeInfo*    info      = type_name != NULL ? type_name->info : NULL;
+    if (info != NULL && !in_this_program(c, info->name.start)) extend_earlier(c, info);
     Function*    method    = prepare_function(c, node->as.method.function, name,
                                           type_name != NULL ? type_name->scope : c->scope, info,
                                           info != NULL ? info->type : simple_type(TYPE_ERROR), NULL);
@@ -371,16 +373,34 @@ static void collect_method(Checker* c, const Node* node) {
     } else if (find_variant(info->type, name) != NULL) {
         report_token(c, name, "%N already has a variant called %N", &info->name, name);
     } else if (other != NULL) {
-        report_token(c, name, "%N already has a method called %N, on line %d", &info->name, name, other->name.line);
+        report_token(c, name, "%N already has a method called %N, %s", &info->name, name, where_defined(c, &other->name));
     } else {
         method->next_method = info->methods;
         info->methods       = method;
     }
 }
 
+/* Takes away what a name meant in an earlier line of the REPL. The code of that line goes on using it. */
+static void replace_earlier(Checker* c, const Token* name) {
+    for (Variable** link = &c->globals.variables; *link != NULL; link = &(*link)->next) {
+        if (in_this_program(c, (*link)->name.start) || !identifiers_equal(&(*link)->name, name)) continue;
+        *link = (*link)->next;
+        break;
+    }
+    for (TypeName** link = &c->globals.type_names; *link != NULL; link = &(*link)->next) {
+        TypeName* type_name = *link;
+        if (in_this_program(c, type_name->name.start) || !identifiers_equal(&type_name->name, name)) continue;
+        type_name->info->is_replaced = true;
+        if (type_name == c->earlier_types) c->earlier_types = type_name->next;
+        *link = type_name->next;
+        break;
+    }
+}
+
 /* Adds the name that a top-level statement defines, before any code is checked. */
 static void collect_global(Checker* c, const Node* node) {
     const Token* name  = &node->as.name;
+    if (c->program > 1) replace_earlier(c, name);
     Variable*    other = find_in_scope(&c->globals, name);
     bool built_in      = find_in_scope(&c->built_ins, name) != NULL;
     if (built_in)           report_token(c, name, "%N is built in, so this needs another name", name);
@@ -394,6 +414,9 @@ static void collect_global(Checker* c, const Node* node) {
     }
 }
 
+/* The first struct, enum or type parameter of the current scope that isn't new. */
+static const TypeName* end_of_new_types(const Checker* c) { return c->scope == &c->globals ? c->earlier_types : NULL; }
+
 /* Finds the types of what the statements of the current scope define, as far as they are written. */
 static void collect(Checker* c, const Node* node) {
     bool is_global  = c->scope == &c->globals;
@@ -403,11 +426,11 @@ static void collect(Checker* c, const Node* node) {
     }
     for (const Node* part = node->as.parts.first; part != NULL; part = part->next) {
         bool is_type = part->type == NODE_STRUCT || part->type == NODE_ENUM;
-        if (is_global && (is_type || part->type == NODE_DEF_VARIABLE || part->type == NODE_DEF_FUNCTION))
-            collect_global(c, part);
+        if (is_global && defines_name(part)) collect_global(c, part);
         if (is_type) collect_type_name(c, part);
     }
-    for (const TypeName* type_name = c->scope->type_names; type_name != NULL; type_name = type_name->next) {
+    const TypeName* end = end_of_new_types(c);
+    for (const TypeName* type_name = c->scope->type_names; type_name != end; type_name = type_name->next) {
         if (type_name->info == NULL) continue; /* a type parameter of the function with this block */
         check_type_name(c, type_name);
         check_parameter_names(c, type_name->scope);
@@ -444,7 +467,8 @@ static void report_no_value(Checker* c, const Token* at, const Want* want, const
 
 /* Reports the type parameters of structs and enums in the current scope that nothing uses. */
 static void check_types_used(Checker* c) {
-    for (const TypeName* type_name = c->scope->type_names; type_name != NULL; type_name = type_name->next) {
+    const TypeName* end = end_of_new_types(c);
+    for (const TypeName* type_name = c->scope->type_names; type_name != end; type_name = type_name->next) {
         if (type_name->info != NULL) check_used_in_type(c, type_name->info);
     }
 }
@@ -526,10 +550,10 @@ typedef struct {
 
 /* Adds code to what a call runs. */
 static void reach(Checker* c, Search* search, Code* code) {
-    if (code->is_reached) return;
-    code->is_reached = true;
+    if (code->reached_in == c->program) return;
+    code->reached_in = c->program;
     Code** list      = &search->pending;
-    if (code->start >= search->call->end) {
+    if (in_this_program(c, code->start) && code->start >= search->call->end) {
         /* A function or struct would only be an undefined variable at this time. */
         Function* method = code->global_method;
         if (method == NULL) list = &search->waiting;
@@ -546,6 +570,7 @@ static void reach(Checker* c, Search* search, Code* code) {
  * that no call before it could.
  */
 static void check_early_calls(Checker* c) {
+    if (c->globals.methods == NULL || !in_this_program(c, c->globals.methods->name.start)) return;
     if (c->call_count > 0) qsort(c->calls, (size_t)c->call_count, sizeof(TopLevelCall), compare_calls);
     Search search      = {0};
     bool   any_reached = false; /* whether a value was called, from when on any later one can be, too */
@@ -556,7 +581,7 @@ static void check_early_calls(Checker* c) {
         search.waiting = NULL;
         while (waiting != NULL) {
             Code* next          = waiting->next_in_search;
-            waiting->is_reached = false;
+            waiting->reached_in = 0;
             reach(c, &search, waiting);
             waiting = next;
         }
@@ -610,29 +635,52 @@ static void complete_messages(Checker* c) {
     c->errors.count = count;
 }
 
-bool check_types(Heap* heap, const Node* program, const char* source) {
-    Checker c       = {.heap = heap};
-    c.types.pool    = &c.pool;
-    c.globals.outer = &c.built_ins;
-    c.scope         = &c.globals;
-    pool_init(&c.pool, heap);
-    flow_init(&c.flow, heap, &c.pool, program);
-    add_built_in(&c, "print", BUILT_IN_PRINT);
-    add_built_in(&c, "push",  BUILT_IN_PUSH);
-    add_built_in(&c, "len",   BUILT_IN_LEN);
-    add_built_in(&c, "has",   BUILT_IN_HAS);
+Checker* checker_new(Heap* heap, bool is_repl) {
+    Checker* c       = ALLOCATE(heap, Checker, 1);
+    *c               = (Checker){.heap = heap};
+    c->types.pool    = &c->pool;
+    c->globals.outer = &c->built_ins;
+    c->scope         = &c->globals;
+    pool_init(&c->pool, heap);
+    flow_init(&c->flow, heap, &c->pool, is_repl);
+    add_built_in(c, "print", BUILT_IN_PRINT);
+    add_built_in(c, "push",  BUILT_IN_PUSH);
+    add_built_in(c, "len",   BUILT_IN_LEN);
+    add_built_in(c, "has",   BUILT_IN_HAS);
+    return c;
+}
 
-    statements(&c, program, &DROP);
-    check_unknown(&c);
-    check_keys(&c);
-    check_early_calls(&c);
-    complete_messages(&c);
-    bool correct = c.errors.count == 0;
-    type_error_list_print(&c.errors, source);
+void checker_free(Checker* c) {
+    type_error_list_free(c->heap, &c->errors);
+    flow_free(&c->flow);
+    FREE_ARRAY(c->heap, TopLevelCall, c->calls, c->call_capacity);
+    pool_free(&c->pool);
+    FREE_ARRAY(c->heap, Checker, c, 1);
+}
 
-    type_error_list_free(heap, &c.errors);
-    flow_free(&c.flow);
-    FREE_ARRAY(heap, TopLevelCall, c.calls, c.call_capacity);
-    pool_free(&c.pool);
-    return correct;
+/* What the last program had only for itself. */
+static void start_program(Checker* c, const Node* program, const char* source) {
+    c->program++;
+    c->source              = source;
+    c->source_end          = source + strlen(source);
+    c->earlier_types       = c->globals.type_names;
+    c->types.first_unknown = NULL;
+    c->types.last_unknown  = NULL;
+    c->first_key_check     = NULL;
+    c->last_key_check      = NULL;
+    c->call_count          = 0;
+    flow_start(&c->flow, program);
+}
+
+bool checker_add(Checker* c, const Node* program, const char* source) {
+    assert(c->errors.count == 0);
+    start_program(c, program, source);
+    statements(c, program, &DROP);
+    check_unknown(c);
+    check_keys(c);
+    check_extended(c);
+    check_early_calls(c);
+    complete_messages(c);
+    type_error_list_print(&c->errors, source);
+    return c->errors.count == 0;
 }

@@ -39,6 +39,9 @@ static void free_object(Heap* heap, Obj* object) {
     case OBJ_UPVALUE:
         reallocate(heap, object, sizeof(ObjUpvalue), 0);
         break;
+    case OBJ_GLOBAL:
+        reallocate(heap, object, sizeof(ObjGlobal), 0);
+        break;
     case OBJ_LIST:
         value_array_free(heap, &((ObjList*)object)->items);
         reallocate(heap, object, sizeof(ObjList), 0);
@@ -148,6 +151,10 @@ static void mark_references(Heap* heap, Obj* object) {
     case OBJ_UPVALUE:
         /* While it is open, the value is on the stack, which is marked anyway. */
         heap_mark_value(heap, ((ObjUpvalue*)object)->closed);
+        break;
+    case OBJ_GLOBAL:
+        heap_mark_object(heap, (Obj*)((ObjGlobal*)object)->name);
+        heap_mark_value(heap, ((ObjGlobal*)object)->value);
         break;
     case OBJ_LIST:
         mark_values(heap, &((ObjList*)object)->items);

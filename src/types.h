@@ -5,7 +5,7 @@
 #include "ast.h"
 #include "pool.h"
 
-/* The types that the checker works with. `solv check` makes them, running a program doesn't. */
+/* The types that the checker works with. They don't exist any longer when the program runs. */
 typedef enum {
     TYPE_ERROR,   /* of an expression with a mistake: it fits everywhere, so that there is only one error */
     TYPE_NEVER,   /* of code that never gets to its end, such as a block with a return */
@@ -59,6 +59,7 @@ struct Type {
         struct {
             struct TypeInfo* info; /* the checker's */
             Token            name;
+            const bool*      is_replaced; /* whether a later line in the REPL has defined the name again */
             Variant*         variants; /* of an enum */
             int              variant_count;
             int              level;    /* that of the scope that no value can leave, see leaves_block() */
@@ -73,6 +74,7 @@ struct Type {
             int                 level;  /* that of this scope, which nothing of this type can leave */
             bool                of_function;
             bool                is_key; /* something has it as the keys of a map, so it stands for a string, number or bool */
+            bool                was_key;      /* before this line in the REPL, see check_extended() */
             bool                is_used;      /* somewhere */
             bool                in_signature; /* in the parameters or the written result of its function */
         } parameter;

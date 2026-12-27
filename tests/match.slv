@@ -1,4 +1,4 @@
-def describe(value) = match value {
+def describe(value: any) -> any = match value {
   0              => "zero",
   1 | 2 | 3      => "a few",
   ..0            => "negative",
@@ -21,9 +21,9 @@ print(describe(42));
 print(describe(43));
 
 // Range ends
-def grade(score) = match score { 90.. => "A", 80..90 => "B", 70..=79.5 => "C", _ => "F" };
+def grade(score: any) = match score { 90.. => "A", 80..90 => "B", 70..=79.5 => "C", _ => "F" };
 print(grade(90)); print(grade(89.9)); print(grade(80)); print(grade(79.5)); print(grade(79.6)); print(grade("90"));
-def sign(n) = match n { ..=-1 => "at most -1", -1..1 => "around zero", 1.. => "at least 1", _ => "not a number" };
+def sign(n: any) = match n { ..=-1 => "at most -1", -1..1 => "around zero", 1.. => "at least 1", _ => "not a number" };
 print(sign(-1)); print(sign(-0.9)); print(sign(1)); print(sign(nil)); print(sign(0 / 0));
 
 // A name catches anything, even if a variable has the same name
@@ -35,25 +35,25 @@ print(max);
 // Conditions work with any pattern, and are only tried when it fits
 def even = true;
 print(match 5 { 1 | 5 if !even => "odd", 5 if even => "even", _ => "neither" });
-print(match "text" { 0.. if nil + 1 => "never", _ => "skipped" });
+print(match 1 { 2.. if [true][1] => "never", _ => "skipped" });
 print(match 1 { _ if false => "no", _ => "yes" });
 
 // Changing a name does not change the value for the arms below
-print(match 1 { n if (n = 5) == 6 => "no", m => m });
+print(match 1 { n if (n = 5) == 6 => 0, m => m });
 
 // Commas are optional after a { } body, and after the last arm
 print(match 2 { 1 => { "one" } 2 => { def two = "two"; two } _ => "many" });
-print(match 7 { 1 => "one", n => n, });
+print(match 7 { 1 => 10, n => n, });
 
 // On its own line, a match needs no ';'
-match 1 { 1 => print("statement"), _ => nil }
-match 1 { 1 => print("again"), _ => nil };
+match 1 { 1 => print("statement"), _ => {} }
+match 1 { 1 => print("again"), _ => {} };
 
 // Nested, and in the middle of an expression
 print("<" + match 1 { 1 => match "a" { "a" => "one a", _ => "?" }, _ => "?" } + ">");
 
 // The value is worked out once
 def calls = 0;
-def next() { calls = calls + 1; calls }
+def next() -> number { calls = calls + 1; calls }
 print(match next() { 5 => "five", 4 => "four", 1 => "first", _ => "?" });
 print(calls);

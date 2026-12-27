@@ -60,7 +60,8 @@ static Type* type_of_field(Checker* c, TypeInfo* info, Field* field) {
 /* Finds the type of a method that `node` gets or calls on a value of type `receiver`, or on the struct if that is NULL. */
 Made use_method(Checker* c, const Node* node, Function* method, Type* receiver) {
     const Token* name = &node->as.name;
-    if (c->context == NULL && method->code.global_method != NULL && c->statement->start < method->declaration->start)
+    if (c->context == NULL && method->code.global_method != NULL && in_this_program(c, method->declaration->start) &&
+        c->statement->start < method->declaration->start)
         report_token(c, name, "%N is only defined on line %d, so it can't be called yet when this runs", name,
                      method->name.line);
     else

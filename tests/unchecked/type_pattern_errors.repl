@@ -1,0 +1,15 @@
+struct Dog { name } enum Shape { Circle(r), Empty } def five = 5;
+match 1 { n: five => n };
+match Shape.Empty { _: Cat => 1 };
+match 1 { n: string => n };
+match 1 { n: print => n };
+match Shape.Circle(1) { Shape.Circle(n: string) => n };
+match Shape.Circle(1) { Shape.Circle(n: five) => n };
+match Shape.Circle(1) { Shape.Empty | _: Dog => 1 };
+def describe(x) = match x { nil => "nothing", n: number => if n > 0 { "positive" } else { "not positive" }, d: Dog => d.name, _: bool => "a bool", _ => "something else" };
+print(describe(1)); print(describe(nil)); print(describe(Dog { name: "Rex" })); print(describe(false)); print(describe("a"));
+struct Dog { name, age }
+print(describe(Dog { name: "New", age: 1 }));
+match 1 { x: [number] => x };
+match 1 { n: number => print(n), _ => 2 };
+print(match "a" { _: number | _: string => "plain" });

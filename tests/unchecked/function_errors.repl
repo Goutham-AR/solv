@@ -1,0 +1,13 @@
+def add(a, b) = a + b;
+print(add(1, 2));
+add(1);
+add(1, 2, 3);
+"text"();
+nil(1);
+def forever(n) = forever(n + 1);
+forever(0);
+def wide(n) = 1 + (1 + (1 + (1 + (1 + (1 + (1 + (1 + (1 + (1 + (1 + (1 + (1 + (1 + (1 + (1 + (1 + (1 + (1 + (1 + (wide(n)))))))))))))))))))));
+wide(0);
+print(add(3, 4));
+def add(a, b) = a - b;
+print(add(3, 4));

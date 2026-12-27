@@ -1,0 +1,35 @@
+def x = 5;
+x = "five";
+print(x);
+def add(a: number, b: number) -> number = a + b;
+print(add(x, 2));
+print(add(x, "2"));
+def y = 1; def z: string = 2;
+print(y);
+x = 6; print(add(x, true));
+print(x);
+def xs = [];
+def xs: [string] = [];
+push(xs, "a"); print(xs);
+push(xs, 1);
+def ys = []; push(ys, 1); print(ys);
+struct Dog { name: string, age = 0 }
+def rex = Dog { name: "Rex" };
+print(rex.age + 1);
+rex.age = "old";
+print(rex);
+enum Shape { Circle(r: number), Empty }
+def s = Shape.Circle(2);
+match s { Shape.Circle(r) => print(r) };
+match s { Shape.Circle(r) => print(r), Shape.Empty => print("empty") };
+def first<T>(l: [T]) -> T = l[0];
+print(first([1, 2]) + 1);
+print(first(["a"]) + 1);
+def later() -> number = not_there();
+def not_there() -> number = 1;
+def later() -> number = not_there();
+print(later());
+def even(n: number) -> bool = if n == 0 { true } else { odd(n - 1) }; def odd(n: number) -> bool = if n == 0 { false } else { even(n - 1) };
+print(even(10));
+def bad = (;
+print(x);

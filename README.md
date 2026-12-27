@@ -1,2 +1,160 @@
 # solv
-A general purpose programming language
+
+A general purpose programming language with static types, written in C.
+
+```
+struct Dog { name: string, age = 0, owner: string? = nil }
+
+def Dog.greet(self, greeting: string) = greeting + ", " + self.name;
+
+def oldest(dogs: [Dog]) -> Dog? {
+  def oldest: Dog? = nil;
+  for dog in dogs {
+    if oldest == nil or dog.age > oldest.age { oldest = dog; }
+  }
+  oldest
+}
+
+def dog = oldest([Dog { name: "Rex", age: 3 }, Dog { name: "Bo" }]);
+if dog != nil { print(dog.greet("Hello")); }    // Hello, Rex
+```
+
+## Building and running
+
+It needs CMake and a C11 compiler.
+
+```sh
+cmake -S . -B build && cmake --build build
+
+bin/solv program.slv          # checks the types of the whole program, then runs it
+bin/solv check program.slv    # only checks it
+bin/solv                      # reads and runs one line after the other
+ctest --test-dir build        # runs the tests
+```
+
+If there is a mistake in a type, nothing of the program runs, and the exit code is 65:
+
+```
+[line 1] '+' adds two numbers or two strings. The left side is a number, but this is a string
+    print(1 + "one");
+              ^^^^^
+```
+
+An error while the program runs, such as a position outside a list, gives 70.
+
+## The language
+
+There is more of everything below in [examples](examples), and each of those programs runs.
+
+### Variables
+
+The first value of a variable gives it its type, and that type stays. It can also be written.
+
+```
+def count = 1;
+def price: number = 2.5;
+def names: [string] = [];               // a list
+def ages: {string: number} = {"Bo": 5}; // a map; its keys are strings, numbers or bools
+```
+
+The types are `number`, `string`, `bool`, `[T]`, `{K: V}`, `def(A, B) -> R`, `T?`, `any`,
+and the structs and enums of the program. There are no conversions between them.
+
+### Functions
+
+Parameters need a type. After `=` comes an expression, and its type is that of the result.
+
+```
+def area(width: number, height: number) = width * height;
+```
+
+A function with `{ }` gives back a value only if there is a `->`. That value comes from
+`return`, or it is the last line of the block, which has no `;` then.
+
+```
+def abs(n: number) -> number {
+  if n < 0 { return -n; }
+  n
+}
+def log(text: string) { print("log: " + text); }  // gives nothing back
+```
+
+`needs` is checked on each call, and stops the program if it isn't true.
+
+```
+def withdraw(balance: number, amount: number) -> number
+  needs amount <= balance { balance - amount }
+```
+
+Functions are values, and keep the variables around them. Where the type is known from
+elsewhere, a function written in place doesn't have to repeat it.
+
+```
+def twice(f: def(number) -> number, n: number) = f(f(n));
+print(twice(def(n) = n * n, 3));    // 81
+```
+
+### nil
+
+Only a type with a `?` can hold `nil`, and has to be checked before it is used as anything
+else. The checker remembers what an `if`, a `while`, a `match`, `and` and `or` find out.
+
+```
+def nickname: string? = nil;
+print(nickname or "none");
+if nickname != nil { print(nickname + "!"); }
+```
+
+### Structs, enums and match
+
+A `match` has to cover every value there can be, and tells which one is missing.
+
+```
+enum Shape { Circle(radius: number), Rect(width: number, height: number), Empty }
+
+def Shape.area(self) = match self {
+  Shape.Circle(r)            => 3.14 * r * r,
+  Shape.Rect(w, h) if w == h => w * w,
+  Shape.Rect(w, h)           => w * h,
+  Shape.Empty                => 0,
+};
+```
+
+`if`, `match` and blocks are values, too, and `if` needs an `else` then.
+
+### Type parameters and any
+
+A name in `< >` stands for any type. What it is in each place comes from the values there.
+
+```
+struct Stack<T> { items: [T] = [] }
+def Stack.push(self, value: T) { push(self.items, value); }
+
+def map<T, U>(list: [T], f: def(T) -> U) -> [U] {
+  def result = [];
+  for x in list { push(result, f(x)); }
+  result
+}
+print(map(["a", "bcd"], def(text) = len(text)));    // [1, 3]
+```
+
+A place of type `any` takes every value. To use one, `match` finds out what it is.
+
+```
+def describe(x: any) = match x {
+  n: number => if n > 0 { "positive" } else { "not positive" },
+  d: Dog    => d.name,
+  nil       => "nothing",
+  _         => "something else",
+};
+```
+
+### Built in
+
+`print(x)`, `len(x)` for lists, maps and strings, `push(list, x)` and `has(map, key)`.
+
+## The REPL
+
+Each line is checked before it runs, and one with an error changes nothing. The next lines
+know the types of those before them. Defining a name again makes a new variable, function,
+struct or enum, and functions from before that keep using the old one.

@@ -1,7 +1,7 @@
-def kept = if true { enum Local { Not, Has(value) } Local };
-def v = kept.Has("a" + "b");
+enum Kept { Not, Has(value: string) } def Kept.get(self) = match self { Kept.Has(x) => x + "!", _ => "" };
+def v = Kept.Has("a" + "b"); def show() { print(v); print(v.get()); print(v == v); }
 [1]; "c" + "d";
-print(kept); print(v); print(match v { kept.Has(x) => x });
-kept = nil;
+show(); print(v); print(match v { Kept.Has(x) => x, _ => "" });
+enum Kept { Other } def v = Kept.Other;
 [1]; "c" + "d";
-print(v);
+print(v); show();

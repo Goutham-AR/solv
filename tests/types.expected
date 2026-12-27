@@ -21,7 +21,7 @@ Shape.Rect(2, 3)
 Stack {items: [2, 4]}
 [False, True]
 Result.Ok(1)
-Pair {first: [1], second: Nil}
+Pair {first: [1], second: Pair {first: "one", second: Stack {items: [2]}}}
 Stack {items: []}
 Stack {items: []}
 Nil
@@ -32,7 +32,6 @@ G {x: Stack {items: []}, y: Nil}
 [[1], [2]]
 {"Rex": 3}
 {"a": {1: [Nil]}}
-Nil
 4
 {"a": 1}
 {"b": 2}
@@ -43,7 +42,6 @@ Nil
 1
 2
 3
-1
 0
 1
 0

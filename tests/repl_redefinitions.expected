@@ -1,0 +1,64 @@
+--- stdout
+>>> >>> >>> >>> >>> one
+>>> 2
+>>> >>> one
+7
+>>> >>> one
+>>> >>> >>> >>> 12
+>>> abab
+>>> >>> >>> >>> >>> >>> >>> I am Rex
+>>> I am made
+>>> >>> 2
+>>> >>> >>> >>> >>> >>> >>> False
+True
+>>> False
+>>> >>> >>> >>> >>> red
+>>> >>> >>> 1
+>>> >>> 6
+>>> >>> >>> 1
+>>> >>> x {a: 1}
+>>> 7
+>>> >>> >>> >>> >>> >>> Twice {a: 1}
+>>> >>> >>> Pair {a: T {value: 1}, b: T {value: 2}}
+>>> 
+--- stderr
+[line 1] The value of x uses x itself, so it needs a written type
+    def x = x + "!";
+        ^
+[line 1] young must be a Dog, but this is an older Dog
+    young = rex;
+            ^^^
+[line 1] A new element of this list must be a Dog, but this is an older Dog
+    def dogs = [young]; push(dogs, make());
+                                   ^^^^^^
+[line 1] Dog has no field or method called age
+    print(rex.age);
+              ^^^
+[line 1] Dog has no field or method called name
+    print(young.name);
+                ^^^^
+[line 1] d must be a Dog, but this is an older Dog
+    def d: Dog = rex;
+                 ^^^
+[line 1] c must be an older Color, but this is a Color
+    print(name(Color.Blue));
+               ^^^^^^^^^^
+[line 1] This pattern is for a Color, but the value here is an older Color
+    print(match c { Color.Blue => 1 });
+                    ^^^^^^^^^^
+[line 1] There is no type called Dog
+    def e: Dog = nil;
+           ^^^
+[line 1] There is no struct called Dog
+    def Dog.bark(self) { }
+        ^^^
+[line 1] print is built in, so this needs another name
+    def print = 1;
+        ^^^^^
+[line 1] twice is already defined on line 1
+    def twice = 2; def twice = "a"; print(twice);
+                       ^^^^^
+[line 1] Twice is already defined on line 1
+    struct Twice { b: number } struct Twice { c: number } print(Twice { c: 1 });
+                                      ^^^^^
+--- exit 0

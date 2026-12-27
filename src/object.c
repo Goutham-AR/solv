@@ -57,6 +57,14 @@ ObjFunction* new_function(Heap* heap) {
     return function;
 }
 
+ObjGlobal* new_global(Heap* heap, ObjString* name) {
+    ObjGlobal* global  = (ObjGlobal*)heap_allocate_object(heap, sizeof(ObjGlobal), OBJ_GLOBAL);
+    global->name       = name;
+    global->value      = NIL_VAL;
+    global->is_defined = false;
+    return global;
+}
+
 ObjNative* new_native(Heap* heap, ObjString* name, int arity, NativeFn function) {
     ObjNative* native = (ObjNative*)heap_allocate_object(heap, sizeof(ObjNative), OBJ_NATIVE);
     native->arity     = arity;
@@ -269,6 +277,9 @@ void obj_print(FILE* out, Value value) {
         break;
     case OBJ_UPVALUE: /* never a value that a program can reach */
         fprintf(out, "<upvalue>");
+        break;
+    case OBJ_GLOBAL: /* the same */
+        fprintf(out, "%s", AS_GLOBAL(value)->name->chars);
         break;
     case OBJ_LIST:
         print_list(out, AS_LIST(value), 0);

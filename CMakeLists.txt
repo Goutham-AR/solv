@@ -23,7 +23,7 @@ add_subdirectory(src)
 enable_testing()
 add_test(
     NAME golden
-    COMMAND ${CMAKE_CURRENT_SOURCE_DIR}/tests/run_tests.sh $<TARGET_FILE:solv>
+    COMMAND ${CMAKE_CURRENT_SOURCE_DIR}/tests/run_tests.sh $<TARGET_FILE:solv> $<TARGET_FILE:solv_unchecked>
 )
 add_test(
     NAME golden_stress_gc

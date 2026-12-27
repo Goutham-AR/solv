@@ -20,6 +20,7 @@
  * value, because this can run at any later time.
  */
 typedef struct Body {
+    bool               is_top_level;
     const struct Body* around; /* NULL if this isn't checked where it is written, so that nothing is known */
     const struct Body* outer;  /* that the checker goes back to after this one */
     int                mark;
@@ -30,6 +31,7 @@ typedef struct {
     const char* name;              /* its place in the source */
     int         new_values;        /* how many assignments to it there are */
     bool        changed_elsewhere; /* one of them is in another function than the definition */
+    bool        is_open;           /* later lines in the REPL can change it, too, also by a function that this calls */
     bool        starts_not_nil;    /* its first value isn't nil. Only the checker can tell. */
     const Body* not_nil_in;        /* the code that knows that it isn't nil now, or NULL */
     const Node* loop;              /* the one because of which that was forgotten, or NULL. Only for messages. */
@@ -37,6 +39,13 @@ typedef struct {
     const Body* first;
     const Body* second;
 } Tracked;
+
+/* A name that code can use at some point. */
+typedef struct {
+    Token    name;
+    Tracked* variable;
+    int      function; /* that defines it */
+} Visible;
 
 typedef struct {
     const char* place;
@@ -59,6 +68,10 @@ typedef struct {
 typedef struct {
     Heap*       heap;
     Pool*       pool;
+    bool        is_repl;
+    Visible*    earlier;    /* what the lines before this one define at the top level */
+    int         earlier_count;
+    int         earlier_capacity;
     Tracked**   variables;  /* in the order of the source */
     int         variable_count;
     int         variable_capacity;
@@ -73,9 +86,14 @@ typedef struct {
     int         stamp;
 } Flow;
 
-/* Goes through a program to find which variables get new values, and where. */
-void flow_init(Flow* flow, Heap* heap, Pool* pool, const Node* program);
+void flow_init(Flow* flow, Heap* heap, Pool* pool, bool is_repl);
 void flow_free(Flow* flow);
+
+/*
+ * Goes through a program to find which variables get new values, and where. In the
+ * REPL, it is the next line, and what was known after the last one is forgotten.
+ */
+void flow_start(Flow* flow, const Node* program);
 
 /* The variable defined at `name`, or NULL if that isn't in the source. */
 Tracked* flow_find(const Flow* flow, const Token* name);

@@ -3,9 +3,9 @@
 // =============================================
 
 // A function keeps the variables around it, even after they go out of scope
-def make_counter() {
+def make_counter() -> def() -> number {
   def count = 0;
-  def() { count = count + 1; count }
+  def() -> number { count = count + 1; count }
 }
 def a = make_counter();
 def b = make_counter();
@@ -15,16 +15,16 @@ print(a());   // 3
 print(b());   // 1, because each call makes a new count
 
 // Functions that build functions
-def adder(n) = def(x) = x + n;
+def adder(n: number) = def(x: number) = x + n;
 def add5 = adder(5);
 print(add5(10));   // 15
 
-def compose(f, g) = def(x) = f(g(x));
-print(compose(add5, def(n) = n * 2)(10));   // 25
+def compose<A, B, C>(f: def(B) -> C, g: def(A) -> B) = def(x: A) = f(g(x));
+print(compose(add5, def(n: number) = n * 2)(10));   // 25
 
 // Two functions sharing one variable
-def deposit;
-def balance;
+def deposit = def(amount: number) {};
+def balance = def() = 0;
 {
   def money = 100;
   deposit = def(amount) needs amount > 0 { money = money + amount; };
@@ -34,8 +34,8 @@ deposit(50);
 print(balance());   // 150
 
 // Each pass of a `for` has its own loop variable
-def first;
-def last;
+def first = def() = 0;
+def last = first;
 for def i = 1; i <= 3; i = i + 1 {
   if i == 1 { first = def() = i; }
   last = def() = i;

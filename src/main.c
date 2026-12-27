@@ -19,7 +19,10 @@ static int check_file(const char* filename) {
     const char* source = read_text_file(filename);
     Heap        heap;
     heap_init(&heap);
-    bool correct = check_program(&heap, source);
+    Session session;
+    session_init(&session, &heap, false);
+    bool correct = session_compile(&session, source) != NULL;
+    session_free(&session);
     heap_free(&heap);
     free((void*)source);
     if (!correct) return 65;
@@ -36,7 +39,7 @@ int main(int argc, char** argv) {
 
     int exit_code = 0;
     VM  vm;
-    vm_init(&vm);
+    vm_init(&vm, argc == 1);
     if (argc == 1) {
         repl(&vm);
     } else {

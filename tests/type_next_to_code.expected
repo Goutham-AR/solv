@@ -28,7 +28,6 @@ Stack {items: [1], full: False, empty: False}
 5
 {"a": 1}
 {"a": {"b": 1}}
-{"a": 1}
 typed in a condition
 {"key": 1}
 True
@@ -37,9 +36,7 @@ Stack {items: ["key"], full: True, empty: False}
 {"k": 1}
 True
 True
-before
+False
+False
 --- stderr
-Operands must be numbers
-[line 54] in fails()
-[line 56] in script
---- exit 70
+--- exit 0

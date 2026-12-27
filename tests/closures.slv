@@ -1,18 +1,18 @@
 // A counter keeps its variable after the function that made it has returned.
-def make_counter() { def n = 0; def inc() { n = n + 1; return n; } return inc; }
+def make_counter() -> def() -> number { def n = 0; def inc() -> number { n = n + 1; return n; } return inc; }
 def first = make_counter();
 def second = make_counter();
 print(first()); print(first()); print(first());
 print(second());
 
 // Parameters can be captured too
-def adder(n) = def(x) = x + n;
+def adder(n: number) = def(x: number) = x + n;
 def add5 = adder(5);
 def add10 = adder(10);
 print(add5(1)); print(add10(1)); print(add5(2));
 
 // Two functions over the same variable share it, during and after its life
-def set; def get;
+def set = def(x: string) { }; def get = def() = "";
 def share() {
     def v = "start";
     set = def(x) { v = x; };
@@ -27,33 +27,33 @@ set("after");
 print(get());
 
 // Through several functions, including one that only passes the variable on
-def a(x) = def(y) = def(z) = x * 100 + y * 10 + z;
+def a(x: number) = def(y: number) = def(z: number) = x * 100 + y * 10 + z;
 print(a(1)(2)(3));
-def deep() { def v = 1; def pass() { def last() { v = v + 1; v } last } def g = pass(); g(); g(); v }
+def deep() -> number { def v = 1; def pass() -> def() { def last() { v = v + 1; v } last } def g = pass(); g(); g(); v }
 print(deep());
 
 // Several captured variables, in an order other than that of their slots
-def three(p, q, r) { def f() = r * 100 + p * 10 + q; q = 7; f }
+def three(p: number, q: number, r: number) -> def() -> number { def f() = r * 100 + p * 10 + q; q = 7; f }
 print(three(1, 2, 3)());
 
 // A local function is an ordinary variable, inside itself too
 {
-    def fact(n) = if n < 2 { 1 } else { n * fact(n - 1) };
+    def fact(n: number) -> number = if n < 2 { 1 } else { n * fact(n - 1) };
     print(fact(5));
     def old = fact;
     fact = def(n) = 0;
     print(old(5));
-    def once() { once = nil; "ran" }
+    def once() -> string { once = def() = "again"; "ran" }
     print(once());
-    print(once);
-    def nested(n) { def again() = nested(n - 1); if n == 0 { "bottom" } else { again() } }
+    print(once());
+    def nested(n: number) -> string { def again() -> string = nested(n - 1); if n == 0 { "bottom" } else { again() } }
     print(nested(3));
 }
 
 // needs and match can use captured variables
-def limited(limit) = def(n) needs n <= limit { n };
+def limited(limit: number) = def(n: number) -> number needs n <= limit { n };
 print(limited(3)(2));
-def matcher(x) = def(y) = match y { n if n == x => "same", _ => "different" };
+def matcher(x: number) = def(y: number) = match y { n if n == x => "same", _ => "different" };
 print(matcher(4)(4)); print(matcher(4)(5));
 
 print(first);

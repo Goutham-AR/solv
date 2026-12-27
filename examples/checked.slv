@@ -1,5 +1,5 @@
-// A program with types. `solv check checked.slv` finds mistakes in it without
-// running it, `solv checked.slv` runs it.
+// A program with types. `solv checked.slv` finds mistakes in it before running
+// it, `solv check checked.slv` only looks for them.
 
 // The first value of a variable gives it its type, and that type stays.
 def shop = "Corner shop";

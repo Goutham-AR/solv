@@ -2,18 +2,19 @@
 //  Types in solv
 // =============================================
 
-// Types are optional, and nothing checks them yet: they only document the code.
+// All types are checked before a program runs. With a mistake in one, nothing runs.
 
-// The type of a variable comes after its name
+// The type of a variable comes after its name. Without one, it comes from the value.
 def answer: number = 42;
-def greeting: string = "hello";
+def greeting = "hello";
 
 // A '?' allows nil, too
 def nobody: string? = nil;
 print(nobody);    // Nil
 
-// Functions have types for the parameters, and for the result after '->'
-def add(a: number, b: number) -> number = a + b;
+// Parameters always have a type. The result needs one, after '->', if the body is a
+// block that gives back a value.
+def add(a: number, b: number) = a + b;
 def withdraw(balance: number, amount: number) -> number
   needs amount <= balance { balance - amount }
 def twice = def(x: number) -> number { x * 2 };
@@ -21,12 +22,12 @@ print(add(answer, 1));      // 43
 print(withdraw(10, 4));     // 6
 print(twice(4));            // 8
 
-// Fields and parameters without a type can stand next to others. `self` never has one.
+// A field has a type or a default. `self` never has a type.
 struct Dog { name: string, age = 0, owner: string? = nil }
 def Dog.greet(self, greeting: string) -> string = greeting + ", " + self.name;
 
 def best: Dog? = nil;
-best = Dog { name: "Rex" };
+best = Dog { name: "Rex" };     // from here on, best is a Dog and not nil
 print(best);                    // Dog {name: "Rex", age: 0, owner: Nil}
 print(best.greet(greeting));    // hello, Rex
 

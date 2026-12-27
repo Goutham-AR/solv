@@ -1,7 +1,7 @@
 def ages = {"Asha": 30, "Ravi": 28};
 for name in ages { print(name); print(ages[name]); }
 def total = 0; for mark in [90, 72, 85] { total = total + mark; } print(total);
-for x in [] { print("never"); } for x in {} { print("never"); }
+def no: [number] = []; for x in no { print("never"); } def none: {string: number} = {}; for x in none { print("never"); }
 for (x in ["brackets"]) { print(x); }
 
 // Each pass has its own variable, and changing it leaves the list alone
@@ -14,11 +14,11 @@ def x = [1, 2]; for x in x { print(x); } print(x);
 { def y = [3]; for y in y { def y = "inner"; print(y); } print(y); }
 
 // Nested, in functions, as a last statement, leaving early
-def find(lists, wanted) { for l in lists { for v in l { if v == wanted { return l; } } } "none" }
+def find(lists: [[number]], wanted: number) -> [number] { for l in lists { for v in l { if v == wanted { return l; } } } [] }
 print(find([[1, 2], [3, 4]], 3)); print(find([[1]], 5));
-def none(l) { for v in l { v } } print(none([1]));
-print(100 + if true { def sum = 0; for a in [1, 2] { for b in [10, 20] { sum = sum + a * b; } } sum });
-def lazy() { for v in [1, 2, 3] { def got = v; if v == 2 { return def() = v * 100 + got; } } }
+def nothing(l: [number]) { for v in l { v } } nothing([1]);
+print(100 + if true { def sum = 0; for a in [1, 2] { for b in [10, 20] { sum = sum + a * b; } } sum } else { 0 });
+def lazy() -> def() -> number { for v in [1, 2, 3] { def got = v; if v == 2 { return def() = v * 100 + got; } } def() = 0 }
 def got = lazy(); { def p = "wrong"; def q = "wrong"; def r = "wrong"; } print(got());
 
 // What is added during the loop is visited too
@@ -26,5 +26,5 @@ def grow = [1]; for n in grow { if n < 5 { push(grow, n + 1); } } print(grow);
 def chain = {1: 0}; for k in chain { if k < 4 { chain[k + 1] = k; } } print(chain);
 
 // The other kind of `for` still works, also starting with a name
-def i; for i = 0; i < 2; i = i + 1 { print(i); } for (i = 5; i < 6; i = i + 1) { print(i); }
+def i = 0; for i = 0; i < 2; i = i + 1 { print(i); } for (i = 5; i < 6; i = i + 1) { print(i); }
 def inner = 1; def index = 2; print(inner + index);

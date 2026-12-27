@@ -1,0 +1,5 @@
+// A type error anywhere in the program: nothing of it runs.
+print("this must not be printed");
+def add(a: number, b: number) -> number = a + b;
+print(add(1, 2));
+print(add(1, "2"));
