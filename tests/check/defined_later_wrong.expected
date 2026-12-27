@@ -1,0 +1,21 @@
+--- stdout
+--- stderr
+[line 3] second is only defined on line 4, and in a block a name can only be used after its definition
+      def first() -> number { second() } // wrong
+                              ^^^^^^
+[line 5] value is only defined on line 6, and in a block a name can only be used after its definition
+      print(value); // wrong
+            ^^^^^
+[line 10] Cat is only defined on line 11, and in a block a name can only be used after its definition
+      def cat = Cat { name: "Tom" }; // wrong
+                ^^^
+[line 14] b has to be defined before line 13, because it could already be needed after that
+      def Cat.b(self) {} // wrong
+              ^
+[line 22] late has to be defined before line 21, because it could already be needed after that
+      def Bad.late(self) {} // wrong
+              ^^^^
+[line 27] two is used before this line, so its result needs a written type. Add '-> number' after its parameters
+      def A.two(self) = self.x; // wrong
+            ^^^
+--- exit 65

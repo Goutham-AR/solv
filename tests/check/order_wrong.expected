@@ -1,0 +1,15 @@
+--- stdout
+--- stderr
+[line 1] n must be a number, but this is a string
+    def first() -> number = second("a"); // wrong
+                                   ^^^
+[line 2] z must be a string, but this is a number
+    def z: string = 1; // wrong
+                    ^
+[line 4] '+' adds two numbers or two strings. The left side is a number, but this is a string
+    def second(n: number) -> number = n + "a"; // wrong
+                                          ^^^
+[line 5] '+' adds two numbers or two strings. The left side is a number, but this is a bool
+    def fourth(n: number) = n + true; // wrong
+                                ^^^^
+--- exit 65

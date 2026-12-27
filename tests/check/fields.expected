@@ -1,0 +1,11 @@
+--- stdout
+fields.slv: no type errors
+--- stderr
+--- exit 0
+=== run
+--- stdout
+Dog {name: "Rex", age: 1, tricks: ["sit"], friends: ["Bo", "Kim"]}
+Dog {name: "Bo", age: 2, tricks: ["roll"], friends: ["Bo"]}
+Kennel {size: 20, first: Dog {name: "One", age: 0, tricks: [], friends: ["Bo"]}}
+--- stderr
+--- exit 0

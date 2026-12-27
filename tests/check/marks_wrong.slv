@@ -1,0 +1,20 @@
+def f() {
+	def a = 5;
+	def b: string	= 	5;	// tabs before, between and after
+	print("a	b" - 1);
+}
+def name = "héllo €"; name = 5;
+print("€" + 5);
+def long: number = def(x: number) {
+  print(x);
+};
+def text = "one
+two"; text = 5;
+text - 1;
+def more: number = "one
+  two
+";
+print("one
+two" - 1);
+if 5 {}
+def last: string = 5;

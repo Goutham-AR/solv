@@ -1,0 +1,13 @@
+def apply(f: def(number) -> number, n: number) -> number = f(n);
+def run(f: def(number)) { f(1); }
+def square = def(n) = n * n; // wrong
+print(apply(def(n) = "x", 3)); // wrong
+print(apply(def(n: string) = 1, 3)); // wrong
+print(apply(def(a, b) = a, 3)); // wrong
+print(apply(def(n) { n * 2 }, 3)); // wrong
+print(apply(def(n) -> string { "x" }, 3)); // wrong
+run(def(n) = n); // wrong
+run(def(n) -> number { n }); // wrong
+run(def(n) { return n; }); // wrong
+def fs = [];
+push(fs, def(n) = n); // wrong

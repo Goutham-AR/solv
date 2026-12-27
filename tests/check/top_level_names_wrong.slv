@@ -1,0 +1,13 @@
+def score = 85;
+def score = "high"; // wrong
+print(score + 1); // no second error
+def twice(n: number) = n * 2;
+struct twice { n: number } // wrong
+def print(text: string) {} // wrong
+def len = 5; // wrong
+print("fine"); print(len);
+struct number { value: string } // wrong
+{ struct bool { value: string } } // wrong
+print = 5;
+{ len = 5; }
+def has2 = 1;

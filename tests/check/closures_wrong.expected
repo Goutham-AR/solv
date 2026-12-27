@@ -1,0 +1,27 @@
+--- stdout
+--- stderr
+[line 2] count must be a number, but this is a string
+    def reset() { count = "zero"; } // wrong
+                          ^^^^^^
+[line 3] n must be a number, but this is a string
+    def make() -> def() -> number { def n = 0; def() -> number { n = "one"; n } } // wrong
+                                                                     ^^^^^
+[line 5] The result of this function must be a number, but this is a string
+    push(fs, def() = "a"); // wrong
+                     ^^^
+[line 6] '+' adds two numbers or two strings. The left side is a number, but this is a string
+    print(fs[0]() + "a"); // wrong
+                    ^^^
+[line 8] '-' needs two numbers, but this is a string
+    def b = Button { action: def(n) { print(n - "a"); } }; // wrong
+                                                ^^^
+[line 9] Argument 1 must be a number, but this is a string
+    b.action("a"); // wrong
+             ^^^
+[line 10] The function needed here takes 1 argument, but this one takes no arguments
+    b.action = def() {}; // wrong
+               ^^^^^^^^
+[line 11] A new element of this list must be a number, but this is a string
+    def hidden() { def x = []; def add = def() { push(x, 1); }; push(x, "a"); } // wrong
+                                                                        ^^^
+--- exit 65

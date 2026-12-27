@@ -1,0 +1,10 @@
+--- stdout
+stop_needs.slv: no type errors
+--- stderr
+--- exit 0
+=== run
+--- stdout
+--- stderr
+half needs n > 0
+[line 1] in script
+--- exit 70

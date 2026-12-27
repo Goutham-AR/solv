@@ -1,0 +1,24 @@
+--- stdout
+--- stderr
+[line 1] name needs a type or a default, as in name: number or name = 0
+    struct Dog { name, age = 0 } // wrong
+                 ^^^^
+[line 2] name must be a string, but this is a number
+    struct Cat { name: string = 5, age: numbr = 1 } // wrong
+                                ^
+[line 2] There is no type called numbr
+    struct Cat { name: string = 5, age: numbr = 1 } // wrong
+                                        ^^^^^
+[line 3] age must be a number, but this is a string
+    def rex = Dog { name: "Rex", age: "four" }; // wrong
+                                      ^^^^^^
+[line 4] age must be a number, but this is a string
+    rex.age = "four"; // wrong
+              ^^^^^^
+[line 6] The default of a uses a itself, so it needs a written type
+    struct Loop { a = Loop {}.a } // wrong
+                  ^
+[line 7] A return can't be in the default of a field
+    struct Early { a = if true { return 1; } else { 2 } } // wrong
+                                 ^^^^^^^^^
+--- exit 65

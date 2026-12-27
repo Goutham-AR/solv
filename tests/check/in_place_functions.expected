@@ -1,0 +1,24 @@
+--- stdout
+in_place_functions.slv: no type errors
+--- stderr
+--- exit 0
+=== run
+--- stdout
+81
+5
+0.75
+a!
+b!
+c
+Kim clicked
+9
+2
+11
+800
+False
+5
+5
+b
+2
+--- stderr
+--- exit 0

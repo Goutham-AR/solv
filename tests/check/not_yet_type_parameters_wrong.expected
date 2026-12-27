@@ -1,0 +1,9 @@
+--- stdout
+--- stderr
+[line 1] The checker can't check type parameters yet
+    struct Stack<T> { items: [T] = [] } // wrong
+                 ^
+[line 3] The checker can't check type parameters yet
+    def map<T, U>(list: [T], f: def(T) -> U) -> [U] { // wrong
+            ^
+--- exit 65

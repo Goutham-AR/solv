@@ -1,0 +1,10 @@
+if 1 { print("one"); } // wrong
+if true {} else if "text" {} // wrong
+while "text" {} // wrong
+for def i = 0; i; i = i + 1 {} // wrong
+def half(n: number) needs n = n / 2; // wrong
+print(1 and true); // wrong
+print(true or "a"); // wrong
+print(!5); // wrong
+if [] { } // wrong
+if print(1) {} // wrong

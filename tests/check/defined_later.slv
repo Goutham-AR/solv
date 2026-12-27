@@ -1,0 +1,16 @@
+def start() { print(double(4)); print(Dog { name: "Rex" }.greet()); print(limit); }
+def double(n: number) = twice(n);
+def twice(n: number) = n * factor;
+def factor = 2;
+def limit = double(3);
+struct Dog { name: string, age = twice(1) }
+def Dog.greet(self) = self.full() + "!";
+def Dog.full(self) = "I am " + self.name;
+start();
+{
+  struct Cat { name: string }
+  def Cat.first(self) -> string = self.second();
+  def Cat.second(self) -> string = self.name;
+  def show(cat: Cat) { print(cat.first()); }
+  show(Cat { name: "Tom" });
+}

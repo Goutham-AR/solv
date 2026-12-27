@@ -1,0 +1,1 @@
+def show() { print(later); } show(); def later = 5;

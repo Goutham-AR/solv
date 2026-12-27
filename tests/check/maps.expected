@@ -1,0 +1,12 @@
+--- stdout
+maps.slv: no type errors
+--- stderr
+--- exit 0
+=== run
+--- stdout
+{"Asha": 31, "Mia": 31}
+4
+no
+{"a": {1: ["x"], 2: []}, "b": {5: ["y"]}}
+--- stderr
+--- exit 0

@@ -1,0 +1,42 @@
+--- stdout
+--- stderr
+[line 4] list must be a list of type [number], but this is a list of type [string]
+    show(words); // wrong
+         ^^^^^
+[line 5] Each element of this list must be a number, but this is a list of type [number]
+    show([[1]]); // wrong
+          ^^^
+[line 6] list must be a list of type [number], but this is a map of type {number: number}
+    show({1: 1}); // wrong
+         ^^^^^^
+[line 8] other must be a map of type {string: [string]}, but this is a map of type {string: [number]}
+    def other: {string: [string]} = names; // wrong
+                                    ^^^^^
+[line 14] f must be a function of type def(number, string) -> bool, but this is a function of type def(number) -> bool
+    call(less); // wrong
+         ^^^^
+[line 15] f must be a function of type def(number, string) -> bool, but this is a function of type def(string, number) -> bool
+    call(swapped); // wrong
+         ^^^^^^^
+[line 16] f must be a function of type def(number, string) -> bool, but this is a function of type def(number, string) -> number
+    call(gives_number); // wrong
+         ^^^^^^^^^^^^
+[line 17] f must be a function of type def(number, string) -> bool, but this is a function of type def(number, string)
+    call(gives_nothing); // wrong
+         ^^^^^^^^^^^^^
+[line 19] f must be a function of type def(number) -> bool, but this is a function of type def(string, number) -> bool
+    f = swapped; // wrong
+        ^^^^^^^
+[line 20] f must be a function of type def(number) -> bool, but this is a number
+    f = 5; // wrong
+        ^
+[line 21] Each element of this list must be a Dog, but this is a string
+    def dogs: [Dog] = ["Rex"]; // wrong
+                       ^^^^^
+[line 24] Each element of this list must be a function of type def(number) -> bool, like the first one, but this is a function of type def(number, number) -> bool
+    def fs = [one, two]; // wrong
+                   ^^^
+[line 26] by_number must be a map of type {number: number}, but this is a map of type {string: number}
+    def by_number: {number: number} = ages; // wrong
+                                      ^^^^
+--- exit 65

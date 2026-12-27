@@ -1,0 +1,7 @@
+print = 5; // wrong
+def show = print; // wrong
+print(len); // wrong
+struct Dog { name: string }
+Dog = 5; // wrong
+def D = Dog; // wrong
+print(Dog); // wrong

@@ -1,0 +1,9 @@
+--- stdout
+--- stderr
+[line 1] The checker can't check 'any' yet
+    def a: any = 5; // wrong
+           ^^^
+[line 2] The checker can't check 'any' yet
+    def show(x: [any]) { print(x); } // wrong
+                 ^^^
+--- exit 65

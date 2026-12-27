@@ -1,0 +1,28 @@
+def helper2() = 5;
+def outer() -> number {
+  def first() -> number { second() } // wrong
+  def second() -> number { 1 }
+  print(value); // wrong
+  def value = 5;
+  first() + helper2()
+}
+{
+  def cat = Cat { name: "Tom" }; // wrong
+  struct Cat { name: string }
+  def Cat.a(self) { self.b(); }
+  Cat { name: "Tom" }.a();
+  def Cat.b(self) {} // wrong
+}
+def keep = [];
+{
+  struct Bad { x = 1 }
+  push(keep, Bad {});
+  def use() { keep[0].late(); }
+  use();
+  def Bad.late(self) {} // wrong
+}
+{
+  struct A { x: number }
+  def A.one(self) = self.two();
+  def A.two(self) = self.x; // wrong
+}

@@ -1,4 +1,5 @@
 #include "compiler.h"
+#include "checker.h"
 #include "codegen.h"
 #include "parser.h"
 
@@ -64,4 +65,17 @@ ObjFunction* compile(Heap* heap, const char* source) {
     error_list_free(heap, &errors);
     error_list_free(heap, &known.known);
     return script;
+}
+
+bool check_program(Heap* heap, const char* source) {
+    if (compile(heap, source) == NULL) return false;
+
+    NodeArena   arena;
+    ErrorList   known  = {0};
+    ErrorList   errors = {0}; /* there are none, or it wouldn't have compiled */
+    node_arena_init(&arena, heap);
+    const Node* program = parse(&arena, source, &known, &errors);
+    bool        correct = check_types(heap, program, source);
+    node_arena_free(&arena);
+    return correct;
 }

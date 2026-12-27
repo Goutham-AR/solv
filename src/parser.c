@@ -908,12 +908,18 @@ static void end_statement(Parser* p, const char* error_msg) {
     parser_consume(p, TokenSemiColon, error_msg);
 }
 
+/* Ends a statement that is an expression, after its ';' if it has one. */
+static Node* finish_expression(Parser* p, Node* node) {
+    node->as.has_semicolon = p->previous.type == TokenSemiColon;
+    return finish(p, node);
+}
+
 /* A statement that is an expression with a block, so that no ';' has to follow. */
 static Node* block_statement(Parser* p, Node* value) {
     Node* node     = new_node_around(p, NODE_EXPRESSION_STATEMENT, value);
     node->as.value = value;
     parser_match(p, TokenSemiColon);
-    return finish(p, node);
+    return finish_expression(p, node);
 }
 
 static Node* return_statement(Parser* p) {
@@ -1167,7 +1173,7 @@ static Node* any_statement(Parser* p) {
         Node* node     = new_node_here(p, NODE_EXPRESSION_STATEMENT);
         node->as.value = continue_expression(p, PREC_ASSIGNMENT);
         end_statement(p, "Expect ';' after expression");
-        return finish(p, node);
+        return finish_expression(p, node);
     }
     if (parser_match(p, TokenStruct)) {
         Node* node = struct_declaration(p);
@@ -1199,7 +1205,7 @@ static Node* any_statement(Parser* p) {
     end_statement(p, p->current.type == TokenColon
         ? "Expect ';' after expression, or brackets around a map or struct here"
         : "Expect ';' after expression");
-    return finish(p, node);
+    return finish_expression(p, node);
 }
 
 /* Parses one statement or declaration, and reads at least one token. */

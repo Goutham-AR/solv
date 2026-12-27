@@ -1,0 +1,9 @@
+struct Dog { name: string }
+struct Cat { name: string }
+print(1 == "1"); // wrong
+print(true != 1); // wrong
+print([1] == ["1"]); // wrong
+print(Dog { name: "a" } == Cat { name: "a" }); // wrong
+print({"a": 1} == {1: "a"}); // wrong
+print([1] == 1); // wrong
+if 1 == true {} // wrong

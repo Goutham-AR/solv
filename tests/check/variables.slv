@@ -1,0 +1,27 @@
+// A variable keeps the type of its first value
+def score = 85;
+score = score + 5;
+def name = "Rex";
+name = name + "!";
+def done = false;
+done = !done;
+print(score); print(name); print(done);
+
+// With a written type, the value has to fit it
+def age: number = 4;
+def names: [string] = ["Bo"];
+print(age); print(names);
+
+// An assignment is a value, too
+def a = 1;
+def b = a = 5;
+print(a + b);
+
+// In a block or function, a name can be used again, also that of a built-in
+{
+  def score = "high";
+  def len = 3;
+  print(score + "!"); print(len + 1);
+}
+def shout(print: string) -> string = print + "!";
+print(shout("hey"));

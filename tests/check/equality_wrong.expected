@@ -1,0 +1,27 @@
+--- stdout
+--- stderr
+[line 3] '==' compares two values of the same type. The left side is a number, but this is a string
+    print(1 == "1"); // wrong
+               ^^^
+[line 4] '!=' compares two values of the same type. The left side is a bool, but this is a number
+    print(true != 1); // wrong
+                  ^
+[line 5] Each element of this list must be a number, but this is a string
+    print([1] == ["1"]); // wrong
+                  ^^^
+[line 6] '==' compares two values of the same type. The left side is a Dog, but this is a Cat
+    print(Dog { name: "a" } == Cat { name: "a" }); // wrong
+                               ^^^^^^^^^^^^^^^^^
+[line 7] Each key of this map must be a string, but this is a number
+    print({"a": 1} == {1: "a"}); // wrong
+                       ^
+[line 7] Each value of this map must be a number, but this is a string
+    print({"a": 1} == {1: "a"}); // wrong
+                          ^^^
+[line 8] '==' compares two values of the same type. The left side is a list of type [number], but this is a number
+    print([1] == 1); // wrong
+                 ^
+[line 9] '==' compares two values of the same type. The left side is a number, but this is a bool
+    if 1 == true {} // wrong
+            ^^^^
+--- exit 65

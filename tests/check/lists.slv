@@ -1,0 +1,9 @@
+def marks = [90, 72];
+marks[0] = marks[1] + 1;
+push(marks, 5);
+def grid = [[1], [2, 3], []];
+push(grid[2], 4);
+grid[0][0] = 9;
+def words: [[string]] = [[], ["a"]];
+def last = marks[len(marks) - 1] = 7;
+print(marks); print(grid); print(words); print(last);

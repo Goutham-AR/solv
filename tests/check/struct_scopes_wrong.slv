@@ -1,0 +1,12 @@
+struct Dog { name: string }
+def show(dog: Dog) { print(dog.name); }
+def rex = Dog { name: "Rex" };
+{
+  struct Dog { name: string }
+  show(Dog { name: "Bo" }); // wrong
+  rex = Dog { name: "Bo" }; // wrong
+  def dogs: [Dog] = [rex]; // wrong
+}
+{ def Dog.late(self) {} } // wrong
+def teach() { def Dog.sit(self) {} } // wrong
+rex.sit(); // wrong

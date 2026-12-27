@@ -1,0 +1,10 @@
+struct Dog { name: string, age: number, owner: Person, bark: def(number) -> string }
+struct Person { name: string, dogs: [Dog] = [] }
+def kim = Person { name: "Kim" };
+def rex = Dog { name: "Rex", age: 3, owner: kim, bark: def(n) = "woof" };
+push(kim.dogs, rex);
+rex.owner.dogs[0].age = 4;
+print(rex.age); print(rex.bark(1)); print(rex.owner.name);
+def older = rex.age = 5; print(older);
+def oldest(dogs: [Dog]) -> Dog { def best = dogs[0]; for dog in dogs { if dog.age > best.age { best = dog; } } best }
+print(oldest(kim.dogs).name);

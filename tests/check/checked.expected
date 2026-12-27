@@ -1,0 +1,20 @@
+--- stdout
+checked.slv: no type errors
+--- stderr
+--- exit 0
+=== run
+--- stdout
+Corner shop
+pen added
+book added
+["a present"]
+40
+36
+81
+30
+3
+True
+pen
+5
+--- stderr
+--- exit 0

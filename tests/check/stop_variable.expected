@@ -1,0 +1,11 @@
+--- stdout
+stop_variable.slv: no type errors
+--- stderr
+--- exit 0
+=== run
+--- stdout
+--- stderr
+Undefined variable 'later'.
+[line 1] in show()
+[line 1] in script
+--- exit 70

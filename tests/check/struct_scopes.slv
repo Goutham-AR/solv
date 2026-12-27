@@ -1,0 +1,10 @@
+struct Dog { name: string }
+def rex = Dog { name: "Rex" };
+{
+  struct Dog { size: number }
+  def Dog.double(self) = self.size * 2;
+  def rex = Dog { size: 5 };
+  print(rex.double());
+}
+def in_function() -> number { struct Dog { legs = 4 } def d = Dog {}; d.legs }
+print(rex.name); print(in_function());

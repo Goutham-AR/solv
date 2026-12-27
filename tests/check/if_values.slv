@@ -1,0 +1,13 @@
+def a = if true { 1 } else { 2 };
+def b = if a > 5 { "big" } else if a > 2 { "middle" } else { "small" };
+def c = if true { def x = 2; x * 2 } else { 0 };
+print(a); print(b); print(c);
+print(if false { [1] } else { [] });
+print(if false { [] } else { ["a"] });
+// As a statement, an if needs no else, and its sides can differ
+if a == 1 { print("one"); }
+if a == 1 { "text" } else { 5 }
+if a == 1 { "text" };
+def f(n: number) { if n > 0 { n } }
+f(1);
+print((if true { 1 } else { 2 }) + 1);

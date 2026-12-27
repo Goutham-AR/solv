@@ -1,0 +1,21 @@
+--- stdout
+--- stderr
+[line 2] score is already defined on line 1
+    def score = "high"; // wrong
+        ^^^^^
+[line 5] twice is already defined on line 4
+    struct twice { n: number } // wrong
+           ^^^^^
+[line 6] print is built in, so this needs another name
+    def print(text: string) {} // wrong
+        ^^^^^
+[line 7] len is built in, so this needs another name
+    def len = 5; // wrong
+        ^^^
+[line 9] number is a built-in type, so this needs another name
+    struct number { value: string } // wrong
+           ^^^^^^
+[line 10] bool is a built-in type, so this needs another name
+    { struct bool { value: string } } // wrong
+             ^^^^
+--- exit 65

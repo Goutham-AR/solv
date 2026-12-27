@@ -1,0 +1,36 @@
+--- stdout
+--- stderr
+[line 1] Each element of this list must be a number, like the first one, but this is a string
+    def marks = [90, "72", 5]; // wrong
+                     ^^^^
+[line 3] A position in a list must be a number, but this is a string
+    numbers["a"]; // wrong
+            ^^^
+[line 4] An element of this list must be a number, but this is a string
+    numbers[0] = "a"; // wrong
+                 ^^^
+[line 5] A new element of this list must be a number, but this is a string
+    push(numbers, "a"); // wrong
+                  ^^^
+[line 6] Only lists and maps have elements, but this is a number
+    numbers[0][0]; // wrong
+    ^^^^^^^^^^
+[line 7] Each element of this list must be a number, but this is a string
+    def grid = [[1], ["a"]]; // wrong
+                      ^^^
+[line 8] print gives nothing back, so it can't be used as a value
+    print([1, print(2)]); // wrong
+              ^^^^^^^^
+[line 9] Only lists and maps have elements, but this is a string
+    "text"[0]; // wrong
+    ^^^^^^
+[line 10] Only lists and maps have elements, but this is a number
+    5[0] = 1; // wrong
+    ^
+[line 11] Each element of this list must be a number, but this is a bool
+    def typed: [number] = [1, true]; // wrong
+                              ^^^^
+[line 12] not_a_list must be a number, but this is a list of type [number]
+    def not_a_list: number = [1]; // wrong
+                             ^^^
+--- exit 65

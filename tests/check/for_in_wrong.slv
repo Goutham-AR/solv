@@ -1,0 +1,6 @@
+for x in 5 {} // wrong
+for x in "text" {} // wrong
+for x in ["a"] { print(x + 1); } // wrong
+for key in {"a": 1} { print(key + 1); } // wrong
+for x in print(1) {} // wrong
+for x in [1] { x = "a"; } // wrong

@@ -1,0 +1,42 @@
+--- stdout
+--- stderr
+[line 1] '+' adds two numbers or two strings. The left side is a string, but this is a number
+    print("a" + 1); // wrong
+                ^
+[line 2] '+' adds two numbers or two strings. The left side is a number, but this is a string
+    print(1 + "a"); // wrong
+              ^^^
+[line 3] '+' adds two numbers or two strings, but this is a bool
+    print(true + true); // wrong
+          ^^^^
+[line 4] '+' adds two numbers or two strings, but this is a list of type [number]
+    print([1] + [2]); // wrong
+          ^^^
+[line 5] '-' needs two numbers, but this is a string
+    print("a" - 1); // wrong
+          ^^^
+[line 6] '*' needs two numbers, but this is a string
+    print(2 * "a"); // wrong
+              ^^^
+[line 7] '<' needs two numbers, but this is a string
+    print("a" < "b"); // wrong
+          ^^^
+[line 7] '<' needs two numbers, but this is a string
+    print("a" < "b"); // wrong
+                ^^^
+[line 8] '>=' needs two numbers, but this is a bool
+    print(1 >= true); // wrong
+               ^^^^
+[line 9] '-' needs a number, but this is a string
+    print(-"a"); // wrong
+           ^^^
+[line 10] '+' adds two numbers or two strings. The left side is a number, but this is a string
+    print(1 + 2 + "a" + 3); // wrong
+                  ^^^
+[line 11] print gives nothing back, so it can't be used as a value
+    print(-print(1)); // wrong
+           ^^^^^^^^
+[line 12] print gives nothing back, so it can't be used as a value
+    print(print(1) + 1); // wrong
+          ^^^^^^^^
+--- exit 65

@@ -1,8 +1,10 @@
 #include "vm.h"
+#include "compiler.h"
 #include "repl.h"
 #include "utils.h"
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 
 static int run_file(VM* vm, const char* filename) {
     const char* source = read_text_file(filename);
@@ -13,9 +15,22 @@ static int run_file(VM* vm, const char* filename) {
     return 0;
 }
 
+static int check_file(const char* filename) {
+    const char* source = read_text_file(filename);
+    Heap        heap;
+    heap_init(&heap);
+    bool correct = check_program(&heap, source);
+    heap_free(&heap);
+    free((void*)source);
+    if (!correct) return 65;
+    printf("%s: no type errors\n", filename);
+    return 0;
+}
+
 int main(int argc, char** argv) {
+    if (argc == 3 && strcmp(argv[1], "check") == 0) return check_file(argv[2]);
     if (argc > 2) {
-        printf("Usage: solv [path]");
+        printf("Usage: solv [path]\n       solv check path\n");
         return 64;
     }
 

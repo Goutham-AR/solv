@@ -1,0 +1,5 @@
+def a: number = "text";
+def b = ;
+print(a - "b");
+{ def x = 1; def x = 2; }
+return 5;

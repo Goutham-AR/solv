@@ -1,0 +1,13 @@
+--- stdout
+for_in.slv: no type errors
+--- stderr
+--- exit 0
+=== run
+--- stdout
+2
+3
+a!
+a
+2
+--- stderr
+--- exit 0

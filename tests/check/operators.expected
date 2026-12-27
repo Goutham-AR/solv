@@ -1,0 +1,16 @@
+--- stdout
+operators.slv: no type errors
+--- stderr
+--- exit 0
+=== run
+--- stdout
+5
+abc
+-7
+True
+True
+False
+False
+3
+--- stderr
+--- exit 0

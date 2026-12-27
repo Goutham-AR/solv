@@ -1,0 +1,24 @@
+--- stdout
+--- stderr
+[line 4] sit is only defined on line 5, so it can't be called yet when this runs
+    rex.sit(); // wrong
+        ^^^
+[line 8] roll has to be defined before line 7, because the call there can already need it
+    def Dog.roll(self) {} // wrong
+            ^^^^
+[line 13] create has to be defined before line 12, because the call there can already need it
+    def Dog.create() -> Dog = Dog { name: "New" }; // wrong
+            ^^^^^^
+[line 20] meow has to be defined before line 19, because it could already be needed after that
+      def Cat.meow(self) {} // wrong
+              ^^^^
+[line 28] count is used before this line, so its result needs a written type. Add '-> number' after its parameters
+      def Cat.count() = 5; // wrong
+              ^^^^^
+[line 28] count has to be defined before line 27, because it could already be needed after that
+      def Cat.count() = 5; // wrong
+              ^^^^^
+[line 36] count has to be defined before line 35, because it could already be needed after that
+      def Cat.count() -> number = 5; // wrong
+              ^^^^^
+--- exit 65

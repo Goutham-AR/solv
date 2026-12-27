@@ -1,0 +1,17 @@
+struct Dog { name: string, age: number, color = "brown" }
+def a = Dog { name: "Rex", age: 3, size: 5 }; // wrong
+def b = Dog { name: "Rex" }; // wrong
+def c = Dog {}; // wrong
+def d = Dog { name: "Rex", age: 3, name: "Bo" }; // wrong
+def e = Dog { name: 5, age: 3 }; // wrong
+print(a.size); // wrong
+a.size = 5; // wrong
+a.name = 5; // wrong
+a.age.year; // wrong
+Dog.name; // wrong
+Dog.name = "a"; // wrong
+def number_five = 5;
+number_five { a: 1 }; // wrong
+Dgo { name: "Rex" }; // wrong
+Dog("Rex", 3); // wrong
+[1].name; // wrong

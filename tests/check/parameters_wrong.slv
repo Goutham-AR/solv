@@ -1,0 +1,12 @@
+struct Dog { name: string }
+def greet(name, times: number) { print(name); } // wrong
+def Dog.rename(self, name) { self.name = name; } // wrong
+def odd(self) { print(self); } // wrong
+def Dog.late(name: string, self) { print(self); } // wrong
+greet("Bo", "two"); // wrong
+greet(1); // wrong
+greet("Bo", 2, 3); // wrong
+def none() {}
+none(1); // wrong
+def change(n: number) { n = "one"; } // wrong
+def bad(a: Cat, b: [Cat]) {} // wrong

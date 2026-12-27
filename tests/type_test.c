@@ -1,6 +1,7 @@
 /*
  * Checks what a script can't see of types: the nodes that the parser makes of
- * them, and that a program has the same bytecode with and without them.
+ * them, which of the statements that the type checker looks at end with a ';', and
+ * that a program has the same bytecode with and without types.
  */
 #include "compiler.h"
 #include "heap.h"
@@ -186,6 +187,41 @@ static void check_trees(void) {
                "-> optional 8:{K:\n V}? (map 8:{K:\n V} (name 8:K, name 9:V))");
 }
 
+/* ── The ';' after the last line of a block ── */
+
+/* Checks whether the tree tells that the last statement in the block that `source` is has a ';'. */
+static void check_semicolon(const char* source, bool expected) {
+    Heap      heap;
+    NodeArena arena;
+    ErrorList known  = {0};
+    ErrorList errors = {0};
+    heap_init(&heap);
+    node_arena_init(&arena, &heap);
+
+    const Node* program = parse(&arena, source, &known, &errors);
+    const Node* block   = program->as.parts.first->as.value;
+    check(source, errors.count == 0 && block->type == NODE_BLOCK &&
+                      block->as.parts.last->as.has_semicolon == expected);
+
+    error_list_free(&heap, &errors);
+    node_arena_free(&arena);
+    heap_free(&heap);
+}
+
+static void check_semicolons(void) {
+    check_semicolon("{ 5 }", false);
+    check_semicolon("{ 5; }", true);
+    check_semicolon("{ 5; 6 }", false);
+    check_semicolon("{ if true { 1; } else { 2; } }", false);
+    check_semicolon("{ if true { 1 } else { 2 }; }", true);
+    check_semicolon("{ match 1 { _ => 1 } }", false);
+    check_semicolon("{ match 1 { _ => 1 }; }", true);
+    check_semicolon("{ { 1; } }", false);
+    check_semicolon("{ { 1 }; }", true);
+    check_semicolon("{ def() = 1 }", false);
+    check_semicolon("{ def() { 1; }; }", true);
+}
+
 /* ── The bytecode ── */
 
 static bool functions_equal(const ObjFunction* a, const ObjFunction* b);
@@ -278,6 +314,7 @@ static void check_all_bytecode(void) {
 
 int main(void) {
     check_trees();
+    check_semicolons();
     check_all_bytecode();
     return failed == 0 ? 0 : 1;
 }

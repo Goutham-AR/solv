@@ -1,0 +1,45 @@
+--- stdout
+--- stderr
+[line 1] Nothing tells what this empty list holds. Write its type, as in def names: [string] = []
+    def never = []; // wrong
+                ^^
+[line 2] Nothing tells what this empty map holds. Write its type, as in def ages: {string: number} = {}
+    def never_map = {}; // wrong
+                    ^^
+[line 3] Nothing tells what this empty list holds. Write its type, as in def names: [string] = []
+    print([]); // wrong
+          ^^
+[line 6] A new element of this list must be a number, but this is a string
+    push(result, "a"); // wrong
+                 ^^^
+[line 9] A key of this map must be a string, but this is a number
+    counts[2] = 1; // wrong
+           ^
+[line 10] A value of this map must be a number, but this is a string
+    counts["b"] = "b"; // wrong
+                  ^^^
+[line 12] This would put a list or map into itself, and no type can describe that
+    push(itself, itself); // wrong
+                 ^^^^^^
+[line 13] Nothing tells what this empty list holds. Write its type, as in def names: [string] = []
+    struct Dog { name: string, tricks = [] } // wrong
+                                        ^^
+[line 15] The type of this isn't known yet, because nothing before it tells what the empty list on line 14 holds. Write its type, as in def names: [string] = []
+    for x in unknown { print(x.name); } // wrong
+                             ^
+[line 17] The type of this isn't known yet, because nothing before it tells what the empty list on line 16 holds. Write its type, as in def names: [string] = []
+    unknown2[0](1); // wrong
+    ^^^^^^^^^^^
+[line 19] The type of this isn't known yet, because nothing before it tells what the empty list on line 18 holds. Write its type, as in def names: [string] = []
+    print(unknown3[0] + unknown3[0]); // wrong
+          ^^^^^^^^^^^
+[line 21] There is nothing called missing
+    push(quiet, missing); // wrong
+                ^^^^^^^
+[line 22] Nothing tells what this empty list holds. Write its type, as in def names: [string] = []
+    def make() = []; // wrong
+                 ^^
+[line 23] Nothing tells what this empty list holds. Write its type, as in def names: [string] = []
+    print(len([])); // wrong
+              ^^
+--- exit 65

@@ -1,0 +1,11 @@
+def score = 85;
+score = "high"; // wrong
+def age: number = "four"; // wrong
+def names: [string] = [1]; // wrong
+def ready: bool = 0; // wrong
+def b = score = true; // wrong
+def later: number; // wrong
+print(missing); // wrong
+missing = 5; // wrong
+def odd: numbr = 5; // wrong
+def few: number<string> = 5; // wrong

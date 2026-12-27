@@ -1,0 +1,33 @@
+--- stdout
+--- stderr
+[line 2] There is nothing called missing
+    def a = missing; // wrong
+            ^^^^^^^
+[line 4] There is nothing called missing
+    def b = [1, missing + 2, 3]; // wrong
+                ^^^^^^^
+[line 6] '-' needs two numbers, but this is a string
+    def c = "a" - 1; // wrong
+            ^^^
+[line 8] There is no type called Nowhere
+    def broken(x: Nowhere) -> Nowhere { x } // wrong
+                  ^^^^^^^
+[line 8] There is no type called Nowhere
+    def broken(x: Nowhere) -> Nowhere { x } // wrong
+                              ^^^^^^^
+[line 10] There is no type called Nowhere
+    def broken2(x: Nowhere) = x + 1; // wrong
+                   ^^^^^^^
+[line 12] There is nothing called missing
+    def e = missing(def(x, y) = [], def(z) { print(z); }); // wrong
+            ^^^^^^^
+[line 13] There is nothing called missing
+    def f = if missing { 1 } else { 2 }; // wrong
+               ^^^^^^^
+[line 16] There is nothing called missing
+    print([missing, 1 - "b"]); // wrong
+           ^^^^^^^
+[line 16] '-' needs two numbers, but this is a string
+    print([missing, 1 - "b"]); // wrong
+                        ^^^
+--- exit 65

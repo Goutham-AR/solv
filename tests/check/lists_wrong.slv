@@ -1,0 +1,12 @@
+def marks = [90, "72", 5]; // wrong
+def numbers = [1];
+numbers["a"]; // wrong
+numbers[0] = "a"; // wrong
+push(numbers, "a"); // wrong
+numbers[0][0]; // wrong
+def grid = [[1], ["a"]]; // wrong
+print([1, print(2)]); // wrong
+"text"[0]; // wrong
+5[0] = 1; // wrong
+def typed: [number] = [1, true]; // wrong
+def not_a_list: number = [1]; // wrong

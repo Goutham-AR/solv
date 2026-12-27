@@ -1,0 +1,5 @@
+struct Dog { name: string }
+print(1 == 2); print("a" != "b"); print(true == false); print([1, 2] == [1, 2]);
+print({"a": 1} == {"a": 1}); print(Dog { name: "a" } == Dog { name: "a" });
+print([] == [1]); print([1] != []);
+def f() = 1; print(f == f);

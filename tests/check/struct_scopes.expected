@@ -1,0 +1,11 @@
+--- stdout
+struct_scopes.slv: no type errors
+--- stderr
+--- exit 0
+=== run
+--- stdout
+10
+Rex
+4
+--- stderr
+--- exit 0

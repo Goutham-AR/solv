@@ -1,0 +1,21 @@
+--- stdout
+--- stderr
+[line 1] print is built in, so it can't be changed
+    print = 5; // wrong
+    ^^^^^
+[line 2] print is built in and can only be called. Put it in a function to use it as a value
+    def show = print; // wrong
+               ^^^^^
+[line 3] len is built in and can only be called. Put it in a function to use it as a value
+    print(len); // wrong
+          ^^^
+[line 5] Dog is a struct, so it can't be changed
+    Dog = 5; // wrong
+    ^^^
+[line 6] Dog is the struct itself and not a value. It can only create one, as in Dog { ... }, or call a function, as in Dog.name()
+    def D = Dog; // wrong
+            ^^^
+[line 7] Dog is the struct itself and not a value. It can only create one, as in Dog { ... }, or call a function, as in Dog.name()
+    print(Dog); // wrong
+          ^^^
+--- exit 65

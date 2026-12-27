@@ -1,0 +1,11 @@
+--- stdout
+stop_position.slv: no type errors
+--- stderr
+--- exit 0
+=== run
+--- stdout
+2
+--- stderr
+There is no position 2 in a list of length 2
+[line 1] in script
+--- exit 70

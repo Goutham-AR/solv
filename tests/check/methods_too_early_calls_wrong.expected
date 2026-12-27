@@ -1,0 +1,18 @@
+--- stdout
+--- stderr
+[line 8] a has to be defined before line 7, because the call there can already need it
+    def Dog.a(self) {} // wrong
+            ^
+[line 13] b has to be defined before line 12, because the call there can already need it
+    def Dog.b(self) {} // wrong
+            ^
+[line 16] c has to be defined before line 15, because the call there can already need it
+    def Dog.c(self) {} // wrong
+            ^
+[line 22] d has to be defined before line 21, because the call there can already need it
+    def Dog.d(self) {} // wrong
+            ^
+[line 29] e has to be defined before line 28, because the call there can already need it
+    def Dog.e(self) {} // wrong
+            ^
+--- exit 65

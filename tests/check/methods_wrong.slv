@@ -1,0 +1,24 @@
+struct Dog { name: string, age: number }
+def Dog.new(name: string) -> Dog = Dog { name: name, age: 0 };
+def Dog.speak(self, times: number) { print(self.name); }
+def rex = Dog.new("Rex");
+rex.speek(1); // wrong
+Dog.make("Rex"); // wrong
+rex.speak(); // wrong
+rex.speak("two"); // wrong
+rex.speak(1, 2); // wrong
+rex.new("Bo"); // wrong
+Dog.speak(1); // wrong
+rex.speak; // wrong
+Dog.speak; // wrong
+rex.new; // wrong
+rex.age(); // wrong
+rex.speak = 5; // wrong
+Dog.new(5); // wrong
+Dog.name(); // wrong
+def Dog.speak(self) {} // wrong
+def Dog.age(self) {} // wrong
+def Cat.speak(self) {} // wrong
+def Late.speak(self) {} // wrong
+struct Late { a: number }
+[1].speak(); // wrong

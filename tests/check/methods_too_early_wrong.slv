@@ -1,0 +1,38 @@
+// At the top level, a method can only be called once its line has run
+struct Dog { name: string, tricks: [string] = [] }
+def rex = Dog { name: "Rex" };
+rex.sit(); // wrong
+def Dog.sit(self) {}
+def Dog.play(self) { self.roll(); }
+rex.play();
+def Dog.roll(self) {} // wrong
+def make() -> Dog { Dog.create() }
+def by_default = def() -> Dog = make();
+struct Owner { dog: Dog = by_default() }
+def ann = Owner {};
+def Dog.create() -> Dog = Dog { name: "New" }; // wrong
+// In a block, the struct can get out of it before the method is there
+def dogs = [];
+def early(leave: bool) {
+  struct Cat { name: string }
+  push(dogs, Cat { name: "Tom" });
+  if leave { return; }
+  def Cat.meow(self) {} // wrong
+}
+early(true);
+dogs[0].meow();
+def later(leave: bool) -> def() -> number {
+  struct Cat { name: string }
+  def count() -> number { Cat.count() }
+  if leave { return count; }
+  def Cat.count() = 5; // wrong
+  count
+}
+print(later(true)());
+def stored = def() = 1;
+{
+  struct Cat { name: string }
+  stored = def() = Cat.count();
+  def Cat.count() -> number = 5; // wrong
+}
+print(stored());

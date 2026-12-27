@@ -1,0 +1,12 @@
+def fact(n: number) = if n < 2 { 1 } else { n * fact(n - 1) }; // wrong
+def ping(n: number) = if n == 0 { "done" } else { pong(n - 1) }; // wrong
+def pong(n: number) = ping(n);
+print(fact(3) + 1);
+struct Dog { age: number }
+def Dog.older(self) = if self.age > 9 { self.age } else { self.older() }; // wrong
+def add(a: number, b: number) -> string = a + b; // wrong
+def mixed(n: number) = if n > 1 { return "big"; } else { 5 }; // wrong
+def forever() = forever(); // wrong
+def x = y; // wrong
+def y = x;
+{ def local(n: number) = if n < 2 { "one" } else { local(n - 1) }; } // wrong

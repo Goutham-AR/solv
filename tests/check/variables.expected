@@ -1,0 +1,17 @@
+--- stdout
+variables.slv: no type errors
+--- stderr
+--- exit 0
+=== run
+--- stdout
+90
+Rex!
+True
+4
+["Bo"]
+10
+high!
+4
+hey!
+--- stderr
+--- exit 0

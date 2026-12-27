@@ -1,0 +1,11 @@
+def count = 0;
+def reset() { count = "zero"; } // wrong
+def make() -> def() -> number { def n = 0; def() -> number { n = "one"; n } } // wrong
+def fs = [def() = 1];
+push(fs, def() = "a"); // wrong
+print(fs[0]() + "a"); // wrong
+struct Button { action: def(number) }
+def b = Button { action: def(n) { print(n - "a"); } }; // wrong
+b.action("a"); // wrong
+b.action = def() {}; // wrong
+def hidden() { def x = []; def add = def() { push(x, 1); }; push(x, "a"); } // wrong

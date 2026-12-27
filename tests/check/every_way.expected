@@ -1,0 +1,19 @@
+--- stdout
+every_way.slv: no type errors
+--- stderr
+--- exit 0
+=== run
+--- stdout
+minus
+zero
+1
+2
+2
+a
+none
+6
+6
+0
+1
+--- stderr
+--- exit 0

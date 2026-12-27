@@ -1,0 +1,25 @@
+def apply_twice(f: def(number) -> number, n: number) -> number = f(f(n));
+print(apply_twice(def(n) = n * n, 3));
+print(apply_twice(def(n) -> number { def m = n + 1; m }, 3));
+print(apply_twice(def(n: number) -> number = n / 2, 3));
+def each(list: [string], action: def(string)) { for item in list { action(item); } }
+each(["a", "b"], def(text) { print(text + "!"); });
+each(["c"], def(text) = print(text));
+// The type can also come from a variable, a field, a list, a map or a result
+def half: def(number) -> number = def(n) = n / 2;
+half = def(n) = n / 4;
+struct Button { on_press: def(string) -> string }
+def ok = Button { on_press: def(who) = who + " pressed" };
+ok.on_press = def(who) = who + " clicked";
+print(ok.on_press("Kim"));
+def all: [def(number) -> number] = [def(n) = n + 1, half, (def(n) = n + 3)];
+push(all, def(n) = n * 100);
+for f in all { print(f(8)); }
+def by_name: {string: def(bool) -> bool} = {"not": def(b) = !b};
+print(by_name["not"](true));
+def adder(a: number) -> def(number) -> number = def(b) = a + b;
+def adder3(a: number) -> def(number) -> number { if a > 0 { def(b) = a + b } else { def(b) = b } }
+print(adder(2)(3)); print(adder3(2)(3));
+def written = def(a: number, b: string) -> string { b };
+print(written(1, "b"));
+print((def(x: number) = x + 1)(1));

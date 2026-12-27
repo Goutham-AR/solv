@@ -1,0 +1,60 @@
+--- stdout
+--- stderr
+[line 5] Dog has no field or method called speek
+    rex.speek(1); // wrong
+        ^^^^^
+[line 6] Dog has no field or method called make
+    Dog.make("Rex"); // wrong
+        ^^^^
+[line 7] speak takes 1 argument (times: number), but gets 0 here
+    rex.speak(); // wrong
+        ^^^^^
+[line 8] times must be a number, but this is a string
+    rex.speak("two"); // wrong
+              ^^^^^
+[line 9] speak takes 1 argument (times: number), but gets 2 here
+    rex.speak(1, 2); // wrong
+                 ^
+[line 10] new has no self, so it is called on the struct: Dog.new()
+    rex.new("Bo"); // wrong
+        ^^^
+[line 11] speak has self, so it is called on a value and not on Dog itself
+    Dog.speak(1); // wrong
+        ^^^^^
+[line 12] speak is a method, so it can only be called on a value, as in value.speak()
+    rex.speak; // wrong
+        ^^^^^
+[line 13] speak is a method, so it can only be called on a value, as in value.speak()
+    Dog.speak; // wrong
+        ^^^^^
+[line 14] new has no self, so it belongs to the struct: Dog.new
+    rex.new; // wrong
+        ^^^
+[line 15] Only functions can be called, but age is a number
+    rex.age(); // wrong
+        ^^^
+[line 16] speak is a method, so it can't be changed
+    rex.speak = 5; // wrong
+        ^^^^^
+[line 17] name must be a string, but this is a number
+    Dog.new(5); // wrong
+            ^
+[line 18] Dog is the struct itself, and only its values have the field name
+    Dog.name(); // wrong
+        ^^^^
+[line 19] Dog already has a method called speak, on line 3
+    def Dog.speak(self) {} // wrong
+            ^^^^^
+[line 20] Dog already has a field called age
+    def Dog.age(self) {} // wrong
+            ^^^
+[line 21] There is no struct called Cat
+    def Cat.speak(self) {} // wrong
+        ^^^
+[line 22] Late is only defined on line 23, and its methods have to come after that
+    def Late.speak(self) {} // wrong
+        ^^^^
+[line 24] Only structs have fields and methods, but this is a list of type [number]
+    [1].speak(); // wrong
+    ^^^
+--- exit 65

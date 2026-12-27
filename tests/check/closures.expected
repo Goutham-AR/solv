@@ -1,0 +1,19 @@
+--- stdout
+closures.slv: no type errors
+--- stderr
+--- exit 0
+=== run
+--- stdout
+2
+["one", "two"]
+150
+0
+1
+2
+on
+11
+12
+10
+0
+--- stderr
+--- exit 0

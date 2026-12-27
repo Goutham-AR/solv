@@ -1,0 +1,10 @@
+--- stdout
+stop_whole_number.slv: no type errors
+--- stderr
+--- exit 0
+=== run
+--- stdout
+--- stderr
+The position in a list must be a whole number
+[line 1] in script
+--- exit 70

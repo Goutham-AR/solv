@@ -1,0 +1,10 @@
+--- stdout
+stop_key.slv: no type errors
+--- stderr
+--- exit 0
+=== run
+--- stdout
+--- stderr
+This map has no key "b"
+[line 1] in script
+--- exit 70

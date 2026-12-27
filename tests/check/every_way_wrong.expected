@@ -1,0 +1,27 @@
+--- stdout
+--- stderr
+[line 1] This if is used as a value, so it needs an else
+    def no_else(n: number) -> string { if n > 0 { return "plus"; } } // wrong
+                                       ^^
+[line 2] The result of one_side must be a string, but the block ends here without one
+    def one_side(n: number) -> string { if n > 0 { return "plus"; } else { print(n); } } // wrong
+                                                                                     ^
+[line 3] The result of loop must be a string, but the block ends here without one
+    def loop(list: [string]) -> string { for item in list { return item; } } // wrong
+                                                                           ^
+[line 4] The result of while_loop must be a number, but the block ends here without one
+    def while_loop(a: bool) -> number { while a { return 1; } } // wrong
+                                                              ^
+[line 5] The result of wrong_return must be a number, but this is a string
+    def wrong_return(a: bool) -> number { if a { return "one"; } 2 } // wrong
+                                                        ^^^^^
+[line 6] The result of empty_return must be a number, but this return gives nothing back
+    def empty_return(a: bool) -> number { if a { return; } 2 } // wrong
+                                                 ^^^^^^^
+[line 7] The result of in_loop must be a number, but this is a string
+    def in_loop(n: number) -> number { for x in [1] { if x == n { return "x"; } } 1 } // wrong
+                                                                         ^^^
+[line 8] The result of this function must be a string, but this is a number
+    def inner() -> number { def f = def() -> string { return 1; }; 2 } // wrong
+                                                             ^
+--- exit 65

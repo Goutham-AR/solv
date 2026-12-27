@@ -1,0 +1,39 @@
+--- stdout
+--- stderr
+[line 1] Each key of this map must be a string, like the first one, but this is a number
+    def ages = {"Asha": 30, 5: 31}; // wrong
+                            ^
+[line 2] Each value of this map must be a number, like the first one, but this is a string
+    def more = {"Asha": 30, "Mia": "31"}; // wrong
+                                   ^^^^
+[line 4] A key of this map must be a string, but this is a number
+    good[1]; // wrong
+         ^
+[line 5] A value of this map must be a number, but this is a string
+    good["Asha"] = "old"; // wrong
+                   ^^^^^
+[line 6] A map key must be a string, a number or a bool, but this is a list of type [number]
+    def by_list = {[1]: 2}; // wrong
+                   ^^^
+[line 7] A map key must be a string, a number or a bool, and not a list of type [string]
+    def typed: {[string]: number} = {}; // wrong
+                ^^^^^^^^
+[line 8] Each key of this map must be a string, but this is a number
+    def typed2: {string: number} = {1: 1}; // wrong
+                                    ^
+[line 10] A map key must be a string, a number or a bool, but this is a list of type [number]
+    settled[[1]] = 5; // wrong
+            ^^^
+[line 12] A map key must be a string, a number or a bool, but this is a Dog
+    def by_dog = {Dog { name: "a" }: 1}; // wrong
+                  ^^^^^^^^^^^^^^^^^
+[line 13] A map key must be a string, a number or a bool, and not a Dog
+    def by_dog_type(m: {Dog: number}) {} // wrong
+                        ^^^
+[line 14] Nothing tells what this empty map holds. Write its type, as in def ages: {string: number} = {}
+    def by_unknown = {}; // wrong
+                     ^^
+[line 17] A map key must be a string, a number or a bool, but this is a Dog
+    push(list, Dog { name: "a" }); // wrong
+               ^^^^^^^^^^^^^^^^^
+--- exit 65

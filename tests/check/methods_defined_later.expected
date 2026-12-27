@@ -1,0 +1,14 @@
+--- stdout
+methods_defined_later.slv: no type errors
+--- stderr
+--- exit 0
+=== run
+--- stdout
+Rex
+Max rolls
+11
+Tom
+Tom
+Tom
+--- stderr
+--- exit 0

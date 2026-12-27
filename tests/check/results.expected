@@ -1,0 +1,19 @@
+--- stdout
+results.slv: no type errors
+--- stderr
+--- exit 0
+=== run
+--- stdout
+4
+n!
+1
+log
+120
+True
+False
+big
+small
+5
+12
+--- stderr
+--- exit 0

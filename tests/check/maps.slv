@@ -1,0 +1,9 @@
+def ages = {"Asha": 30};
+ages["Mia"] = 31;
+ages["Asha"] = ages["Asha"] + 1;
+def squares = {1: 1, 2: 4};
+def flags = {true: "yes", false: "no"};
+def nested: {string: {number: [string]}} = {"a": {1: ["x"], 2: []}};
+nested["b"] = {};
+nested["b"][5] = ["y"];
+print(ages); print(squares[2]); print(flags[1 > 2]); print(nested);

@@ -1,0 +1,3 @@
+def a: any = 5; // wrong
+def show(x: [any]) { print(x); } // wrong
+show([1]); show(["a"]);

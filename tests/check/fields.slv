@@ -1,0 +1,12 @@
+struct Dog { name: string, age = 0, tricks: [string] = [], friends = ["Bo"] }
+def rex = Dog { name: "Rex" };
+rex.age = rex.age + 1;
+push(rex.tricks, "sit");
+push(rex.friends, "Kim");
+print(rex);
+print(Dog { age: 2, name: "Bo", tricks: ["roll"] });
+// Defaults can use what is defined further down, and other structs
+def later() { print(Kennel {}); }
+struct Kennel { size = room(2), first = Dog { name: "One" } }
+def room(n: number) = n * 10;
+later();

@@ -1,0 +1,11 @@
+print(); // wrong
+print(1, 2); // wrong
+push(5, 1); // wrong
+push([1]); // wrong
+print(push([1], 2)); // wrong
+len(5); // wrong
+len(true); // wrong
+def n: string = len("a"); // wrong
+has([1], 1); // wrong
+has({"a": 1}, 1); // wrong
+def b: number = has({"a": 1}, "a"); // wrong

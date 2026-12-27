@@ -1,0 +1,20 @@
+--- stdout
+stop_recursion.slv: no type errors
+--- stderr
+--- exit 0
+=== run
+--- stdout
+--- stderr
+Stack overflow
+[line 1] in forever()
+[line 1] in forever()
+[line 1] in forever()
+[line 1] in forever()
+[line 1] in forever()
+... 1014 more calls
+[line 1] in forever()
+[line 1] in forever()
+[line 1] in forever()
+[line 1] in forever()
+[line 1] in script
+--- exit 70

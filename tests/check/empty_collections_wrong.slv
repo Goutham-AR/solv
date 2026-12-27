@@ -1,0 +1,23 @@
+def never = []; // wrong
+def never_map = {}; // wrong
+print([]); // wrong
+def result = [];
+push(result, 1);
+push(result, "a"); // wrong
+def counts = {};
+counts["a"] = 1;
+counts[2] = 1; // wrong
+counts["b"] = "b"; // wrong
+def itself = [];
+push(itself, itself); // wrong
+struct Dog { name: string, tricks = [] } // wrong
+def unknown = [];
+for x in unknown { print(x.name); } // wrong
+def unknown2 = [];
+unknown2[0](1); // wrong
+def unknown3 = [];
+print(unknown3[0] + unknown3[0]); // wrong
+def quiet = [];
+push(quiet, missing); // wrong
+def make() = []; // wrong
+print(len([])); // wrong

@@ -1,0 +1,7 @@
+struct Dog { name, age = 0 } // wrong
+struct Cat { name: string = 5, age: numbr = 1 } // wrong
+def rex = Dog { name: "Rex", age: "four" }; // wrong
+rex.age = "four"; // wrong
+rex.name = 5;
+struct Loop { a = Loop {}.a } // wrong
+struct Early { a = if true { return 1; } else { 2 } } // wrong

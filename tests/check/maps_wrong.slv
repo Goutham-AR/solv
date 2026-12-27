@@ -1,0 +1,17 @@
+def ages = {"Asha": 30, 5: 31}; // wrong
+def more = {"Asha": 30, "Mia": "31"}; // wrong
+def good = {"Asha": 30};
+good[1]; // wrong
+good["Asha"] = "old"; // wrong
+def by_list = {[1]: 2}; // wrong
+def typed: {[string]: number} = {}; // wrong
+def typed2: {string: number} = {1: 1}; // wrong
+def settled = {};
+settled[[1]] = 5; // wrong
+struct Dog { name: string }
+def by_dog = {Dog { name: "a" }: 1}; // wrong
+def by_dog_type(m: {Dog: number}) {} // wrong
+def by_unknown = {}; // wrong
+def list = [];
+has(by_unknown, list[0]);
+push(list, Dog { name: "a" }); // wrong

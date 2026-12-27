@@ -1,0 +1,16 @@
+def double(n: number) = n * 2;
+def label(n: number) = "n" + "!";
+def pick(a: bool) = if a { 1 } else { 2 };
+def log(text: string) = print(text);
+def fact(n: number) -> number = if n < 2 { 1 } else { n * fact(n - 1) };
+def even(n: number) -> bool = if n == 0 { true } else { odd(n - 1) };
+def odd(n: number) = if n == 0 { false } else { even(n - 1) };
+def early(n: number) = if n > 1 { return "big"; } else { "small" };
+def both(n: number) = if n > 1 { return "big"; } else { return "small"; };
+def maker() = def() = 5;
+print(double(2)); print(label(1)); print(pick(true)); log("log"); print(fact(5));
+print(even(10)); print(odd(10)); print(early(2)); print(both(1)); print(maker()());
+struct Tree { size: number, children: [Tree] = [] }
+def Tree.total(self) -> number { def sum = self.size; for child in self.children { sum = sum + child.total(); } sum }
+def Tree.twice(self) = self.total() * 2;
+print(Tree { size: 1, children: [Tree { size: 2 }, Tree { size: 3 }] }.twice());

@@ -1,0 +1,51 @@
+--- stdout
+--- stderr
+[line 2] bare gives nothing back, so it can't be used as a value. Its last line gives a number, so add '-> number' after its parameters
+    print(bare(1)); // wrong
+          ^^^^^^^
+[line 3] bare gives nothing back, so it can't be used as a value. Its last line gives a number, so add '-> number' after its parameters
+    def x = bare(2) + 1; // wrong
+            ^^^^^^^
+[line 5] list gives nothing back, so it can't be used as a value. Its last line gives a list of type [{string: number}], so add '-> [{string: number}]' after its parameters
+    def y: number = list(2); // wrong
+                    ^^^^^^^
+[line 7] nothing gives nothing back, so it can't be used as a value
+    def z = nothing(1); // wrong
+            ^^^^^^^^^^
+[line 8] The result of semi must be a number, but the ';' here drops the value. Leave out the ';' to give it back
+    def semi(a: number) -> number { a + 1; } // wrong
+                                         ^
+[line 10] semi_only gives nothing back, so it can't be used as a value
+    print(semi_only(1)); // wrong
+          ^^^^^^^^^^^^
+[line 11] This gives back a number, but the function has no '->'. Add '-> number' after the parameters
+    def returns() { return 5; } // wrong
+                           ^
+[line 15] old gives nothing back, so it can't be used as a value. Its last line gives a bool, so add '-> bool' after its parameters
+    if (Dog { age: 1 }).old() { print("old"); } // wrong
+       ^^^^^^^^^^^^^^^^^^^^^^
+[line 17] inner gives nothing back, so it can't be used as a value. Its last line gives a string, so add '-> string' after its parameters
+    print(inner()); // wrong
+          ^^^^^^^
+[line 18] print gives nothing back, so it can't be used as a value
+    print(print(1)); // wrong
+          ^^^^^^^^
+[line 19] The result of empty must be a number, but the block ends here without one
+    def empty() -> number {} // wrong
+                           ^
+[line 20] The result of ends_in_loop must be a number, but the block ends here without one
+    def ends_in_loop() -> number { while false {} } // wrong
+                                                  ^
+[line 21] The result of ends_in_print must be a number, but the block ends here without one
+    def ends_in_print() -> number { print(1); } // wrong
+                                              ^
+[line 22] The result of wrong_type must be a number, but this is a string
+    def wrong_type() -> number { "text" } // wrong
+                                 ^^^^^^
+[line 23] The result of choose must be a number, but the ';' here drops the value. Leave out the ';' to give it back
+    def choose(a: bool) -> number { if a { 1; } else { 2 } } // wrong
+                                            ^
+[line 24] The result of dropped_if must be a number, but the ';' here drops the value. Leave out the ';' to give it back
+    def dropped_if(a: bool) -> number { if a { 1 } else { 2 }; } // wrong
+                                                             ^
+--- exit 65

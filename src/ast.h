@@ -53,7 +53,7 @@ typedef enum {
     NODE_EITHER_PATTERN,  /* parts: the patterns between the '|' */
 
     /* Statements */
-    NODE_EXPRESSION_STATEMENT, /* value */
+    NODE_EXPRESSION_STATEMENT, /* value, has_semicolon */
     NODE_RETURN,               /* value: NULL if there is none */
     NODE_WHILE,                /* loop: condition, body */
     NODE_FOR,                  /* loop: start, condition and step, which can be NULL, body */
@@ -67,7 +67,7 @@ typedef enum {
     NODE_VARIANT,              /* name, parts: a NAME for each value it holds */
     NODE_NAME,                 /* name, annotation. A parameter or type parameter, too */
 
-    /* Types. A MISSING can be in place of any of them. Nothing uses them yet. */
+    /* Types. A MISSING can be in place of any of them. Only the type checker uses them. */
     NODE_NAME_TYPE,     /* name, parts: the types in '<' and '>' */
     NODE_LIST_TYPE,     /* value: the type of the elements */
     NODE_MAP_TYPE,      /* key, value: the types of those */
@@ -109,6 +109,7 @@ struct Node {
             NodeList  parts;
             Node*     annotation;      /* the type after the ':', or NULL if there is none */
             NodeList  type_parameters; /* a NAME for each */
+            bool      has_semicolon;   /* whether a ';' ends it. Only the type checker needs to know. */
         };
         struct {
             Node* pattern;

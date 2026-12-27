@@ -1,0 +1,14 @@
+--- stdout
+exact_types.slv: no type errors
+--- stderr
+--- exit 0
+=== run
+--- stdout
+[1]
+True
+quiet
+4
+False
+False
+--- stderr
+--- exit 0

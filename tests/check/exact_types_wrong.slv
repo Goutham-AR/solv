@@ -1,0 +1,26 @@
+struct Dog { name: string }
+def show(list: [number]) { print(list); }
+def words = ["a"];
+show(words); // wrong
+show([[1]]); // wrong
+show({1: 1}); // wrong
+def names: {string: [number]} = {"a": [1]};
+def other: {string: [string]} = names; // wrong
+def call(f: def(number, string) -> bool) { print(f(1, "a")); }
+def less(n: number) -> bool { n > 1 }
+def swapped(s: string, n: number) -> bool { true }
+def gives_number(n: number, s: string) -> number { n }
+def gives_nothing(n: number, s: string) { n > 1 }
+call(less); // wrong
+call(swapped); // wrong
+call(gives_number); // wrong
+call(gives_nothing); // wrong
+def f = less;
+f = swapped; // wrong
+f = 5; // wrong
+def dogs: [Dog] = ["Rex"]; // wrong
+def one(n: number) -> bool = n > 1;
+def two(n: number, m: number) -> bool = n > m;
+def fs = [one, two]; // wrong
+def ages: {string: number} = {"a": 1};
+def by_number: {number: number} = ages; // wrong

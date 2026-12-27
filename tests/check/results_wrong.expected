@@ -1,0 +1,27 @@
+--- stdout
+--- stderr
+[line 1] fact calls itself, so its result needs a written type. Add '-> number' after its parameters
+    def fact(n: number) = if n < 2 { 1 } else { n * fact(n - 1) }; // wrong
+        ^^^^
+[line 2] ping calls itself, so its result needs a written type. Add '-> string' after its parameters
+    def ping(n: number) = if n == 0 { "done" } else { pong(n - 1) }; // wrong
+        ^^^^
+[line 6] older calls itself, so its result needs a written type. Add '-> number' after its parameters
+    def Dog.older(self) = if self.age > 9 { self.age } else { self.older() }; // wrong
+            ^^^^^
+[line 7] The result of add must be a string, but this is a number
+    def add(a: number, b: number) -> string = a + b; // wrong
+                                              ^^^^^
+[line 8] The result of mixed must be a string, like after the first return, but this is a number
+    def mixed(n: number) = if n > 1 { return "big"; } else { 5 }; // wrong
+                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+[line 9] forever calls itself, so its result needs a written type. Add '->' and the type after its parameters
+    def forever() = forever(); // wrong
+        ^^^^^^^
+[line 10] The value of x uses x itself, so it needs a written type
+    def x = y; // wrong
+        ^
+[line 12] local calls itself, so its result needs a written type. Add '-> string' after its parameters
+    { def local(n: number) = if n < 2 { "one" } else { local(n - 1) }; } // wrong
+          ^^^^^
+--- exit 65

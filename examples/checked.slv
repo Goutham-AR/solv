@@ -1,0 +1,91 @@
+// A program with types. `solv check checked.slv` finds mistakes in it without
+// running it, `solv checked.slv` runs it.
+
+// The first value of a variable gives it its type, and that type stays.
+def shop = "Corner shop";
+def open = true;
+def discount: number = 0.1;
+
+// A field needs a type or a default. Here `count` is a number.
+struct Item { name: string, price: number, count = 1, tags: [string] = [] }
+struct Cart { items: [Item] = [], on_add: def(Item), notes = [] }
+
+// Parameters need a type. The result of a function with '=' is worked out ...
+def Item.total(self) = self.price * self.count;
+def Item.new(name: string, price: number) -> Item = Item { name: name, price: price };
+
+// ... and a function with { } tells with '->' that it gives back a value.
+def Cart.add(self, item: Item) -> Cart {
+  push(self.items, item);
+  self.on_add(item);
+  self // no ';' here, or the value would be dropped
+}
+
+// Without a '->' a function gives nothing back.
+def Cart.note(self, text: string) { push(self.notes, text); }
+
+// Functions can take and give back functions.
+def sum(items: [Item], value_of: def(Item) -> number) -> number {
+  def total = 0;
+  for item in items { total = total + value_of(item); }
+  total
+}
+
+def apply_twice(f: def(number) -> number, n: number) = f(f(n));
+
+def counter() -> def() -> number {
+  def count = 0;
+  def() -> number {
+    count = count + 1;
+    count
+  }
+}
+
+// Every way through a function gives a value of its type.
+def find(items: [Item], name: string) -> Item needs len(items) > 0 {
+  for item in items {
+    if item.name == name { return item; }
+  }
+  items[0]
+}
+
+// Functions can use what is only defined further down. These two call each
+// other, so their results have to be written.
+def is_even(n: number) -> bool = if n == 0 { true } else { is_odd(n - 1) };
+def is_odd(n: number) -> bool = if n == 0 { false } else { is_even(n - 1) };
+
+// What an empty list or map holds is known once something is put into it.
+def log = [];
+def stock = {};
+stock["pen"] = 12;
+stock["book"] = 3;
+
+def next = counter();
+def cart = Cart { on_add: def(item) { push(log, item.name + " added"); next(); } };
+def pen = Item.new("pen", 2);
+pen.count = 5;
+push(pen.tags, "blue");
+cart.add(pen).add(Item { name: "book", price: 30 }).note("a present");
+
+print(if open and len(shop) > 0 { shop } else { "closed" });
+for line in log { print(line); }
+print(cart.notes);
+
+// A function written in place takes the types of its parameters from where it is used.
+print(sum(cart.items, def(item) = item.total()));
+print(sum(cart.items, def(item) = item.total() * (1 - discount)));
+print(apply_twice(def(n) = n * n, 3));
+
+print(find(cart.items, "book").price);
+print(next());
+print(is_even(10));
+
+for name in stock {
+  if has(stock, name) and !(stock[name] < 5) { print(name); }
+}
+
+def grid: [[number]] = [[1, 2], [3]];
+def cells = 0;
+for def row = 0; row < len(grid); row = row + 1 { cells = cells + len(grid[row]); }
+while cells < 5 { cells = cells + 1; }
+print(cells);

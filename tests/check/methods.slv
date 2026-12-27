@@ -1,0 +1,11 @@
+struct Counter { count = 0, step: number = 1 }
+def Counter.new(step: number) -> Counter = Counter { step: step };
+def Counter.next(self) -> number { self.count = self.count + self.step; self.count }
+def Counter.twice(self) = self.next() + self.next();
+def Counter.with(self, step: number) -> Counter { self.step = step; self }
+def Counter.each(self, action: def(Counter)) { action(self); }
+def c = Counter.new(2);
+print(c.next()); print(c.twice()); print(c.with(5).next());
+c.each(def(it) { print(it.count); });
+def make = Counter.new;
+print(make(3).step);

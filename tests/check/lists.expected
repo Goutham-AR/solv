@@ -1,0 +1,12 @@
+--- stdout
+lists.slv: no type errors
+--- stderr
+--- exit 0
+=== run
+--- stdout
+[73, 72, 7]
+[[9], [2, 3], [4]]
+[[], ["a"]]
+7
+--- stderr
+--- exit 0

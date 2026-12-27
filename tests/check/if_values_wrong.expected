@@ -1,0 +1,33 @@
+--- stdout
+--- stderr
+[line 1] This if is used as a value, so it needs an else
+    def a = if true { 1 }; // wrong
+            ^^
+[line 2] Each side of an if must be a number, like the first one, but this is a string
+    def b = if true { 1 } else { "two" }; // wrong
+                                 ^^^^^
+[line 3] Each side of an if must be a number, like the first one, but this is a bool
+    def c = if true { 1 } else if false { true } else { 3 }; // wrong
+                                          ^^^^
+[line 4] This block has to give a value, but the ';' here drops the value. Leave out the ';' to give it back
+    def d = if true { 1; } else { 2 }; // wrong
+                       ^
+[line 5] e must be a string, but this is a number
+    def e: string = if true { 1 } else { "two" }; // wrong
+                              ^
+[line 6] This if is used as a value, so it needs an else
+    def f(n: number) = if n > 0 { n }; // wrong
+                       ^^
+[line 7] print gives nothing back, so it can't be used as a value
+    print(if true { print(1) } else { 2 }); // wrong
+                    ^^^^^^^^
+[line 8] This if is used as a value, so it needs an else
+    def g(n: number) -> number { if n > 0 { n } } // wrong
+                                 ^^
+[line 9] This block has to give a value, but the block ends here without one
+    def h = if true {} else { 1 }; // wrong
+                     ^
+[line 10] The first side of this if gives nothing back, but this one gives a number
+    def i(n: number) = if n > 0 { print(n) } else { n }; // wrong
+                                                    ^
+--- exit 65

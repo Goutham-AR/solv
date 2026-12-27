@@ -1,0 +1,12 @@
+print("a" + 1); // wrong
+print(1 + "a"); // wrong
+print(true + true); // wrong
+print([1] + [2]); // wrong
+print("a" - 1); // wrong
+print(2 * "a"); // wrong
+print("a" < "b"); // wrong
+print(1 >= true); // wrong
+print(-"a"); // wrong
+print(1 + 2 + "a" + 3); // wrong
+print(-print(1)); // wrong
+print(print(1) + 1); // wrong

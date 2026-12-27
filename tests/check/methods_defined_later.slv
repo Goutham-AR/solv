@@ -1,0 +1,26 @@
+// Methods can use those further down, as long as nothing runs in between
+struct Dog { name: string }
+def Dog.play(self) { self.roll(); }
+def rex = Dog { name: "Rex" };
+print(rex.name);
+def names = [];
+push(names, rex.name);
+rex.name = "Max";
+def Dog.roll(self) { print(self.name + " rolls"); }
+rex.play();
+def Dog.unrelated(self) -> number { len(self.name) }
+def second() = 4;
+def twice(n: number) = n * 2;
+print(twice(second()) + rex.unrelated());
+def dogs = [];
+def fill(count: number) {
+  struct Cat { name: string }
+  def Cat.meow(self) { self.purr(); }
+  def tom = Cat { name: "Tom" };
+  def kinds = 0;
+  def Cat.purr(self) { print(self.name); }
+  push(dogs, tom);
+  if count > 0 { fill(count - 1); }
+}
+fill(2);
+for cat in dogs { cat.meow(); }

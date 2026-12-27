@@ -1,0 +1,5 @@
+def first() -> number = second("a"); // wrong
+def z: string = 1; // wrong
+def third() = fourth(1);
+def second(n: number) -> number = n + "a"; // wrong
+def fourth(n: number) = n + true; // wrong

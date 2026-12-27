@@ -1,0 +1,36 @@
+--- stdout
+--- stderr
+[line 1] print takes 1 argument, but gets 0 here
+    print(); // wrong
+    ^^^^^
+[line 2] print takes 1 argument, but gets 2 here
+    print(1, 2); // wrong
+    ^^^^^
+[line 3] push adds to a list, but this is a number
+    push(5, 1); // wrong
+         ^
+[line 4] push takes 2 arguments, but gets 1 here
+    push([1]); // wrong
+    ^^^^
+[line 5] push gives nothing back, so it can't be used as a value
+    print(push([1], 2)); // wrong
+          ^^^^^^^^^^^^
+[line 6] len takes a string, a list or a map, but this is a number
+    len(5); // wrong
+        ^
+[line 7] len takes a string, a list or a map, but this is a bool
+    len(true); // wrong
+        ^^^^
+[line 8] n must be a string, but this is a number
+    def n: string = len("a"); // wrong
+                    ^^^^^^^^
+[line 9] has looks for a key in a map, but this is a list of type [number]
+    has([1], 1); // wrong
+        ^^^
+[line 10] A key of this map must be a string, but this is a number
+    has({"a": 1}, 1); // wrong
+                  ^
+[line 11] b must be a number, but this is a bool
+    def b: number = has({"a": 1}, "a"); // wrong
+                    ^^^^^^^^^^^^^^^^^^
+--- exit 65

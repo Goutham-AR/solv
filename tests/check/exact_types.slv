@@ -1,0 +1,11 @@
+def show(list: [number]) { print(list); }
+show([1]);
+def call(f: def(number, string) -> bool) { print(f(1, "a")); }
+def test(n: number, s: string) -> bool { s == "a" and n == 1 }
+call(test);
+def quiet(f: def()) { f(); }
+quiet(def() { print("quiet"); });
+def get: def() -> def(number) -> number = def() = def(n) = n;
+print(get()(4));
+def swap = test; swap = def(a, b) = false; print(swap(1, "a"));
+test = swap; call(test);

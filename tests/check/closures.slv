@@ -1,0 +1,26 @@
+def make_counter() -> def() -> number { def count = 0; def() -> number { count = count + 1; count } }
+def a = make_counter(); a(); print(a());
+def log = [];
+def record = def(text: string) { push(log, text); };
+record("one"); record("two"); print(log);
+def deposit = def(n: number) {}; def balance = def() = 0;
+{ def money = 100; deposit = def(n) needs n > 0 { money = money + n; }; balance = def() = money; }
+deposit(50); print(balance());
+def fs: [def() -> number] = [];
+for def i = 0; i < 3; i = i + 1 { push(fs, def() = i); }
+for f in fs { print(f()); }
+struct Machine { state = "off", steps: {string: def(Machine)} = {} }
+def Machine.run(self, name: string) { self.steps[name](self); }
+def m = Machine {};
+m.steps["on"] = def(it) { it.state = "on"; };
+m.steps["off"] = def(it) { it.state = "off"; it.steps["on"](it); };
+m.run("off"); print(m.state);
+def compose(f: def(number) -> number, g: def(number) -> number) = def(x: number) = f(g(x));
+print(compose(def(x) = x + 1, def(x) = x * 2)(5));
+def pick(n: number) -> def(number) -> number {
+  if n == 0 { return def(x) = x; }
+  for f in [def(x: number) = x + 1, def(x: number) = x + 2] { if f(0) == n { return f; } }
+  while n > 100 { return pick(0); }
+  def(x) = 0
+}
+print(pick(2)(10)); print(pick(0)(10)); print(pick(50)(10));

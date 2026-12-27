@@ -1,0 +1,13 @@
+--- stdout
+parameters.slv: no type errors
+--- stderr
+--- exit 0
+=== run
+--- stdout
+hi Bo
+hi Bo
+Max
+none
+0
+--- stderr
+--- exit 0

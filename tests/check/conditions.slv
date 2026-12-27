@@ -1,0 +1,7 @@
+def n = 3;
+if n > 2 and n < 5 or !(n == 3) { print("yes"); }
+while n > 0 { n = n - 1; }
+for def i = 0; i < 2; i = i + 1 { print(i); }
+def half(n: number) -> number needs n > 0 and true { n / 2 }
+def ready = n == 0 or false;
+print(half(4)); print(ready and !false);

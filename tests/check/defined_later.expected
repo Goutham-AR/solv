@@ -1,0 +1,12 @@
+--- stdout
+defined_later.slv: no type errors
+--- stderr
+--- exit 0
+=== run
+--- stdout
+8
+I am Rex!
+6
+Tom
+--- stderr
+--- exit 0

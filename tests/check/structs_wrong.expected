@@ -1,0 +1,48 @@
+--- stdout
+--- stderr
+[line 2] Dog has no field called size
+    def a = Dog { name: "Rex", age: 3, size: 5 }; // wrong
+                                       ^^^^
+[line 3] This Dog needs a value for age
+    def b = Dog { name: "Rex" }; // wrong
+            ^^^
+[line 4] This Dog needs a value for name, age
+    def c = Dog {}; // wrong
+            ^^^
+[line 5] name already has a value here
+    def d = Dog { name: "Rex", age: 3, name: "Bo" }; // wrong
+                                       ^^^^
+[line 6] name must be a string, but this is a number
+    def e = Dog { name: 5, age: 3 }; // wrong
+                        ^
+[line 7] Dog has no field or method called size
+    print(a.size); // wrong
+            ^^^^
+[line 8] Dog has no field called size
+    a.size = 5; // wrong
+      ^^^^
+[line 9] name must be a string, but this is a number
+    a.name = 5; // wrong
+             ^
+[line 10] Only structs have fields and methods, but this is a number
+    a.age.year; // wrong
+    ^^^^^
+[line 11] Dog is the struct itself, and only its values have the field name
+    Dog.name; // wrong
+        ^^^^
+[line 12] Dog is the struct itself, and only the fields of its values can be changed
+    Dog.name = "a"; // wrong
+    ^^^
+[line 14] number_five isn't a struct, so it can't create a value with { }
+    number_five { a: 1 }; // wrong
+    ^^^^^^^^^^^
+[line 15] There is nothing called Dgo
+    Dgo { name: "Rex" }; // wrong
+    ^^^
+[line 16] Dog is a struct, so its values are created with their fields: Dog { ... }
+    Dog("Rex", 3); // wrong
+    ^^^
+[line 17] Only structs have fields and methods, but this is a list of type [number]
+    [1].name; // wrong
+    ^^^
+--- exit 65

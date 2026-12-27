@@ -11,4 +11,10 @@
  */
 ObjFunction* compile(Heap* heap, const char* source);
 
+/*
+ * Compiles a program and, if that works, checks its types. Returns whether it is
+ * correct, after printing the errors if not. This doesn't run it.
+ */
+bool check_program(Heap* heap, const char* source);
+
 #endif /* SOLV_COMPILER_H */

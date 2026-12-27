@@ -1,0 +1,1 @@
+def half(n: number) -> number needs n > 0 = n / 2; print(half(0));

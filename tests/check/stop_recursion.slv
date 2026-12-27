@@ -1,0 +1,1 @@
+def forever(n: number) -> number = forever(n + 1); print(forever(1));

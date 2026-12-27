@@ -1,0 +1,29 @@
+// Each group has calls that reach a method in a way that is harder to see
+struct Dog { name: string }
+def rex = Dog { name: "Rex" };
+def first(now: bool) { if now { second(); } }
+first(false);
+def second() { rex.a(); }
+first(true);
+def Dog.a(self) {} // wrong
+def replaced() {}
+def call_it() { replaced(); }
+replaced = def() { rex.b(); };
+call_it();
+def Dog.b(self) {} // wrong
+def stored = def() {};
+for def i = 0; i < 2; i = i + 1 { stored(); stored = def() { rex.c(); }; }
+def Dog.c(self) {} // wrong
+def jumped() = value;
+def number: number = jumped();
+def value = through();
+def through() -> number { rex.d(); 1 }
+print(through());
+def Dog.d(self) {} // wrong
+def in_list: [def()] = [];
+def run_all() { for f in in_list { f(); } }
+run_all();
+def named() { rex.e(); }
+push(in_list, named);
+run_all();
+def Dog.e(self) {} // wrong

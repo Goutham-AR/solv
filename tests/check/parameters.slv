@@ -1,0 +1,12 @@
+struct Dog { name: string }
+def greet(name: string, times: number) { for def i = 0; i < times; i = i + 1 { print("hi " + name); } }
+def Dog.rename(self, name: string) { self.name = name; }
+def none() { print("none"); }
+greet("Bo", 2);
+def rex = Dog { name: "Rex" };
+rex.rename("Max");
+print(rex.name);
+none();
+// A parameter can be changed, but not its type
+def count_down(n: number) { while n > 0 { n = n - 1; } print(n); }
+count_down(3);

@@ -1,0 +1,13 @@
+--- stdout
+block_results.slv: no type errors
+--- stderr
+--- exit 0
+=== run
+--- stdout
+3
+3
+1
+2
+5
+--- stderr
+--- exit 0

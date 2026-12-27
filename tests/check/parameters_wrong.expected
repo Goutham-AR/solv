@@ -1,0 +1,36 @@
+--- stdout
+--- stderr
+[line 2] name needs a type, as in name: number
+    def greet(name, times: number) { print(name); } // wrong
+              ^^^^
+[line 3] name needs a type, as in name: number
+    def Dog.rename(self, name) { self.name = name; } // wrong
+                         ^^^^
+[line 4] self has a type only as the first parameter of a method
+    def odd(self) { print(self); } // wrong
+            ^^^^
+[line 5] self has a type only as the first parameter of a method
+    def Dog.late(name: string, self) { print(self); } // wrong
+                               ^^^^
+[line 6] times must be a number, but this is a string
+    greet("Bo", "two"); // wrong
+                ^^^^^
+[line 7] greet takes 2 arguments (name, times: number), but gets 1 here
+    greet(1); // wrong
+    ^^^^^
+[line 8] greet takes 2 arguments (name, times: number), but gets 3 here
+    greet("Bo", 2, 3); // wrong
+                   ^
+[line 10] none takes no arguments, but gets 1 here
+    none(1); // wrong
+         ^
+[line 11] n must be a number, but this is a string
+    def change(n: number) { n = "one"; } // wrong
+                                ^^^^^
+[line 12] There is no type called Cat
+    def bad(a: Cat, b: [Cat]) {} // wrong
+               ^^^
+[line 12] There is no type called Cat
+    def bad(a: Cat, b: [Cat]) {} // wrong
+                        ^^^
+--- exit 65

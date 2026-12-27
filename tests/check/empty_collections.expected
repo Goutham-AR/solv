@@ -1,0 +1,21 @@
+--- stdout
+empty_collections.slv: no type errors
+--- stderr
+--- exit 0
+=== run
+--- stdout
+same
+False
+2
+False
+[1, 2]
+[1]
+{"a": 1}
+Bag {items: ["pen"], names: ["x"]}
+["filled"]
+[5]
+[["deep"]]
+[]
+pen
+--- stderr
+--- exit 0

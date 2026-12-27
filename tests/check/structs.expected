@@ -1,0 +1,13 @@
+--- stdout
+structs.slv: no type errors
+--- stderr
+--- exit 0
+=== run
+--- stdout
+4
+woof
+Kim
+5
+Rex
+--- stderr
+--- exit 0

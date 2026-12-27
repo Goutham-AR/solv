@@ -1,0 +1,36 @@
+--- stdout
+--- stderr
+[line 3] b must be a string, but this is a number
+        def b: string    =     5;    // tabs before, between and after
+                               ^
+[line 4] '-' needs two numbers, but this is a string
+        print("a    b" - 1);
+              ^^^^^^^^
+[line 6] name must be a string, but this is a number
+    def name = "héllo €"; name = 5;
+                                 ^
+[line 7] '+' adds two numbers or two strings. The left side is a string, but this is a number
+    print("€" + 5);
+                ^
+[line 8] long must be a number, but this is a function of type def(number)
+    def long: number = def(x: number) {
+                       ^^^^^^^^^^^^^^^^
+[line 12] text must be a string, but this is a number
+    two"; text = 5;
+                 ^
+[line 13] '-' needs two numbers, but this is a string
+    text - 1;
+    ^^^^
+[line 14] more must be a number, but this is a string
+    def more: number = "one
+                       ^^^^
+[line 17] '-' needs two numbers, but this is a string
+    print("one
+          ^^^^
+[line 19] The condition of an if must be a bool, but this is a number
+    if 5 {}
+       ^
+[line 20] last must be a string, but this is a number
+    def last: string = 5;
+                       ^
+--- exit 65

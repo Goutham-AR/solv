@@ -1,0 +1,8 @@
+def no_else(n: number) -> string { if n > 0 { return "plus"; } } // wrong
+def one_side(n: number) -> string { if n > 0 { return "plus"; } else { print(n); } } // wrong
+def loop(list: [string]) -> string { for item in list { return item; } } // wrong
+def while_loop(a: bool) -> number { while a { return 1; } } // wrong
+def wrong_return(a: bool) -> number { if a { return "one"; } 2 } // wrong
+def empty_return(a: bool) -> number { if a { return; } 2 } // wrong
+def in_loop(n: number) -> number { for x in [1] { if x == n { return "x"; } } 1 } // wrong
+def inner() -> number { def f = def() -> string { return 1; }; 2 } // wrong

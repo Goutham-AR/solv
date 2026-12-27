@@ -1,0 +1,15 @@
+--- stdout
+if_values.slv: no type errors
+--- stderr
+--- exit 0
+=== run
+--- stdout
+1
+small
+4
+[]
+["a"]
+one
+2
+--- stderr
+--- exit 0

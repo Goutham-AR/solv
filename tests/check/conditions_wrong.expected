@@ -1,0 +1,33 @@
+--- stdout
+--- stderr
+[line 1] The condition of an if must be a bool, but this is a number
+    if 1 { print("one"); } // wrong
+       ^
+[line 2] The condition of an if must be a bool, but this is a string
+    if true {} else if "text" {} // wrong
+                       ^^^^^^
+[line 3] The condition of a while must be a bool, but this is a string
+    while "text" {} // wrong
+          ^^^^^^
+[line 4] The condition of a for must be a bool, but this is a number
+    for def i = 0; i; i = i + 1 {} // wrong
+                   ^
+[line 5] The condition after needs must be a bool, but this is a number
+    def half(n: number) needs n = n / 2; // wrong
+                              ^
+[line 6] 'and' needs a bool on both sides, but this is a number
+    print(1 and true); // wrong
+          ^
+[line 7] 'or' needs a bool on both sides, but this is a string
+    print(true or "a"); // wrong
+                  ^^^
+[line 8] '!' needs a bool, but this is a number
+    print(!5); // wrong
+           ^
+[line 9] The condition of an if must be a bool, but this is a list
+    if [] { } // wrong
+       ^^
+[line 10] print gives nothing back, so it can't be used as a value
+    if print(1) {} // wrong
+       ^^^^^^^^
+--- exit 65

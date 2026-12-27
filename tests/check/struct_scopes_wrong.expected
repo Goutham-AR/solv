@@ -1,0 +1,21 @@
+--- stdout
+--- stderr
+[line 6] dog must be a Dog (line 1), but this is a Dog (line 5)
+      show(Dog { name: "Bo" }); // wrong
+           ^^^^^^^^^^^^^^^^^^
+[line 7] rex must be a Dog (line 1), but this is a Dog (line 5)
+      rex = Dog { name: "Bo" }; // wrong
+            ^^^^^^^^^^^^^^^^^^
+[line 8] Each element of this list must be a Dog (line 5), but this is a Dog (line 1)
+      def dogs: [Dog] = [rex]; // wrong
+                         ^^^
+[line 10] Methods of Dog have to be in the same block as the struct, which is on line 1
+    { def Dog.late(self) {} } // wrong
+          ^^^
+[line 11] Methods of Dog have to be in the same block as the struct, which is on line 1
+    def teach() { def Dog.sit(self) {} } // wrong
+                      ^^^
+[line 12] Dog has no field or method called sit
+    rex.sit(); // wrong
+        ^^^
+--- exit 65

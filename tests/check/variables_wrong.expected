@@ -1,0 +1,33 @@
+--- stdout
+--- stderr
+[line 2] score must be a number, but this is a string
+    score = "high"; // wrong
+            ^^^^^^
+[line 3] age must be a number, but this is a string
+    def age: number = "four"; // wrong
+                      ^^^^^^
+[line 4] Each element of this list must be a string, but this is a number
+    def names: [string] = [1]; // wrong
+                           ^
+[line 5] ready must be a bool, but this is a number
+    def ready: bool = 0; // wrong
+                      ^
+[line 6] score must be a number, but this is a bool
+    def b = score = true; // wrong
+                    ^^^^
+[line 7] later must be a number, but it has no value. Give it one with '='
+    def later: number; // wrong
+        ^^^^^
+[line 8] There is nothing called missing
+    print(missing); // wrong
+          ^^^^^^^
+[line 9] There is nothing called missing
+    missing = 5; // wrong
+    ^^^^^^^
+[line 10] There is no type called numbr
+    def odd: numbr = 5; // wrong
+             ^^^^^
+[line 11] number has no type parameters, so no '<' can follow
+    def few: number<string> = 5; // wrong
+             ^^^^^^^^^^^^^^
+--- exit 65

@@ -1,0 +1,18 @@
+--- stdout
+built_ins.slv: no type errors
+--- stderr
+--- exit 0
+=== run
+--- stdout
+1
+a
+True
+[1]
+{"a": 1}
+Dog {name: "a"}
+<fn f>
+7
+True
+no
+--- stderr
+--- exit 0

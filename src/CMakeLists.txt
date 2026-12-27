@@ -10,6 +10,10 @@ set(
         ast.c
         errors.c
         codegen.c
+        checker.c
+        types.c
+        type_errors.c
+        pool.c
         object.c
         heap.c
         memory.c
@@ -34,6 +38,10 @@ set(
         ast.h
         errors.h
         codegen.h
+        checker.h
+        types.h
+        type_errors.h
+        pool.h
         object.h
         heap.h
         memory.h

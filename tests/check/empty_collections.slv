@@ -1,0 +1,41 @@
+// The first thing that settles it gives an empty list or map its type
+def result = [];
+push(result, 1);
+def counts = {};
+counts["a"] = 1;
+def by_field = [];
+struct Bag { items = [], names: [string] = [] }
+def Bag.add(self, item: string) { push(self.items, item); }
+def bag = Bag {};
+bag.add("pen");
+push(bag.names, "x");
+// Passed around before it is filled
+def fill(list: [string]) { push(list, "filled"); }
+def early = [];
+fill(early);
+def same = [];
+def other = same;
+push(other, true);
+if same[0] { print("same"); }
+def make() = [];
+def made = make();
+push(made, 5);
+print(make() == [1]);
+def later() -> number { for x in numbers { if x > 1 { return x; } } 0 }
+def numbers = [];
+push(numbers, 2);
+print(later());
+def inside = [[]];
+push(inside[0], "deep");
+def compared = [];
+print(compared == ["a"]);
+def in_function() -> [number] { def list = []; for x in [1, 2] { push(list, x); } list }
+print(in_function());
+def keys = {};
+for key in keys { print(key + 1); }
+keys[1] = true;
+def looped = [];
+for item in looped { print(item - 1); }
+def returned: [bool] = [];
+print(result); print(counts); print(bag); print(early); print(made); print(inside); print(returned);
+push(by_field, bag); print(by_field[0].items[0]);

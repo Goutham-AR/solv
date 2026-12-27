@@ -1,0 +1,24 @@
+def bare(a: number) { a + 1 }
+print(bare(1)); // wrong
+def x = bare(2) + 1; // wrong
+def list(a: number) { [{"a": a}] }
+def y: number = list(2); // wrong
+def nothing(a: number) { print(a); }
+def z = nothing(1); // wrong
+def semi(a: number) -> number { a + 1; } // wrong
+def semi_only(a: number) { a + 1; }
+print(semi_only(1)); // wrong
+def returns() { return 5; } // wrong
+print(returns());
+struct Dog { age: number }
+def Dog.old(self) { self.age > 9 }
+if (Dog { age: 1 }).old() { print("old"); } // wrong
+def inner = def() { "text" };
+print(inner()); // wrong
+print(print(1)); // wrong
+def empty() -> number {} // wrong
+def ends_in_loop() -> number { while false {} } // wrong
+def ends_in_print() -> number { print(1); } // wrong
+def wrong_type() -> number { "text" } // wrong
+def choose(a: bool) -> number { if a { 1; } else { 2 } } // wrong
+def dropped_if(a: bool) -> number { if a { 1 } else { 2 }; } // wrong

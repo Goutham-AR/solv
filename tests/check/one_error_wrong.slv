@@ -1,0 +1,16 @@
+// One mistake gives one error, also if its value goes on
+def a = missing; // wrong
+print(a + 1); a.name; a(1, def(x) = x); a[0] = []; for x in a { print(x.y); } if a { }
+def b = [1, missing + 2, 3]; // wrong
+push(b, 5);
+def c = "a" - 1; // wrong
+def d: string = c;
+def broken(x: Nowhere) -> Nowhere { x } // wrong
+print(broken(5) + "a");
+def broken2(x: Nowhere) = x + 1; // wrong
+broken2(4).name;
+def e = missing(def(x, y) = [], def(z) { print(z); }); // wrong
+def f = if missing { 1 } else { 2 }; // wrong
+print(f + 1);
+// Two mistakes in one line give two errors
+print([missing, 1 - "b"]); // wrong
