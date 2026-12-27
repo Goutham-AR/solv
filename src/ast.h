@@ -84,6 +84,15 @@ typedef struct {
     int   count;
 } NodeList;
 
+/*
+ * Where the VM finds a field or method without looking up its name. The checker finds
+ * this out, so in a tree without checked types everything is BY_NAME.
+ */
+typedef struct {
+    enum { BY_NAME, FIELD_AT, METHOD_AT } kind;
+    u8 position; /* among the fields or the methods */
+} Place;
+
 struct Node {
     NodeType    type;
     /* Its place in the source: where it starts, and all of its text. */
@@ -111,6 +120,8 @@ struct Node {
             Node*     annotation;      /* the type after the ':', or NULL if there is none */
             NodeList  type_parameters; /* a NAME for each */
             bool      has_semicolon;   /* whether a ';' ends it, which drops its value */
+            bool      has_all_fields;  /* STRUCT_VALUE: whether no default is needed, which the checker finds */
+            Place     place;           /* of what `name` is in a struct or enum */
         };
         struct {
             Node* pattern;
@@ -141,6 +152,7 @@ struct Node {
             Token dot;
             Token name;
             Node* function;
+            Place place;
         } method;
         struct {
             Token name;

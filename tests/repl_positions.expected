@@ -1,0 +1,39 @@
+--- stdout
+>>> >>> >>> >>> >>> >>> >>> Rex one
+three
+three and four
+Rex calls
+>>> >>> >>> >>> Rex onethree
+>>> >>> >>> new one
+new three
+Pup
+Rex
+Rex one
+>>> 5
+1
+5
+Dog {age: 7, name: "Pup"}
+>>> >>> 2
+5
+2
+5
+>>> >>> 1
+>>> >>> 
+--- stderr
+There is no position 5 in a list of length 1
+[line 1] in script
+[line 1] The result of wrong must be a number, but this is a string
+    def Dog.wrong(self) -> number = "a"; def Dog.wrong_too(self) = 1;
+                                    ^^^
+Dog has no field or method called two
+[line 1] in script
+Dog has no field or method called two
+[line 1] in Dog.five()
+[line 1] in script
+There is no position 5 in a list of length 1
+[line 1] in script
+E has no method called second, and what a variant holds is only read with match
+[line 1] in script
+E has no variant or method called third
+[line 1] in script
+--- exit 0

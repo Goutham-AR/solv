@@ -104,6 +104,7 @@ typedef struct {
     int          field_capacity;
     StructField* fields;
     Table        members;  /* names to the position of a field, or to the closure of a method */
+    ValueArray   methods;  /* the closures by the position that the checker gave them, UNSET if not defined yet */
     ObjClosure*  defaults; /* takes a new value and sets the fields that have none yet */
 } ObjStruct;
 
@@ -130,6 +131,7 @@ typedef struct {
     int          variant_capacity;
     EnumVariant* variants;
     Table        members; /* names to the position of a variant, or to the closure of a method */
+    ValueArray   methods; /* as in ObjStruct */
 } ObjEnum;
 
 /* A value of an enum: which variant it is, and what that holds. */

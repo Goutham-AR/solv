@@ -10,6 +10,7 @@ set(
         ast.c
         errors.c
         codegen.c
+        constants.c
         globals.c
         checker.c
         check_base.c
@@ -47,6 +48,7 @@ set(
         ast.h
         errors.h
         codegen.h
+        constants.h
         globals.h
         checker.h
         check_parts.h
@@ -92,6 +94,14 @@ add_executable(type_test ${CMAKE_SOURCE_DIR}/tests/type_test.c ${C_TEST_FILES})
 target_include_directories(type_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(type_test m)
 
+add_executable(limit_test ${CMAKE_SOURCE_DIR}/tests/limit_test.c ${C_TEST_FILES})
+target_include_directories(limit_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+target_link_libraries(limit_test m)
+
+add_executable(position_test ${CMAKE_SOURCE_DIR}/tests/position_test.c ${C_TEST_FILES})
+target_include_directories(position_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+target_link_libraries(position_test m)
+
 # solv without the type checker, see tests/unchecked.c
 add_executable(solv_unchecked ${CMAKE_SOURCE_DIR}/tests/unchecked.c ${C_TEST_FILES})
 target_include_directories(solv_unchecked PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
@@ -100,6 +110,6 @@ target_link_libraries(solv_unchecked m)
 
 # Kept out of bin/, which is for solv itself
 set_target_properties(
-    solv_stress_gc gc_test type_test solv_unchecked
+    solv_stress_gc gc_test type_test limit_test position_test solv_unchecked
     PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}
 )

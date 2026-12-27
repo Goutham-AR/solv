@@ -31,3 +31,5 @@ add_test(
 )
 add_test(NAME gc COMMAND gc_test)
 add_test(NAME types COMMAND type_test)
+add_test(NAME limits COMMAND limit_test)
+add_test(NAME positions COMMAND position_test)

@@ -1,0 +1,40 @@
+// The 257th distinct name needs an operand of two bytes, and must not select the first.
+def v0 = 0; def v1 = 1; def v2 = 2; def v3 = 3; def v4 = 4; def v5 = 5; def v6 = 6; def v7 = 7;
+def v8 = 8; def v9 = 9; def v10 = 10; def v11 = 11; def v12 = 12; def v13 = 13; def v14 = 14; def v15 = 15;
+def v16 = 16; def v17 = 17; def v18 = 18; def v19 = 19; def v20 = 20; def v21 = 21; def v22 = 22; def v23 = 23;
+def v24 = 24; def v25 = 25; def v26 = 26; def v27 = 27; def v28 = 28; def v29 = 29; def v30 = 30; def v31 = 31;
+def v32 = 32; def v33 = 33; def v34 = 34; def v35 = 35; def v36 = 36; def v37 = 37; def v38 = 38; def v39 = 39;
+def v40 = 40; def v41 = 41; def v42 = 42; def v43 = 43; def v44 = 44; def v45 = 45; def v46 = 46; def v47 = 47;
+def v48 = 48; def v49 = 49; def v50 = 50; def v51 = 51; def v52 = 52; def v53 = 53; def v54 = 54; def v55 = 55;
+def v56 = 56; def v57 = 57; def v58 = 58; def v59 = 59; def v60 = 60; def v61 = 61; def v62 = 62; def v63 = 63;
+def v64 = 64; def v65 = 65; def v66 = 66; def v67 = 67; def v68 = 68; def v69 = 69; def v70 = 70; def v71 = 71;
+def v72 = 72; def v73 = 73; def v74 = 74; def v75 = 75; def v76 = 76; def v77 = 77; def v78 = 78; def v79 = 79;
+def v80 = 80; def v81 = 81; def v82 = 82; def v83 = 83; def v84 = 84; def v85 = 85; def v86 = 86; def v87 = 87;
+def v88 = 88; def v89 = 89; def v90 = 90; def v91 = 91; def v92 = 92; def v93 = 93; def v94 = 94; def v95 = 95;
+def v96 = 96; def v97 = 97; def v98 = 98; def v99 = 99; def v100 = 100; def v101 = 101; def v102 = 102; def v103 = 103;
+def v104 = 104; def v105 = 105; def v106 = 106; def v107 = 107; def v108 = 108; def v109 = 109; def v110 = 110; def v111 = 111;
+def v112 = 112; def v113 = 113; def v114 = 114; def v115 = 115; def v116 = 116; def v117 = 117; def v118 = 118; def v119 = 119;
+def v120 = 120; def v121 = 121; def v122 = 122; def v123 = 123; def v124 = 124; def v125 = 125; def v126 = 126; def v127 = 127;
+def v128 = 128; def v129 = 129; def v130 = 130; def v131 = 131; def v132 = 132; def v133 = 133; def v134 = 134; def v135 = 135;
+def v136 = 136; def v137 = 137; def v138 = 138; def v139 = 139; def v140 = 140; def v141 = 141; def v142 = 142; def v143 = 143;
+def v144 = 144; def v145 = 145; def v146 = 146; def v147 = 147; def v148 = 148; def v149 = 149; def v150 = 150; def v151 = 151;
+def v152 = 152; def v153 = 153; def v154 = 154; def v155 = 155; def v156 = 156; def v157 = 157; def v158 = 158; def v159 = 159;
+def v160 = 160; def v161 = 161; def v162 = 162; def v163 = 163; def v164 = 164; def v165 = 165; def v166 = 166; def v167 = 167;
+def v168 = 168; def v169 = 169; def v170 = 170; def v171 = 171; def v172 = 172; def v173 = 173; def v174 = 174; def v175 = 175;
+def v176 = 176; def v177 = 177; def v178 = 178; def v179 = 179; def v180 = 180; def v181 = 181; def v182 = 182; def v183 = 183;
+def v184 = 184; def v185 = 185; def v186 = 186; def v187 = 187; def v188 = 188; def v189 = 189; def v190 = 190; def v191 = 191;
+def v192 = 192; def v193 = 193; def v194 = 194; def v195 = 195; def v196 = 196; def v197 = 197; def v198 = 198; def v199 = 199;
+def v200 = 200; def v201 = 201; def v202 = 202; def v203 = 203; def v204 = 204; def v205 = 205; def v206 = 206; def v207 = 207;
+def v208 = 208; def v209 = 209; def v210 = 210; def v211 = 211; def v212 = 212; def v213 = 213; def v214 = 214; def v215 = 215;
+def v216 = 216; def v217 = 217; def v218 = 218; def v219 = 219; def v220 = 220; def v221 = 221; def v222 = 222; def v223 = 223;
+def v224 = 224; def v225 = 225; def v226 = 226; def v227 = 227; def v228 = 228; def v229 = 229; def v230 = 230; def v231 = 231;
+def v232 = 232; def v233 = 233; def v234 = 234; def v235 = 235; def v236 = 236; def v237 = 237; def v238 = 238; def v239 = 239;
+def v240 = 240; def v241 = 241; def v242 = 242; def v243 = 243; def v244 = 244; def v245 = 245; def v246 = 246; def v247 = 247;
+def v248 = 248; def v249 = 249; def v250 = 250; def v251 = 251; def v252 = 252; def v253 = 253; def v254 = 254; def v255 = 255;
+def v256 = "the last one";
+print(v0 + v254 + v255);    // 509
+print(v256);
+def change() { v256 = v256 + "!"; v255 = v0; }
+change();
+print(v255);    // 0
+print(v256);    // the last one!

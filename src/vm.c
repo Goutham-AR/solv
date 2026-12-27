@@ -6,6 +6,7 @@
 #include "memory.h"
 #include <math.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include <stdarg.h>
 
@@ -331,21 +332,36 @@ static bool get_member(VM* vm, Value value, ObjString* name, Value* result) {
     return true;
 }
 
+/*
+ * Returns a field by the position that the checker gave it, or NULL after reporting an
+ * error. That only happens if the checker is wrong, but the check takes no time that can
+ * be measured, and without it such a mistake would read or change any memory.
+ */
+static Value* field_at(VM* vm, Value value, int position) {
+    if (IS_INSTANCE(value) && position < AS_INSTANCE(value)->field_count) return &AS_INSTANCE(value)->fields[position];
+    runtime_error(vm, "Only structs have fields and methods");
+    return NULL;
+}
+
+/* Calls the method `callee` of the value that is below the arguments. */
+static bool call_method(VM* vm, Value* receiver, Value callee, int arg_count) {
+    /* Before counting `self`, which isn't written as an argument. */
+    if (!check_arity(vm, AS_CLOSURE(callee)->function->arity - 1, arg_count)) return false;
+    /* The function goes below its arguments, the first of which is the value. */
+    if (!vm_push(vm, NIL_VAL)) return false;
+    for (Value* place = vm->stack_top - 1; place > receiver; place--) *place = place[-1];
+    *receiver = callee;
+    return call_value(vm, callee, arg_count + 1);
+}
+
 /* Runs `value.name(...)`, with the value and the arguments on the stack. */
 static bool invoke(VM* vm, ObjString* name, int arg_count) {
     Value*   receiver = vm->stack_top - arg_count - 1;
     TypeInfo type;
     Value    member;
     if (find_type(*receiver, &type) && table_get(type.members, name, &member)) {
-        if (type.is_value && IS_CLOSURE(member) && AS_CLOSURE(member)->function->has_self) {
-            /* Before counting `self`, which isn't written as an argument. */
-            if (!check_arity(vm, AS_CLOSURE(member)->function->arity - 1, arg_count)) return false;
-            /* The function goes below its arguments, the first of which is the value. */
-            if (!vm_push(vm, NIL_VAL)) return false;
-            memmove(receiver + 1, receiver, sizeof(Value) * (size_t)(arg_count + 1));
-            *receiver = member;
-            return call_value(vm, member, arg_count + 1);
-        }
+        if (type.is_value && IS_CLOSURE(member) && AS_CLOSURE(member)->function->has_self)
+            return call_method(vm, receiver, member, arg_count);
         if (IS_ENUM(*receiver) && IS_NUMBER(member)) {
             Value variant;
             if (!create_variant(vm, AS_ENUM(*receiver), (int)AS_NUMBER(member), true, arg_count, &variant)) return false;
@@ -357,6 +373,45 @@ static bool invoke(VM* vm, ObjString* name, int arg_count) {
     if (!get_member(vm, *receiver, name, &member)) return false;
     *receiver = member;
     return call_value(vm, member, arg_count);
+}
+
+/* The methods of a struct or enum, or of a value of one. NULL for anything else. */
+static ValueArray* methods_of(Value value) {
+    if (IS_INSTANCE(value)) return &AS_INSTANCE(value)->type->methods;
+    if (IS_VARIANT(value))  return &AS_VARIANT(value)->type->methods;
+    if (IS_STRUCT(value))   return &AS_STRUCT(value)->methods;
+    return IS_ENUM(value) ? &AS_ENUM(value)->methods : NULL;
+}
+
+/* The same as invoke(), for the method that the checker gave this position. */
+static bool invoke_at(VM* vm, ObjString* name, int position, int arg_count) {
+    Value*            receiver = vm->stack_top - arg_count - 1;
+    const ValueArray* methods  = methods_of(*receiver);
+    /* This tells what is wrong: the line that defines the method didn't run. */
+    if (methods == NULL || position >= methods->count || IS_UNSET(methods->values[position]))
+        return invoke(vm, name, arg_count);
+
+    Value method = methods->values[position];
+#ifndef NDEBUG
+    TypeInfo type;
+    Value    member;
+    assert(find_type(*receiver, &type) && table_get(type.members, name, &member) && values_equal(member, method));
+    assert(type.is_value == AS_CLOSURE(method)->function->has_self);
+#endif
+    if (AS_CLOSURE(method)->function->has_self) return call_method(vm, receiver, method, arg_count);
+    *receiver = method;
+    return call_value(vm, method, arg_count);
+}
+
+/* See OP_CHECK_FIELD. */
+static void check_field(Value value, ObjString* name, int position, bool has_value) {
+    Value member;
+    bool  is_right = IS_INSTANCE(value) && table_get(&AS_INSTANCE(value)->type->members, name, &member) &&
+                    IS_NUMBER(member) && (int)AS_NUMBER(member) == position &&
+                    IS_UNSET(AS_INSTANCE(value)->fields[position]) != has_value;
+    if (is_right) return;
+    fprintf(stderr, "The checker gave %s the wrong position %d\n", name->chars, position);
+    abort();
 }
 
 static bool add_method(VM* vm, Value value, ObjString* name, Value closure) {
@@ -445,8 +500,12 @@ static bool finish_new(VM* vm) {
 
 #define READ_BYTE()     (*frame->ip++)
 #define READ_SHORT()    (frame->ip += 2, (u16)((frame->ip[-2] << 8) | frame->ip[-1]))
-#define READ_CONSTANT() (frame->closure->function->bytecode.constants.values[READ_BYTE()])
+/* Only for the first operand, which OP_WIDE makes larger. */
+#define READ_OPERAND()  (high | READ_BYTE())
+#define READ_CONSTANT() CONSTANT(READ_OPERAND())
 #define READ_STRING()   AS_STRING(READ_CONSTANT())
+#define CONSTANT(index) (frame->closure->function->bytecode.constants.values[index])
+#define FAR_OFFSET()    ((int)AS_NUMBER(CONSTANT(READ_SHORT())))
 
 #define PUSH(value)                                         \
     do {                                                    \
@@ -460,8 +519,8 @@ static bool finish_new(VM* vm) {
             return RESULT_RUNTIME_ERROR;                                    \
         }                                                                   \
         double b = AS_NUMBER(vm_pop(vm));                                   \
-        double a = AS_NUMBER(vm_pop(vm));                                   \
-        PUSH(value_macro(a op b));                                          \
+        double a = AS_NUMBER(vm_peek(vm, 0));                               \
+        vm->stack_top[-1] = value_macro(a op b);                            \
     } while (false)
 
 static Result vm_run(VM* vm) {
@@ -479,8 +538,14 @@ static Result vm_run(VM* vm) {
         ByteCode* bytecode = &frame->closure->function->bytecode;
         debug_disassemble_instruction(bytecode, (int)(frame->ip - bytecode->code));
 #endif
-        u8 instruction = READ_BYTE();
+        int high   = 0;
+        int offset = 0;
+        u8  instruction;
+    next:
+        instruction = READ_BYTE();
         switch ((OpCode)instruction) {
+        case OP_WIDE: high = READ_BYTE() << 8; goto next;
+
         case OP_CALL: {
             int arg_count = READ_BYTE();
             if (!call_value(vm, vm_peek(vm, arg_count), arg_count)) return RESULT_RUNTIME_ERROR;
@@ -505,7 +570,7 @@ static Result vm_run(VM* vm) {
         }
 
         case OP_VARIANT_VALUE: {
-            const ObjVariant* variant = AS_VARIANT(vm_peek(vm, READ_BYTE()));
+            const ObjVariant* variant = AS_VARIANT(vm_peek(vm, READ_OPERAND()));
             PUSH(variant->values[READ_BYTE()]);
             break;
         }
@@ -561,11 +626,10 @@ static Result vm_run(VM* vm) {
             break;
 
         case OP_ADD:
-            if      (IS_STRING(vm_peek(vm, 0)) && IS_STRING(vm_peek(vm, 1))) { concatenate(vm); }
-            else if (IS_NUMBER(vm_peek(vm, 0)) && IS_NUMBER(vm_peek(vm, 1))) {
-                double b = AS_NUMBER(vm_pop(vm));
-                double a = AS_NUMBER(vm_pop(vm));
-                PUSH(NUMBER_VAL(a + b));
+            if (IS_NUMBER(vm_peek(vm, 0)) && IS_NUMBER(vm_peek(vm, 1))) {
+                BINARY_OP(NUMBER_VAL, +);
+            } else if (IS_STRING(vm_peek(vm, 0)) && IS_STRING(vm_peek(vm, 1))) {
+                concatenate(vm);
             } else {
                 runtime_error(vm, "Operands must be two numbers or two strings");
                 return RESULT_RUNTIME_ERROR;
@@ -595,7 +659,7 @@ static Result vm_run(VM* vm) {
         case OP_DUP: PUSH(vm_peek(vm, 0)); break;
 
         case OP_SLIDE: {
-            u8    count   = READ_BYTE();
+            int   count   = READ_OPERAND();
             Value result  = vm_pop(vm);
             vm->stack_top -= count;
             PUSH(result);
@@ -623,20 +687,21 @@ static Result vm_run(VM* vm) {
             break;
         }
 
-        case OP_GET_LOCAL: { u8 slot = READ_BYTE(); PUSH(frame->slots[slot]); break; }
-        case OP_SET_LOCAL: { u8 slot = READ_BYTE(); frame->slots[slot] = vm_peek(vm, 0); break; }
+        case OP_GET_LOCAL: { int slot = READ_OPERAND(); PUSH(frame->slots[slot]); break; }
+        case OP_SET_LOCAL: { int slot = READ_OPERAND(); frame->slots[slot] = vm_peek(vm, 0); break; }
 
-        case OP_GET_UPVALUE: PUSH(*frame->closure->upvalues[READ_BYTE()]->location); break;
-        case OP_SET_UPVALUE: *frame->closure->upvalues[READ_BYTE()]->location = vm_peek(vm, 0); break;
-        case OP_CLOSE_UPVALUES: close_upvalues(vm, frame->slots + READ_BYTE()); break;
+        case OP_GET_UPVALUE: PUSH(*frame->closure->upvalues[READ_OPERAND()]->location); break;
+        case OP_SET_UPVALUE: *frame->closure->upvalues[READ_OPERAND()]->location = vm_peek(vm, 0); break;
+        case OP_CLOSE_UPVALUES: close_upvalues(vm, frame->slots + READ_OPERAND()); break;
 
         case OP_CLOSURE: {
             ObjClosure* closure = new_closure(&vm->heap, AS_FUNCTION(READ_CONSTANT()));
             /* First, because a local function can capture the variable this becomes. */
             PUSH(OBJ_VAL(closure));
             for (int i = 0; i < closure->upvalue_count; i++) {
-                bool is_local = READ_BYTE();
-                u8   index    = READ_BYTE();
+                int  source   = READ_SHORT();
+                bool is_local = source >> 8 & 1;
+                int  index    = source >> 9 << 8 | (source & 0xff);
                 closure->upvalues[i] = is_local ? capture_upvalue(vm, frame->slots + index)
                                                 : frame->closure->upvalues[index];
             }
@@ -672,8 +737,9 @@ static Result vm_run(VM* vm) {
             break;
         }
 
-        case OP_FOR_NEXT: {
-            u16   offset     = READ_SHORT();
+        case OP_FOR_NEXT_FAR: offset = FAR_OFFSET(); goto for_next;
+        case OP_FOR_NEXT:     offset = READ_SHORT();
+        for_next: {
             Value collection = vm_peek(vm, 1);
             int   position   = (int)AS_NUMBER(vm_peek(vm, 0));
             if (!IS_LIST(collection) && !IS_MAP(collection)) {
@@ -709,6 +775,17 @@ static Result vm_run(VM* vm) {
             vm->stack_top -= 2;
             break;
 
+        case OP_METHOD_AT: {
+            ObjString* name = READ_STRING();
+            if (!add_method(vm, vm_peek(vm, 1), name, vm_peek(vm, 0))) return RESULT_RUNTIME_ERROR;
+            ValueArray* methods  = methods_of(vm_peek(vm, 1));
+            int         position = READ_BYTE();
+            while (methods->count <= position) value_array_write(&vm->heap, methods, UNSET_VAL);
+            methods->values[position] = vm_peek(vm, 0);
+            vm->stack_top -= 2;
+            break;
+        }
+
         case OP_ENUM: PUSH(OBJ_VAL(new_enum(&vm->heap, READ_STRING()))); break;
 
         case OP_VARIANT: {
@@ -732,9 +809,9 @@ static Result vm_run(VM* vm) {
             break;
 
         case OP_DEFAULT: {
-            const Value* field  = find_field(vm, AS_INSTANCE(vm_peek(vm, 0)), READ_STRING());
-            u16          offset = READ_SHORT();
-            if (!IS_UNSET(*field)) frame->ip += offset;
+            int position = READ_BYTE();
+            offset       = READ_SHORT();
+            if (!IS_UNSET(AS_INSTANCE(vm_peek(vm, 0))->fields[position])) frame->ip += offset;
             break;
         }
 
@@ -771,13 +848,70 @@ static Result vm_run(VM* vm) {
             break;
         }
 
-        case OP_JMP_IF_FALSE: {
-            u16 offset = READ_SHORT();
-            if (is_falsey(vm_peek(vm, 0))) frame->ip += offset;
+        case OP_INIT_FIELD_AT: {
+            Value* field = field_at(vm, vm_peek(vm, 1), READ_BYTE());
+            if (field == NULL) return RESULT_RUNTIME_ERROR;
+            *field = vm_pop(vm);
             break;
         }
-        case OP_JMP: { u16 offset = READ_SHORT(); frame->ip += offset; break; }
-        case OP_LOOP:{ u16 offset = READ_SHORT(); frame->ip -= offset; break; }
+
+        case OP_GET_FIELD_AT: {
+            const Value* field = field_at(vm, vm_peek(vm, 0), READ_BYTE());
+            if (field == NULL) return RESULT_RUNTIME_ERROR;
+            vm->stack_top[-1] = *field;
+            break;
+        }
+
+        case OP_SET_FIELD_AT: {
+            Value* field = field_at(vm, vm_peek(vm, 1), READ_BYTE());
+            if (field == NULL) return RESULT_RUNTIME_ERROR;
+            Value value       = vm_pop(vm);
+            *field            = value;
+            vm->stack_top[-1] = value;
+            break;
+        }
+
+        case OP_CALL_FIELD_AT: {
+            int          position  = READ_BYTE();
+            int          arg_count = READ_BYTE();
+            Value*       callee    = vm->stack_top - arg_count - 1;
+            const Value* field     = field_at(vm, *callee, position);
+            if (field == NULL) return RESULT_RUNTIME_ERROR;
+            *callee = *field;
+            if (!call_value(vm, *callee, arg_count)) return RESULT_RUNTIME_ERROR;
+            frame = &vm->frames[vm->frame_count - 1];
+            break;
+        }
+
+        case OP_INVOKE_AT: {
+            ObjString* name     = READ_STRING();
+            int        position = READ_BYTE();
+            if (!invoke_at(vm, name, position, READ_BYTE())) return RESULT_RUNTIME_ERROR;
+            frame = &vm->frames[vm->frame_count - 1];
+            break;
+        }
+
+        case OP_CHECK_FIELD: {
+            ObjString* name     = READ_STRING();
+            int        position = READ_BYTE();
+            Value      value    = vm_peek(vm, READ_BYTE());
+            check_field(value, name, position, READ_BYTE());
+            break;
+        }
+
+        case OP_JMP_IF_FALSE:
+            offset = READ_SHORT();
+            if (is_falsey(vm_peek(vm, 0))) frame->ip += offset;
+            break;
+        case OP_JMP:  offset = READ_SHORT(); frame->ip += offset; break;
+        case OP_LOOP: offset = READ_SHORT(); frame->ip -= offset; break;
+
+        case OP_JMP_IF_FALSE_FAR:
+            offset = FAR_OFFSET();
+            if (is_falsey(vm_peek(vm, 0))) frame->ip += offset;
+            break;
+        case OP_JMP_FAR:  offset = FAR_OFFSET(); frame->ip += offset; break;
+        case OP_LOOP_FAR: offset = FAR_OFFSET(); frame->ip -= offset; break;
         }
     }
 }
@@ -785,8 +919,11 @@ static Result vm_run(VM* vm) {
 #undef PUSH
 #undef READ_BYTE
 #undef READ_SHORT
+#undef READ_OPERAND
 #undef READ_CONSTANT
 #undef READ_STRING
+#undef CONSTANT
+#undef FAR_OFFSET
 #undef BINARY_OP
 
 static bool native_print(VM* vm, const Value* args, Value* result) {

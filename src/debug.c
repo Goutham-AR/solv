@@ -7,8 +7,11 @@ static int simple_instr(const char* name, int offset) {
     return offset + 1;
 }
 
+/* The first byte of an instruction's first operand, which an OP_WIDE in front has. */
+static int high = 0;
+
 static int constant_instr(const char* name, ByteCode* bc, int offset) {
-    u8    idx      = bc->code[offset + 1];
+    int   idx      = high | bc->code[offset + 1];
     Value constant = bc->constants.values[idx];
     printf("%s %d [", name, idx);
     value_print(stdout, constant);
@@ -17,7 +20,7 @@ static int constant_instr(const char* name, ByteCode* bc, int offset) {
 }
 
 static int byte_instr(const char* name, ByteCode* bc, int offset) {
-    printf("%s %d\n", name, bc->code[offset + 1]);
+    printf("%s %d\n", name, high | bc->code[offset + 1]);
     return offset + 2;
 }
 
@@ -27,30 +30,45 @@ static int jump_instr(const char* name, int sign, ByteCode* bc, int offset) {
     return offset + 3;
 }
 
-static int field_instr(const char* name, ByteCode* bc, int offset) {
-    int next = constant_instr(name, bc, offset);
-    printf("          %04d   operand %d\n", next, bc->code[next]);
-    return next + 1;
+static int far_jump_instr(const char* name, int sign, ByteCode* bc, int offset) {
+    int constant = (bc->code[offset + 1] << 8) | bc->code[offset + 2];
+    int jump     = (int)AS_NUMBER(bc->constants.values[constant]);
+    printf("%s %d -> %d\n", name, offset, offset + 3 + sign * jump);
+    return offset + 3;
 }
 
-static int variant_value_instr(ByteCode* bc, int offset) {
-    printf("VariantValue %d operand %d\n", bc->code[offset + 1], bc->code[offset + 2]);
+/* An instruction with a constant and `count` more operands. */
+static int field_instr(const char* name, ByteCode* bc, int offset, int count) {
+    int next = constant_instr(name, bc, offset);
+    for (; count > 0; count--, next++) printf("          %04d   operand %d\n", next, bc->code[next]);
+    return next;
+}
+
+static int two_bytes_instr(const char* name, ByteCode* bc, int offset) {
+    printf("%s %d operand %d\n", name, high | bc->code[offset + 1], bc->code[offset + 2]);
     return offset + 3;
 }
 
 static int default_instr(ByteCode* bc, int offset) {
-    int next = constant_instr("Default", bc, offset);
-    u16 jump = (u16)((bc->code[next] << 8) | bc->code[next + 1]);
-    printf("          %04d   -> %d\n", next, next + 2 + jump);
-    return next + 2;
+    int jump = (bc->code[offset + 2] << 8) | bc->code[offset + 3];
+    printf("Default %d -> %d\n", bc->code[offset + 1], offset + 4 + jump);
+    return offset + 4;
+}
+
+static int wide_instr(ByteCode* bc, int offset) {
+    printf("Wide ");
+    high = bc->code[offset + 1] << 8;
+    int next = debug_disassemble_instruction(bc, offset + 2);
+    high = 0;
+    return next;
 }
 
 static int closure_instr(ByteCode* bc, int offset) {
-    ObjFunction* function = AS_FUNCTION(bc->constants.values[bc->code[offset + 1]]);
+    ObjFunction* function = AS_FUNCTION(bc->constants.values[high | bc->code[offset + 1]]);
     offset = constant_instr("Closure", bc, offset);
     for (int i = 0; i < function->upvalue_count; i++, offset += 2) {
         printf("          %04d   upvalue %d is %s %d\n", offset, i,
-               bc->code[offset] ? "local" : "upvalue", bc->code[offset + 1]);
+               bc->code[offset] & 1 ? "local" : "upvalue", bc->code[offset] >> 1 << 8 | bc->code[offset + 1]);
     }
     return offset;
 }
@@ -102,24 +120,36 @@ int debug_disassemble_instruction(ByteCode* bc, int offset) {
     case OP_SET_INDEX:     return simple_instr("SetIndex",      offset);
     case OP_FOR_NEXT:      return jump_instr("ForNext",       1, bc, offset);
     case OP_STRUCT:        return constant_instr("Struct",      bc, offset);
-    case OP_FIELD:         return field_instr("Field",          bc, offset);
+    case OP_FIELD:         return field_instr("Field",          bc, offset, 1);
     case OP_METHOD:        return constant_instr("Method",      bc, offset);
     case OP_ENUM:          return constant_instr("Enum",        bc, offset);
-    case OP_VARIANT:       return field_instr("Variant",        bc, offset);
+    case OP_VARIANT:       return field_instr("Variant",        bc, offset, 1);
     case OP_NEW:           return simple_instr("New",           offset);
     case OP_INIT_FIELD:    return constant_instr("InitField",   bc, offset);
     case OP_DEFAULT:       return default_instr(bc, offset);
     case OP_NEW_DONE:      return simple_instr("NewDone",       offset);
     case OP_GET_FIELD:     return constant_instr("GetField",    bc, offset);
     case OP_SET_FIELD:     return constant_instr("SetField",    bc, offset);
-    case OP_INVOKE:        return field_instr("Invoke",         bc, offset);
+    case OP_INVOKE:        return field_instr("Invoke",         bc, offset, 1);
+    case OP_INIT_FIELD_AT: return byte_instr("InitFieldAt",     bc, offset);
+    case OP_GET_FIELD_AT:  return byte_instr("GetFieldAt",      bc, offset);
+    case OP_SET_FIELD_AT:  return byte_instr("SetFieldAt",      bc, offset);
+    case OP_CALL_FIELD_AT: return two_bytes_instr("CallFieldAt", bc, offset);
+    case OP_INVOKE_AT:     return field_instr("InvokeAt",       bc, offset, 2);
+    case OP_METHOD_AT:     return field_instr("MethodAt",       bc, offset, 1);
+    case OP_CHECK_FIELD:   return field_instr("CheckField",     bc, offset, 3);
+    case OP_WIDE:          return wide_instr(bc, offset);
+    case OP_FOR_NEXT_FAR:  return far_jump_instr("ForNextFar", 1, bc, offset);
+    case OP_JMP_FAR:       return far_jump_instr("JmpFar",     1, bc, offset);
+    case OP_JMP_IF_FALSE_FAR: return far_jump_instr("JmpIfFalseFar", 1, bc, offset);
+    case OP_LOOP_FAR:      return far_jump_instr("LoopFar",   -1, bc, offset);
     case OP_JMP:           return jump_instr("Jmp",           1, bc, offset);
     case OP_JMP_IF_FALSE:  return jump_instr("JmpIfFalse",    1, bc, offset);
     case OP_LOOP:          return jump_instr("Loop",         -1, bc, offset);
     case OP_CALL:          return byte_instr("Call",            bc, offset);
     case OP_IN_RANGE:      return byte_instr("InRange",         bc, offset);
-    case OP_IS_VARIANT:    return field_instr("IsVariant",      bc, offset);
-    case OP_VARIANT_VALUE: return variant_value_instr(bc, offset);
+    case OP_IS_VARIANT:    return field_instr("IsVariant",      bc, offset, 1);
+    case OP_VARIANT_VALUE: return two_bytes_instr("VariantValue", bc, offset);
     case OP_NO_MATCH:      return simple_instr("NoMatch",       offset);
     case OP_NEEDS:         return constant_instr("Needs",       bc, offset);
     case OP_IS_SIMPLE:     return byte_instr("IsSimple",        bc, offset);

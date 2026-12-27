@@ -16,6 +16,18 @@ Function* find_method(const TypeInfo* info, const Token* name) {
     return NULL;
 }
 
+/* A position that doesn't fit into an operand isn't used. A struct has no more than 255 fields. */
+Place place_of_method(const Function* method) {
+    if (method->position > UINT8_MAX) return (Place){.kind = BY_NAME};
+    return (Place){.kind = METHOD_AT, .position = (u8)method->position};
+}
+
+static void set_place(const Node* node, Place place) { ((Node*)node)->as.place = place; }
+
+static void set_field_place(const Node* node, const TypeInfo* info, const Field* field) {
+    set_place(node, (Place){.kind = FIELD_AT, .position = (u8)(field - info->fields)});
+}
+
 /* Checks the default of a field, unless that was already done. */
 void check_default(Checker* c, TypeInfo* info, Field* field) {
     if (field->progress != NOT_STARTED || field->node->as.value == NULL) return;
@@ -67,6 +79,7 @@ Made use_method(Checker* c, const Node* node, Function* method, Type* receiver) 
     else
         calls_code(c, node, &method->code);
     type_of_function(c, method);
+    if (node->type == NODE_INVOKE) set_place(node, place_of_method(method));
     return use_function(c, node, method, receiver);
 }
 
@@ -144,8 +157,11 @@ Type* get_field(Checker* c, const Node* node, Type* left, const Want* want) {
     Field*         field   = find_field(info, name);
     Function*      method  = find_method(info, name);
     const Variant* variant = find_variant(info->type, name);
-    if (field != NULL && !itself)   return part_of_value(c, left, info, type_of_field(c, info, field));
-    if (variant != NULL && itself)  return variant_value(c, node, info, variant, want);
+    if (field != NULL && !itself) {
+        set_field_place(node, info, field);
+        return part_of_value(c, left, info, type_of_field(c, info, field));
+    }
+    if (variant != NULL && itself) return variant_value(c, node, info, variant, want);
     if (field != NULL) {
         report_token(c, name, "%N is the struct itself, and only its values have the field %N", &info->name, name);
     } else if (variant != NULL) {
@@ -185,9 +201,14 @@ Type* set_field(Checker* c, const Node* node, Type* left) {
     } else if (left->kind == TYPE_STRUCT) {
         TypeInfo* info  = left->as.declared.info;
         Field*      field = find_field(info, name);
-        if (field != NULL)                       want.type = part_of_value(c, left, info, type_of_field(c, info, field));
-        else if (find_method(info, name) != NULL) report_token(c, name, "%N is a method, so it can't be changed", name);
-        else                                      report_token(c, name, "%N has no field called %N", &info->name, name);
+        if (field != NULL) {
+            set_field_place(node, info, field);
+            want.type = part_of_value(c, left, info, type_of_field(c, info, field));
+        } else if (find_method(info, name) != NULL) {
+            report_token(c, name, "%N is a method, so it can't be changed", name);
+        } else {
+            report_token(c, name, "%N has no field called %N", &info->name, name);
+        }
     } else if (!is_lost(left)) {
         report(c, node->left, "Only structs have fields, but this is %H", left);
     }
@@ -217,6 +238,7 @@ Type* struct_value(Checker* c, const Node* node, Type* left, const Want* needed)
             if (given[position / 8] & (1 << position % 8)) report_token(c, name, "%N already has a value here", name);
             else                                           want.type = part_of_value(c, made.type, info, type_of_field(c, info, field));
             given[position / 8] |= (u8)(1 << position % 8);
+            set_field_place(part, info, field);
         } else if (info != NULL) {
             report_token(c, name, "%N has no field called %N", &info->name, name);
         }
@@ -238,6 +260,7 @@ Type* struct_value(Checker* c, const Node* node, Type* left, const Want* needed)
     }
     if (uses_defaults && (info->defaults.calls != NULL || info->defaults.calls_any || !info->defaults_checked))
         calls_code(c, node, &info->defaults);
+    ((Node*)node)->as.has_all_fields = !uses_defaults;
     if (missing.length > 0) {
         report(c, node->left, "This %N needs a value for %s", &info->name, missing.chars);
         quiet(made.type);

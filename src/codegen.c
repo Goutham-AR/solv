@@ -1,10 +1,12 @@
 #include "codegen.h"
+#include "constants.h"
 #ifdef DEBUG_PRINT_BYTECODE
 #include "debug.h"
 #endif
 
-#define LOCALS_MAX   (UINT8_MAX + 1)
-#define UPVALUES_MAX (UINT8_MAX + 1)
+#define CONSTANTS_MAX (UINT16_MAX + 1)
+#define LOCALS_MAX    (1 << 14) /* no more fit on the stack, see STACK_MAX */
+#define UPVALUES_MAX  (1 << 14) /* OP_CLOSURE has room for twice as many */
 
 typedef struct {
     Token name;
@@ -17,16 +19,19 @@ typedef struct {
 /* Where a closure finds a variable it captures, at the time it is created. */
 typedef struct {
     bool is_local; /* a local of the function directly around it, or one that captured itself */
-    u8   index;    /* a stack slot or an upvalue index of that function */
+    int  index;    /* a stack slot or an upvalue index of that function */
 } UpvalueSource;
 
 /* State of one function being compiled. Nested functions link to the one around them. */
 typedef struct Compiler {
     struct Compiler* enclosing;
     ObjFunction*     function;
-    Local            locals[LOCALS_MAX];
+    ConstantIndex    constants;
+    Local*           locals;
     int              local_count;
-    UpvalueSource    upvalues[UPVALUES_MAX]; /* function->upvalue_count of them */
+    int              local_capacity;
+    UpvalueSource*   upvalues; /* function->upvalue_count of them */
+    int              upvalue_capacity;
     int              scope_depth;
     /*
      * How many values the function has on the stack at this point in the code.
@@ -70,25 +75,25 @@ static void error(Generator* g, const char* msg) {
 
 static ByteCode* current_bytecode(Generator* g) { return &g->compiler->function->bytecode; }
 
+static Local* new_local(Generator* g) {
+    Compiler* compiler = g->compiler;
+    if (compiler->local_count == compiler->local_capacity) {
+        int old                  = compiler->local_capacity;
+        compiler->local_capacity = GROW_CAPACITY(old);
+        compiler->locals         = GROW_ARRAY(g->heap, Local, compiler->locals, old, compiler->local_capacity);
+    }
+    return &compiler->locals[compiler->local_count++];
+}
+
 /* Emitted code goes to a new function until end_function(). Its Compiler has to be freed after that. */
 static ObjFunction* begin_function(Generator* g) {
     ObjFunction* function = new_function(g->heap);
-    /* Not on the C stack, which has no room for many of these inside each other. */
-    Compiler* compiler    = ALLOCATE(g->heap, Compiler, 1);
-    compiler->enclosing   = g->compiler;
-    compiler->function    = function;
-    compiler->scope_depth = 0;
+    Compiler*    compiler = ALLOCATE(g->heap, Compiler, 1);
+    *compiler             = (Compiler){.enclosing = g->compiler, .function = function, .stack_height = 1};
+    g->compiler           = compiler;
 
     /* The VM keeps the called function in slot 0. */
-    compiler->locals[0].name        = NO_NAME;
-    compiler->locals[0].depth       = 0;
-    compiler->locals[0].slot        = 0;
-    compiler->locals[0].initialized = true;
-    compiler->locals[0].captured    = false;
-    compiler->local_count           = 1;
-    compiler->stack_height          = 1;
-
-    g->compiler = compiler;
+    *new_local(g) = (Local){.name = NO_NAME, .initialized = true};
     return function;
 }
 
@@ -102,7 +107,12 @@ static ObjFunction* end_function(Generator* g) {
     return function;
 }
 
-static void free_compiler(Generator* g, Compiler* compiler) { FREE_ARRAY(g->heap, Compiler, compiler, 1); }
+static void free_compiler(Generator* g, Compiler* compiler) {
+    constant_index_free(g->heap, &compiler->constants);
+    FREE_ARRAY(g->heap, Local, compiler->locals, compiler->local_capacity);
+    FREE_ARRAY(g->heap, UpvalueSource, compiler->upvalues, compiler->upvalue_capacity);
+    FREE_ARRAY(g->heap, Compiler, compiler, 1);
+}
 
 /* ── Emit helpers ── */
 
@@ -112,7 +122,7 @@ static void emit_byte(Generator* g, u8 byte) {
 
 /*
  * How an instruction changes the number of values on the stack. OP_CALL,
- * OP_INVOKE and OP_SLIDE also drop as many values as an operand says.
+ * OP_INVOKE, the ones like it and OP_SLIDE also drop as many values as an operand says.
  */
 static int stack_effect(OpCode code) {
     switch (code) {
@@ -127,8 +137,9 @@ static int stack_effect(OpCode code) {
     case OP_POP: case OP_DEFINE_GLOBAL: case OP_RETURN:
     case OP_IN_RANGE: case OP_NEEDS: case OP_LIST_ADD: case OP_GET_INDEX:
     case OP_INIT_FIELD: case OP_NEW_DONE: case OP_SET_FIELD:
+    case OP_INIT_FIELD_AT: case OP_SET_FIELD_AT:
         return -1;
-    case OP_MAP_ADD: case OP_SET_INDEX: case OP_METHOD:
+    case OP_MAP_ADD: case OP_SET_INDEX: case OP_METHOD: case OP_METHOD_AT:
         return -2;
     case OP_NEGATE: case OP_NOT: case OP_SET_GLOBAL: case OP_SET_LOCAL:
     case OP_SET_UPVALUE: case OP_CLOSE_UPVALUES:
@@ -136,6 +147,8 @@ static int stack_effect(OpCode code) {
     case OP_CALL: case OP_SLIDE: case OP_NO_MATCH: case OP_INVOKE:
     case OP_STRUCT: case OP_FIELD: case OP_DEFAULT: case OP_GET_FIELD:
     case OP_VARIANT: case OP_IS_VARIANT: case OP_IS_OF_TYPE:
+    case OP_GET_FIELD_AT: case OP_CALL_FIELD_AT: case OP_INVOKE_AT: case OP_CHECK_FIELD:
+    case OP_WIDE: case OP_FOR_NEXT_FAR: case OP_JMP_IF_FALSE_FAR: case OP_JMP_FAR: case OP_LOOP_FAR:
         return 0;
     }
     return 0;
@@ -152,28 +165,34 @@ static void emit_opcodes(Generator* g, OpCode c1, OpCode c2) {
 /* Every call produces a value: nil unless the code returns something else. */
 static void emit_return(Generator* g) { emit_opcodes(g, OP_NIL, OP_RETURN); }
 
-static void emit_opcode_and_operand(Generator* g, OpCode code, u8 operand) {
+/* The operand can have two bytes. The first one goes into an OP_WIDE then. */
+static void emit_opcode_and_operand(Generator* g, OpCode code, int operand) {
+    assert(operand >= 0 && operand <= UINT16_MAX);
+    if (operand > UINT8_MAX) {
+        emit_opcode(g, OP_WIDE);
+        emit_byte(g, (u8)(operand >> 8));
+    }
     emit_opcode(g, code);
-    emit_byte(g, operand);
+    emit_byte(g, (u8)(operand & 0xff));
     if (code == OP_CALL || code == OP_SLIDE) g->compiler->stack_height -= operand;
 }
 
 /*
  * Returns the index of `value` in the constant table, adding it if needed.
- * Constant operands are a single byte, so equal constants share one slot and
- * running out of slots is a compile error. Every constant index must come from
- * here: casting an unchecked index to u8 would silently select another constant.
+ * Equal constants share one place, and running out of places is a compile error.
  */
-static u8 make_constant(Generator* g, Value value) {
+static int make_constant(Generator* g, Value value) {
     const ValueArray* constants = &current_bytecode(g)->constants;
-    for (int i = 0; i < constants->count; i++) {
-        if (values_equal(constants->values[i], value)) return (u8)i;
-    }
-    if (constants->count > UINT8_MAX) {
-        error(g, "Too many constants in one chunk");
+    ConstantIndex*    index     = &g->compiler->constants;
+    int               found     = constant_index_find(index, constants, value);
+    if (found != -1) return found;
+    if (constants->count == CONSTANTS_MAX) {
+        error(g, "A function or the top level can't use more than 65536 different numbers, strings, functions and names");
         return 0;
     }
-    return (u8)bytecode_add_constant(g->heap, current_bytecode(g), value);
+    bytecode_add_constant(g->heap, current_bytecode(g), value);
+    constant_index_add(g->heap, index, constants);
+    return constants->count - 1;
 }
 
 static void emit_constant(Generator* g, Value value) {
@@ -192,28 +211,57 @@ static int emit_jump(Generator* g, OpCode opcode) {
     return emit_jump_offset(g);
 }
 
-static void emit_loop(Generator* g, int loop_start) {
-    emit_opcode(g, OP_LOOP);
-    int offset = current_bytecode(g)->count - loop_start + 2;
-    if (offset > UINT16_MAX) error(g, "Loop body too large");
-    emit_byte(g, (u8)((offset >> 8) & 0xff));
-    emit_byte(g, (u8)(offset & 0xff));
+/* The instruction that jumps like `code`, but has the distance as a constant. */
+static OpCode far_jump(OpCode code) {
+    switch (code) {
+    case OP_FOR_NEXT:     return OP_FOR_NEXT_FAR;
+    case OP_JMP_IF_FALSE: return OP_JMP_IF_FALSE_FAR;
+    case OP_JMP:          return OP_JMP_FAR;
+    default:              return OP_LOOP_FAR;
+    }
 }
 
-static void patch_jump(Generator* g, int offset) {
-    int jump = current_bytecode(g)->count - offset - 2;
-    if (jump > UINT16_MAX) error(g, "Too much code to jump over");
-    current_bytecode(g)->code[offset]     = (u8)((jump >> 8) & 0xff);
-    current_bytecode(g)->code[offset + 1] = (u8)(jump & 0xff);
+/*
+ * Sets how far the jump with its operand at `offset` goes. That has two bytes, which
+ * is enough for nearly all. A longer distance becomes a constant, so that the code
+ * after the jump stays where it is.
+ */
+static void set_jump(Generator* g, int offset, int distance) {
+    if (distance > UINT16_MAX) {
+        distance        = make_constant(g, NUMBER_VAL(distance));
+        u8* instruction = &current_bytecode(g)->code[offset - 1];
+        *instruction    = to_u8(far_jump(to_op(*instruction)));
+    }
+    current_bytecode(g)->code[offset]     = (u8)(distance >> 8);
+    current_bytecode(g)->code[offset + 1] = (u8)(distance & 0xff);
 }
+
+static void emit_loop(Generator* g, int loop_start) {
+    int offset = emit_jump(g, OP_LOOP);
+    set_jump(g, offset, offset + 2 - loop_start);
+}
+
+static void patch_jump(Generator* g, int offset) { set_jump(g, offset, current_bytecode(g)->count - offset - 2); }
 
 /* ── Variable / scope helpers ── */
 
-static u8 identifier_constant(Generator* g, const Token* name) {
+static int identifier_constant(Generator* g, const Token* name) {
     return make_constant(g, OBJ_VAL(copy_string(g->heap, name->start, name->length)));
 }
 
-static u8 global_constant(Generator* g, const Token* name) {
+/* In front of an instruction that uses a field by its position, see OP_CHECK_FIELD. */
+static void check_field(Generator* g, const Token* name, u8 position, int distance, bool has_value) {
+#ifndef NDEBUG
+    emit_opcode_and_operand(g, OP_CHECK_FIELD, identifier_constant(g, name));
+    emit_byte(g, position);
+    emit_byte(g, (u8)distance);
+    emit_byte(g, has_value);
+#else
+    (void)g; (void)name; (void)position; (void)distance; (void)has_value;
+#endif
+}
+
+static int global_constant(Generator* g, const Token* name) {
     return make_constant(g, OBJ_VAL(globals_find(g->globals, name->start, name->length)));
 }
 
@@ -233,7 +281,7 @@ static Local* resolve_local(Generator* g, Compiler* compiler, const Token* name)
 }
 
 /* Returns the index of the upvalue for a variable, adding it if needed. */
-static int add_upvalue(Generator* g, Compiler* compiler, bool is_local, u8 index) {
+static int add_upvalue(Generator* g, Compiler* compiler, bool is_local, int index) {
     int count = compiler->function->upvalue_count;
     for (int i = 0; i < count; i++) {
         const UpvalueSource* upvalue = &compiler->upvalues[i];
@@ -242,6 +290,10 @@ static int add_upvalue(Generator* g, Compiler* compiler, bool is_local, u8 index
     if (count == UPVALUES_MAX) {
         error(g, "Too many captured variables in function");
         return 0;
+    }
+    if (count == compiler->upvalue_capacity) {
+        compiler->upvalue_capacity = GROW_CAPACITY(count);
+        compiler->upvalues = GROW_ARRAY(g->heap, UpvalueSource, compiler->upvalues, count, compiler->upvalue_capacity);
     }
     compiler->upvalues[count] = (UpvalueSource){.is_local = is_local, .index = index};
     return compiler->function->upvalue_count++;
@@ -257,33 +309,28 @@ static int resolve_upvalue(Generator* g, Compiler* compiler, const Token* name) 
     Local* local = resolve_local(g, compiler->enclosing, name);
     if (local != NULL) {
         local->captured = true;
-        return add_upvalue(g, compiler, true, (u8)local->slot);
+        return add_upvalue(g, compiler, true, local->slot);
     }
     int upvalue = resolve_upvalue(g, compiler->enclosing, name);
-    return upvalue == -1 ? -1 : add_upvalue(g, compiler, false, (u8)upvalue);
+    return upvalue == -1 ? -1 : add_upvalue(g, compiler, false, upvalue);
 }
 
 static void mark_initialized(Generator* g) {
     g->compiler->locals[g->compiler->local_count - 1].initialized = true;
 }
 
-static void define_variable(Generator* g, u8 global) {
+static void define_variable(Generator* g, int global) {
     if (g->compiler->scope_depth > 0) { mark_initialized(g); return; }
     emit_opcode_and_operand(g, OP_DEFINE_GLOBAL, global);
 }
 
 /* Adds a local whose value will be the next one pushed. */
 static void add_local(Generator* g, Token name) {
-    if (g->compiler->local_count == LOCALS_MAX || g->compiler->stack_height > UINT8_MAX) {
+    if (g->compiler->stack_height >= LOCALS_MAX) {
         error(g, "Too many local variables in function");
         return;
     }
-    Local* local = &g->compiler->locals[g->compiler->local_count++];
-    local->name        = name;
-    local->depth       = g->compiler->scope_depth;
-    local->slot        = g->compiler->stack_height;
-    local->initialized = false;
-    local->captured    = false;
+    *new_local(g) = (Local){.name = name, .depth = g->compiler->scope_depth, .slot = g->compiler->stack_height};
 }
 
 /* Adds a local without a name, for the next value pushed. */
@@ -311,7 +358,7 @@ static void declare_variable(Generator* g) {
 }
 
 /* Declares a variable called like the last token. Returns the variable's constant for a global. */
-static u8 declared_name(Generator* g) {
+static int declared_name(Generator* g) {
     declare_variable(g);
     if (g->compiler->scope_depth > 0) return 0;
     return global_constant(g, &g->previous);
@@ -321,14 +368,14 @@ static u8 declared_name(Generator* g) {
 typedef struct {
     OpCode get_op;
     OpCode set_op;
-    u8     arg;
+    int    arg;
 } Variable;
 
 static Variable resolve_variable(Generator* g, const Token* name) {
     const Local* local = resolve_local(g, g->compiler, name);
-    if (local != NULL) return (Variable){OP_GET_LOCAL, OP_SET_LOCAL, (u8)local->slot};
+    if (local != NULL) return (Variable){OP_GET_LOCAL, OP_SET_LOCAL, local->slot};
     int upvalue = resolve_upvalue(g, g->compiler, name);
-    if (upvalue != -1) return (Variable){OP_GET_UPVALUE, OP_SET_UPVALUE, (u8)upvalue};
+    if (upvalue != -1) return (Variable){OP_GET_UPVALUE, OP_SET_UPVALUE, upvalue};
     return (Variable){OP_GET_GLOBAL, OP_SET_GLOBAL, global_constant(g, name)};
 }
 
@@ -355,7 +402,7 @@ static bool any_captured(const Compiler* compiler, int first) {
  */
 static void close_captured(Generator* g, int first) {
     if (any_captured(g->compiler, first))
-        emit_opcode_and_operand(g, OP_CLOSE_UPVALUES, (u8)g->compiler->locals[first].slot);
+        emit_opcode_and_operand(g, OP_CLOSE_UPVALUES, g->compiler->locals[first].slot);
 }
 
 /* Drops the scope's locals. With `keep_top`, the value above them stays. */
@@ -370,7 +417,7 @@ static void end_scope(Generator* g, bool keep_top) {
     close_captured(g, first);
     compiler->local_count = first;
     if (keep_top) {
-        emit_opcode_and_operand(g, OP_SLIDE, (u8)count);
+        emit_opcode_and_operand(g, OP_SLIDE, count);
     } else {
         while (count-- > 0) emit_opcode(g, OP_POP);
     }
@@ -434,7 +481,7 @@ static void jump_list_drop(Generator* g, JumpList* list, int first, int height, 
         for (int i = first; i < list->count; i++) {
             if (list->jumps[i].height == here) patch_jump(g, list->jumps[i].offset);
         }
-        if (here == close_at) emit_opcode_and_operand(g, OP_CLOSE_UPVALUES, (u8)height);
+        if (here == close_at) emit_opcode_and_operand(g, OP_CLOSE_UPVALUES, height);
         emit_opcode(g, OP_POP);
     }
     list->count = first;
@@ -508,17 +555,30 @@ static u8 arguments(Generator* g, const Node* node) {
     return (u8)node->as.parts.count;
 }
 
+/* Whether the field of the value `distance` below the top is known by its position, which the next instruction uses. */
+static bool is_at_position(Generator* g, const Node* node, int distance) {
+    if (node->as.place.kind != FIELD_AT) return false;
+    check_field(g, &node->as.name, node->as.place.position, distance, node->type != NODE_FIELD_VALUE);
+    return true;
+}
+
+/* Emits `at` with the position of a field, or if that isn't known, `by_name`. */
+static void use_field(Generator* g, const Node* node, OpCode at, OpCode by_name, int distance) {
+    if (is_at_position(g, node, distance)) emit_opcode_and_operand(g, at, node->as.place.position);
+    else                                   emit_opcode_and_operand(g, by_name, identifier_constant(g, &node->as.name));
+}
+
 static void struct_value(Generator* g, const Node* node) {
     at(g, node->as.at);
     emit_opcode(g, OP_NEW);
     for (const Node* field = node->as.parts.first; field != NULL; field = field->next) {
         at(g, field->as.name);
-        u8 name = identifier_constant(g, &field->as.name);
         expression(g, field->as.value);
-        emit_opcode_and_operand(g, OP_INIT_FIELD, name);
+        use_field(g, field, OP_INIT_FIELD_AT, OP_INIT_FIELD, 1);
     }
     at(g, node->last);
-    emit_opcode(g, OP_NEW_DONE);
+    if (node->as.has_all_fields) emit_opcode_and_operand(g, OP_SLIDE, 1); /* the struct */
+    else                         emit_opcode(g, OP_NEW_DONE);
 }
 
 /* The elements are added one by one, so their number isn't limited by an operand. */
@@ -605,9 +665,7 @@ static void variant_place(Generator* g, const Node* node, JumpList* fails, int v
     } else {
         hidden_local(g);
     }
-    /* No more than 255, because everything above the variant is a local. */
-    int distance = g->compiler->stack_height - 1 - variant;
-    emit_opcode_and_operand(g, OP_VARIANT_VALUE, (u8)distance);
+    emit_opcode_and_operand(g, OP_VARIANT_VALUE, g->compiler->stack_height - 1 - variant);
     emit_byte(g, position);
     if (node->type != NODE_NAME_PATTERN) pattern(g, node, fails);
     if (is_typed_name(node)) {
@@ -759,8 +817,9 @@ static void end_closure(Generator* g) {
     ObjFunction* function = end_function(g);
     emit_opcode_and_operand(g, OP_CLOSURE, make_constant(g, OBJ_VAL(function)));
     for (int i = 0; i < function->upvalue_count; i++) {
-        emit_byte(g, compiler->upvalues[i].is_local);
-        emit_byte(g, compiler->upvalues[i].index);
+        const UpvalueSource* source = &compiler->upvalues[i];
+        emit_byte(g, (u8)(source->index >> 8 << 1 | source->is_local));
+        emit_byte(g, (u8)(source->index & 0xff));
     }
     free_compiler(g, compiler);
 }
@@ -860,20 +919,23 @@ static void expression_after_left(Generator* g, const Node* node) {
         break;
     case NODE_GET_FIELD:
         at(g, node->as.name);
-        emit_opcode_and_operand(g, OP_GET_FIELD, identifier_constant(g, &node->as.name));
+        use_field(g, node, OP_GET_FIELD_AT, OP_GET_FIELD, 0);
         break;
-    case NODE_SET_FIELD: {
+    case NODE_SET_FIELD:
         at(g, node->as.name);
-        u8 name = identifier_constant(g, &node->as.name);
         expression(g, node->as.value);
-        emit_opcode_and_operand(g, OP_SET_FIELD, name);
+        use_field(g, node, OP_SET_FIELD_AT, OP_SET_FIELD, 1);
         break;
-    }
     case NODE_INVOKE: {
         at(g, node->as.name);
-        u8 name      = identifier_constant(g, &node->as.name);
         u8 arg_count = arguments(g, node);
-        emit_opcode_and_operand(g, OP_INVOKE, name);
+        if (is_at_position(g, node, arg_count)) {
+            emit_opcode_and_operand(g, OP_CALL_FIELD_AT, node->as.place.position);
+        } else {
+            bool is_known = node->as.place.kind == METHOD_AT;
+            emit_opcode_and_operand(g, is_known ? OP_INVOKE_AT : OP_INVOKE, identifier_constant(g, &node->as.name));
+            if (is_known) emit_byte(g, node->as.place.position);
+        }
         emit_byte(g, arg_count);
         g->compiler->stack_height -= arg_count;
         break;
@@ -937,7 +999,7 @@ static void while_statement(Generator* g, const Node* node) {
 
 static void variable_declaration(Generator* g, const Node* node) {
     at(g, node->as.name);
-    u8 global = declared_name(g);
+    int global = declared_name(g);
     if (node->as.value != NULL) expression(g, node->as.value);
     else                        emit_opcode(g, OP_NIL);
     at(g, node->last);
@@ -946,7 +1008,7 @@ static void variable_declaration(Generator* g, const Node* node) {
 
 static void function_declaration(Generator* g, const Node* node) {
     at(g, node->as.name);
-    u8 global = declared_name(g);
+    int global = declared_name(g);
     /* The body can use the name to recurse: it only runs once the variable has its value. */
     if (g->compiler->scope_depth > 0) mark_initialized(g);
     function(g, node->as.value);
@@ -958,10 +1020,12 @@ static void method_declaration(Generator* g, const Node* node) {
     at(g, node->as.method.dot);
     get_variable(g, &node->as.method.type);
     at(g, node->as.method.name);
-    u8 name = identifier_constant(g, &node->as.method.name);
+    int name = identifier_constant(g, &node->as.method.name);
     function(g, node->as.method.function);
     at(g, node->last);
-    emit_opcode_and_operand(g, OP_METHOD, name);
+    bool is_known = node->as.method.place.kind == METHOD_AT;
+    emit_opcode_and_operand(g, is_known ? OP_METHOD_AT : OP_METHOD, name);
+    if (is_known) emit_byte(g, node->as.method.place.position);
 }
 
 /* Compiles and pushes the closure that gives a new value of a struct its defaults. */
@@ -973,15 +1037,17 @@ static void struct_defaults(Generator* g, const Node* node) {
     hidden_local(g); /* the new value */
     g->compiler->stack_height++;
 
-    for (const Node* field = node->as.parts.first; field != NULL; field = field->next) {
+    u8 position = 0;
+    for (const Node* field = node->as.parts.first; field != NULL; field = field->next, position++) {
         if (field->as.value == NULL) continue;
         at(g, field->as.at);
-        u8 name = identifier_constant(g, &field->as.name);
-        emit_opcode_and_operand(g, OP_DEFAULT, name);
+        emit_opcode_and_operand(g, OP_DEFAULT, position);
         int skip = emit_jump_offset(g);
         expression(g, field->as.value);
-        emit_opcode_and_operand(g, OP_INIT_FIELD, name);
-        patch_jump(g, skip);
+        check_field(g, &field->as.name, position, 1, false);
+        emit_opcode_and_operand(g, OP_INIT_FIELD_AT, position);
+        if (current_bytecode(g)->count - skip - 2 > UINT16_MAX) error(g, "The default of a field is too long");
+        else                                                    patch_jump(g, skip);
     }
     at(g, node->last);
     emit_opcode(g, OP_RETURN);
@@ -990,7 +1056,7 @@ static void struct_defaults(Generator* g, const Node* node) {
 
 static void struct_declaration(Generator* g, const Node* node) {
     at(g, node->as.name);
-    u8 global = declared_name(g);
+    int global = declared_name(g);
     /* As in a function, the defaults and methods can use the name. */
     if (g->compiler->scope_depth > 0) mark_initialized(g);
 
@@ -1005,11 +1071,11 @@ static void struct_declaration(Generator* g, const Node* node) {
 
 static void enum_declaration(Generator* g, const Node* node) {
     at(g, node->as.name);
-    u8 global = declared_name(g);
+    int global = declared_name(g);
     emit_opcode_and_operand(g, OP_ENUM, identifier_constant(g, &node->as.name));
     for (const Node* variant = node->as.parts.first; variant != NULL; variant = variant->next) {
         at(g, variant->as.name);
-        u8 name = identifier_constant(g, &variant->as.name);
+        int name = identifier_constant(g, &variant->as.name);
         at(g, variant->last);
         emit_opcode_and_operand(g, OP_VARIANT, name);
         emit_byte(g, (u8)variant->as.parts.count);

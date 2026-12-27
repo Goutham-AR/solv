@@ -1,0 +1,20 @@
+struct Dog { name: string, age: number, call: def() -> string }
+def Dog.one(self) = self.name + " one";
+[1][5]; def Dog.two(self) = "never defined";
+def Dog.three(self) = "three";
+def Dog.wrong(self) -> number = "a"; def Dog.wrong_too(self) = 1;
+def Dog.four(self) = self.three() + " and four"; def Dog.make(name: string) = Dog { call: def() = name + " calls", age: 4, name: name };
+def dog = Dog.make("Rex"); print(dog.one()); print(dog.three()); print(dog.four()); print(dog.call());
+dog.two();
+def Dog.five(self) = self.two() + " and five";
+dog.five();
+print(dog.one() + dog.three());
+struct Dog { age: number, name: string }
+def Dog.three(self) = "new three"; def Dog.one(self) = "new one";
+def both = [1]; def puppy = Dog { age: 1, name: "Pup" }; print(puppy.one()); print(puppy.three()); print(puppy.name); print(dog.name); print(dog.one());
+dog.age = dog.age + puppy.age; print(dog.age); print(puppy.age); puppy.age = 7; print(dog.age); print(puppy);
+def make() { struct P { a: number, b = 2 } def P.m(self) = self.b; print(P { a: 1 }.m()); print(P { b: 5, a: 1 }.m()); }
+make(); make();
+enum E { A, B(n: number) } def E.first(self) = 1; [1][5]; def E.second(self) = 2; def E.third() = 3;
+print(E.A.first()); E.B(1).second();
+E.third();

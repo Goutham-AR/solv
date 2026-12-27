@@ -54,6 +54,7 @@ static void free_object(Heap* heap, Obj* object) {
         ObjStruct* type = (ObjStruct*)object;
         FREE_ARRAY(heap, StructField, type->fields, type->field_capacity);
         table_free(heap, &type->members);
+        value_array_free(heap, &type->methods);
         reallocate(heap, type, sizeof(ObjStruct), 0);
         break;
     }
@@ -64,6 +65,7 @@ static void free_object(Heap* heap, Obj* object) {
         ObjEnum* type = (ObjEnum*)object;
         FREE_ARRAY(heap, EnumVariant, type->variants, type->variant_capacity);
         table_free(heap, &type->members);
+        value_array_free(heap, &type->methods);
         reallocate(heap, type, sizeof(ObjEnum), 0);
         break;
     }
@@ -171,7 +173,7 @@ static void mark_references(Heap* heap, Obj* object) {
         const ObjStruct* type = (ObjStruct*)object;
         heap_mark_object(heap, (Obj*)type->name);
         heap_mark_object(heap, (Obj*)type->defaults);
-        heap_mark_table(heap, &type->members); /* this includes the names of all fields */
+        heap_mark_table(heap, &type->members); /* this includes the names of all fields, and all of type->methods */
         break;
     }
     case OBJ_INSTANCE: {
@@ -183,7 +185,7 @@ static void mark_references(Heap* heap, Obj* object) {
     case OBJ_ENUM: {
         const ObjEnum* type = (ObjEnum*)object;
         heap_mark_object(heap, (Obj*)type->name);
-        heap_mark_table(heap, &type->members); /* this includes the names of all variants */
+        heap_mark_table(heap, &type->members); /* this includes the names of all variants, and all of type->methods */
         break;
     }
     case OBJ_VARIANT: {

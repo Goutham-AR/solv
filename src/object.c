@@ -112,6 +112,7 @@ ObjStruct* new_struct(Heap* heap, ObjString* name, ObjClosure* defaults) {
     type->fields         = NULL;
     type->defaults       = defaults;
     table_init(&type->members);
+    value_array_init(&type->methods);
     return type;
 }
 
@@ -146,6 +147,7 @@ ObjEnum* new_enum(Heap* heap, ObjString* name) {
     type->variant_capacity = 0;
     type->variants         = NULL;
     table_init(&type->members);
+    value_array_init(&type->methods);
     return type;
 }
 

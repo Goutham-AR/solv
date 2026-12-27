@@ -61,6 +61,7 @@ typedef struct Function {
     Type*            type;
     Scope*           scope;       /* of its parameters, but at first with only its type parameters */
     struct TypeInfo* info;        /* that of the struct or enum of a method, or NULL */
+    int              position;    /* of a method in TypeInfo.methods, from the first one that was defined */
     Progress         progress;
     Type*            last_value;  /* what its last line gives, or NULL, if no written type says so */
     bool             returns_value; /* although it has no '->', which has been reported */
@@ -86,7 +87,8 @@ struct TypeInfo {
     Scope*      scope;  /* has only its type parameters */
     Field*      fields;
     int         field_count;
-    Function*   methods;
+    Function*   methods;           /* the last one first */
+    int         method_count;
     const Node* last_effect;       /* that of its scope when it was declared */
     Code        defaults;
     bool        defaults_checked;
@@ -323,6 +325,7 @@ Type* assign(Checker* c, const Node* node);
 
 Field* find_field(const TypeInfo* info, const Token* name);
 Function* find_method(const TypeInfo* info, const Token* name);
+Place place_of_method(const Function* method);
 void check_default(Checker* c, TypeInfo* info, Field* field);
 Made use_method(Checker* c, const Node* node, Function* method, Type* receiver);
 bool is_enum(const TypeInfo* info);

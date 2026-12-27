@@ -88,7 +88,7 @@ done
 # After a runtime error, methods can be missing that come after it in the same line.
 for input in "$dir"/*.repl; do
     "$solv" < "$input" > "$tmp/out" 2> "$tmp/err"
-    { show_result $?; show_type_errors "^[A-Z][A-Za-z]* has no field or method called "; } > "$tmp/actual"
+    { show_result $?; show_type_errors "^[A-Z][A-Za-z]* has no (field or |variant or )?method called "; } > "$tmp/actual"
     compare "$(basename "$input")" "${input%.*}.expected"
 done
 

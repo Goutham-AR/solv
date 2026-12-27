@@ -376,7 +376,9 @@ static void collect_method(Checker* c, const Node* node) {
         report_token(c, name, "%N already has a method called %N, %s", &info->name, name, where_defined(c, &other->name));
     } else {
         method->next_method = info->methods;
+        method->position    = info->method_count++;
         info->methods       = method;
+        ((Node*)node)->as.method.place = place_of_method(method);
     }
 }
 
