@@ -1,0 +1,27 @@
+--- stdout
+main.slv: no type errors
+--- stderr
+--- exit 0
+=== run
+--- stdout
+2
+11
+Nil
+3
+3
+4
+5
+4
+True
+False
+True
+--- stderr
+--- exit 0
+=== repl
+--- stdout
+>>> >>> 2
+11
+>>> 6
+>>> 
+--- stderr
+--- exit 0

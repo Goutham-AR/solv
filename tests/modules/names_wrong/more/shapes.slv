@@ -1,0 +1,2 @@
+pub struct Circle { r: number }
+pub def limit = 4;

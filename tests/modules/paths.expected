@@ -1,0 +1,11 @@
+--- stdout
+main.slv: no type errors
+--- stderr
+--- exit 0
+=== run
+--- stdout
+--- stderr
+There is no position 3 in a list of length 1
+[line 1 of more/other.slv] in get()
+[line 2 of lib.slv] in script
+--- exit 70

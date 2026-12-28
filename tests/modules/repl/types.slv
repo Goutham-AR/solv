@@ -1,0 +1,2 @@
+use helper;
+pub def x = 1 + nil;

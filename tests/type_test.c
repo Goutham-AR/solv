@@ -138,7 +138,7 @@ static void check_tree(const char* source, const char* expected) {
     heap_init(&heap);
     node_arena_init(&arena, &heap);
 
-    const Node* program = parse(&arena, source, &known, &errors);
+    const Node* program = parse(&arena, source, false, &known, &errors);
     if (program->as.parts.count == 1) write_statement(&out, program->as.parts.first);
     bool ok = errors.count == 0 && strcmp(out.text, expected) == 0;
     check(source, ok);
@@ -199,7 +199,7 @@ static void check_semicolon(const char* source, bool expected) {
     heap_init(&heap);
     node_arena_init(&arena, &heap);
 
-    const Node* program = parse(&arena, source, &known, &errors);
+    const Node* program = parse(&arena, source, false, &known, &errors);
     const Node* block   = program->as.parts.first->as.value;
     check(source, errors.count == 0 && block->type == NODE_BLOCK &&
                       block->as.parts.last->as.has_semicolon == expected);
@@ -262,8 +262,8 @@ static ObjFunction* compile(Globals* globals, const char* source) {
     ErrorList known = {0}, errors = {0}, found = {0};
     NodeArena arena;
     node_arena_init(&arena, globals->heap);
-    const Node*  program  = parse(&arena, source, &known, &errors);
-    ObjFunction* function = generate(globals, program, true, &found);
+    const Node*  program  = parse(&arena, source, false, &known, &errors);
+    ObjFunction* function = generate(globals, program, NULL, true, &found);
     node_arena_free(&arena);
     if (errors.count + found.count > 0) exit(2);
     return function;

@@ -1,0 +1,10 @@
+pub def best: number? = nil;
+pub def set(x: number?) { best = x; }
+def own: number? = 1;
+if own != nil { print(own + 1); }
+def never_changed: number? = 5;
+pub def next() = never_changed + 1;
+pub def full: number? = 5;
+pub def filled: number? = nil;
+filled = 6;
+print(full + filled);

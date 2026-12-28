@@ -18,8 +18,9 @@
 /* How deep in the tree the checker can be to still jump somewhere else, see NESTING_MAX in parser.c. */
 #define JUMP_DEPTH_MAX 500
 
-typedef struct Scope    Scope;
-typedef struct TypeInfo TypeInfo;
+typedef struct Scope         Scope;
+typedef struct TypeInfo      TypeInfo;
+typedef struct CheckedModule CheckedModule;
 
 /* How far the checker is with something whose type it may have to work out. */
 typedef enum { NOT_STARTED, STARTED, DONE } Progress;
@@ -92,7 +93,9 @@ struct TypeInfo {
     const Node* last_effect;       /* that of its scope when it was declared */
     Code        defaults;
     bool        defaults_checked;
-    bool        is_replaced; /* a later line in the REPL has defined its name again */
+    Naming      naming;
+    CheckedModule* module;   /* the file it is from, see Checker.module */
+    bool        is_in_block; /* not at the top level, so other files can't name it */
     int         extended_in; /* the last program with a method for it that came after the one with itself */
 };
 
@@ -104,7 +107,9 @@ typedef struct Variable {
     Function*        function;  /* or NULL. Its result may still have to be worked out. */
     Progress         progress;
     bool             ambiguous; /* defined more than once */
-    Tracked*         tracked;   /* NULL if it is built in */
+    const Node*      use;       /* the USE that it comes from, or NULL */
+    const CheckedModule* from;  /* what that has taken it out of, or NULL */
+    Tracked*         tracked;   /* NULL if it is built in or from another file */
     struct Variable* next;
 } Variable;
 
@@ -152,13 +157,26 @@ struct Scope {
     int         enum_level;  /* that of the innermost block with an enum or function with type parameters around this point, see leaves_block() */
 };
 
+/* A file that others use, after it was checked. */
+struct CheckedModule {
+    int            number;
+    ModuleName     name;
+    Scope          scope;  /* its top level */
+    Type           itself; /* that of its name */
+    CheckedModule* next;
+};
+
 struct Checker {
     Heap*         heap;
     Pool          pool;
     TypeMaker     types;
     TypeErrorList errors;
     Scope         built_ins;
-    Scope         globals;
+    Scope         globals;   /* of the program that is checked now */
+    Scope         outside;   /* that of the main file or the REPL, while a module is checked */
+    bool          is_repl;
+    CheckedModule* modules;  /* the last one first */
+    CheckedModule* module;   /* the one that is checked now, or NULL if that is the main file or a line in the REPL */
     Scope*        scope;
     Context*      context;
     Flow          flow;
@@ -286,6 +304,20 @@ void becomes_value(Checker* c, Code* code);
 Type* built_in_type(const Token* name);
 Type* written_type(Checker* c, const Node* node);
 
+/* ── check_modules.c: What other files define ── */
+
+void show_names(Checker* c, bool is_shown);
+const Token* shown(Checker* c, const TypeInfo* info);
+Variable* find_in_module(Checker* c, const CheckedModule* module, const Token* name);
+bool can_use_method(Checker* c, const Function* method, const Token* name);
+TypeInfo* type_in_module(Checker* c, const Token* module_name, const Token* name);
+void report_outside(Checker* c, const Token* name, const Variable* variable, const CheckedModule* from);
+Variable* add_global(Checker* c, const Token* name, const Node* node);
+void add_used(Checker* c, const Node* program);
+void enter_module(Checker* c, const Program* program);
+void leave_module(Checker* c);
+void check_pub(Checker* c, const Node* program);
+
 /* ── check_generics.c: Type parameters and unknown types ── */
 
 void add_type_parameters(Checker* c, Scope* scope, const Token* owner, const NodeList* list, bool of_function);
@@ -319,6 +351,7 @@ Type* type_of_variable(Checker* c, Variable* variable);
 Variable* existing_variable(Checker* c, const Token* name);
 bool can_be_nil(Type* value);
 bool is_not_nil(Type* value);
+Type* value_of_variable(Checker* c, const Node* node, Variable* variable);
 Type* variable_use(Checker* c, const Node* node);
 Type* assign(Checker* c, const Node* node);
 
@@ -360,6 +393,7 @@ Type* match_expression(Checker* c, const Node* node, const Want* want);
 
 /* ── checker.c: Expressions, statements and blocks ── */
 
+void replace_earlier(Checker* c, const Token* name);
 Type* expression(Checker* c, const Node* node, const Want* want);
 Type* variable_value(Checker* c, const Node* node, Type* written);
 Type* statements(Checker* c, const Node* node, const Want* want);

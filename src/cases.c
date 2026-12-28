@@ -527,8 +527,7 @@ static void write_step(const Cases* cases, Text* text, int* position) {
     if (step == NULL || step->kind == STEP_ANY) {
         text_add_string(text, "_");
     } else if (variant != NULL) {
-        const Token* name = &variant->type->as.declared.name;
-        text_add(text, name->start, name->length);
+        write_declared_name(text, variant->type);
         text_add_string(text, ".");
         text_add(text, variant->name.start, variant->name.length);
         for (int i = 0; i < variant->count; i++) {

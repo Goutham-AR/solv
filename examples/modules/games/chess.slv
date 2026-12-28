@@ -1,0 +1,12 @@
+// The path is the same as in main.slv, although this file is in a folder
+use tools { Pair };
+
+pub def moves = 0;
+def history: [Pair<string, string>] = [];
+
+pub def move(from: string, to: string) {
+  push(history, Pair { first: from, second: to });
+  moves = moves + 1;
+}
+
+pub def last() = history[len(history) - 1];

@@ -13,13 +13,13 @@ static void run(VM* vm, const char* line) {
     ErrorList known = {0}, errors = {0}, found = {0};
     NodeArena arena;
     node_arena_init(&arena, &vm->heap);
-    const Node*  program = parse(&arena, line, &known, &errors);
-    ObjFunction* script  = generate(globals, program, errors.count == 0, &found);
+    const Node*  program = parse(&arena, line, false, &known, &errors);
+    ObjFunction* script  = generate(globals, program, NULL, errors.count == 0, &found);
     node_arena_free(&arena);
 
     bool compiled = errors.count + found.count == 0;
-    error_list_print(&errors);
-    error_list_print(&found);
+    error_list_print(&errors, NULL);
+    error_list_print(&found, NULL);
     error_list_free(&vm->heap, &errors);
     error_list_free(&vm->heap, &found);
     if (!compiled) return;

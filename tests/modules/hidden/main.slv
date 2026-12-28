@@ -1,0 +1,27 @@
+use shapes;
+use shapes { Shape };
+
+struct Own { limit: number, Point: number }
+
+// A parameter, a variable of a block, a loop, a name in a pattern and one that a function gets from outside.
+def f(shapes: Own) = shapes.limit;
+print(f(Own { limit: 10, Point: 1 }));
+print(shapes.limit);
+{
+  print(shapes.limit);
+  def before = shapes.Point { x: 1 };
+  def shapes = Own { limit: 20, Point: 2 };
+  def inner() = shapes.limit + shapes.Point + before.x;
+  print(inner());
+  shapes.limit = 21;
+  print(shapes.limit);
+}
+for shapes in [Own { limit: 30, Point: 3 }] { print(shapes.limit); }
+match Shape.Dot(shapes.Point { x: 40 }) {
+  shapes.Shape.Dot(shapes) => print(shapes.x),
+  Shape.Line => print("line"),
+}
+def g(Shape: number) = Shape + 1;
+print(g(1));
+{ def Shape = "a string"; print(Shape); }
+print(shapes.limit);

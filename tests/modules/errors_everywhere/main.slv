@@ -1,0 +1,7 @@
+use a;
+use shared;
+print("never");
+a.f() + 1; // no second message
+a.g("a");
+def s: string = shared.x;
+def t = 1 + nil;

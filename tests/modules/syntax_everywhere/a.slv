@@ -1,0 +1,4 @@
+use shared;
+pub def f( = 1;
+pub def g() = shared.x +;
+def h() = missing;

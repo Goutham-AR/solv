@@ -1,0 +1,18 @@
+--- stdout
+--- stderr
+[line 3] Methods of Circle can only be added in its file, which is shapes.slv
+    def Circle.area(self) = self.r * self.r;
+        ^^^^^^
+[line 4] Methods of Shape can only be added in its file, which is shapes.slv
+    def Shape.name(self) = "x";
+        ^^^^^
+[line 5] Methods of Circle can only be added in its file, which is shapes.slv
+    def Circle.get(self) = 1;
+        ^^^^^^
+[line 6] There is no struct called Missing
+    def Missing.get(self) = 1;
+        ^^^^^^^
+[line 7] Circle has no field or method called area
+    print(Circle { r: 1 }.area());
+                          ^^^^
+--- exit 65

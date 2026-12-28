@@ -1,0 +1,15 @@
+// pub is allowed in the main file and changes nothing.
+struct Private { x: number }
+pub def f() = Private { x: 1 };
+pub struct S { p: Private }
+pub def S.get(self) = self.p.x;
+pub enum E { One(p: Private), Two }
+pub def E.zero() = 0;
+pub def x = 2;
+pub def y: number? = nil;
+x = x + 1;
+print(f().x);
+print(S { p: f() }.get());
+print(E.zero());
+print(x);
+print(y);

@@ -5,6 +5,7 @@ set(
         value.c
         vm.c
         compiler.c
+        modules.c
         scanner.c
         parser.c
         ast.c
@@ -19,6 +20,7 @@ set(
         check_types.c
         check_values.c
         check_match.c
+        check_modules.c
         types.c
         flow.c
         cases.c
@@ -43,6 +45,7 @@ set(
         value.h
         vm.h
         compiler.h
+        modules.h
         scanner.h
         parser.h
         ast.h

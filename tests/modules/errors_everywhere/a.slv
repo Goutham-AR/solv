@@ -1,0 +1,4 @@
+use shared;
+pub def f() = 1 + "a";
+pub def g(x: number) -> string = x;
+pub def h() = shared.missing;

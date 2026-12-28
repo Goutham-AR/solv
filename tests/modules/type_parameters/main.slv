@@ -1,0 +1,21 @@
+use stack;
+use stack { Stack, map };
+struct Point { x: number }
+
+def names: stack.Stack<string> = Stack {};
+names.push("a");
+names.push("b");
+print(names.top());
+def points = stack.Stack.of(Point { x: 1 });
+points.push(Point { x: 2 });
+match points.top() { nil => print("none"), p => print(p.x) }
+print(map([1, 2], def(x) = "<" + (if x == 1 { "one" } else { "two" }) + ">"));
+def get = stack.first;
+print(get([5, 6]) + stack.first([1]));
+def depth(tree: stack.Tree<number>) -> number = match tree {
+  stack.Tree.Leaf => 0,
+  stack.Tree.Fork(left, value, stack.Tree.Leaf) => depth(left) + value,
+  stack.Tree.Fork(left, value, right) => depth(left) + depth(right) + value,
+};
+def leaf: stack.Tree<number> = stack.Tree.Leaf;
+print(depth(stack.Tree.Fork(stack.Tree.Fork(leaf, 1, leaf), 2, leaf)));

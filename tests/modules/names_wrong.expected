@@ -1,0 +1,27 @@
+--- stdout
+--- stderr
+[line 2] shapes is already defined on line 1. Give the module another name, as in use more.shapes as other
+    use more.shapes;
+             ^^^^^^
+[line 4] Circle is already defined on line 3. Use the whole module, as in use more.shapes as other, and write other.Circle
+    use more.shapes { Circle, limit };
+                      ^^^^^^
+[line 5] print is built in. Give the module another name, as in use print as other
+    use print;
+        ^^^^^
+[line 7] len is built in. Give the module another name, as in use shapes as other
+    use shapes as len;
+                  ^^^
+[line 9] unit is already defined on line 3. Use the whole module there, as in use shapes as other, and write other.unit
+    def unit = 1;
+        ^^^^
+[line 10] limit is already defined on line 4. Use the whole module there, as in use more.shapes as other, and write other.limit
+    struct limit {}
+           ^^^^^
+[line 11] print_all is already defined on line 6. Give the module another name there, as in use shapes as other
+    def print_all() {}
+        ^^^^^^^^^
+[line 12] Methods of Circle can only be added in its file, which is more/shapes.slv
+    def Circle.new() = 1;
+        ^^^^^^
+--- exit 65

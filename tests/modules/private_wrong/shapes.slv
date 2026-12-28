@@ -1,0 +1,14 @@
+use helpers;
+def pi = 3;
+def twice(x: number) = x * 2;
+struct Secret { x: number }
+enum Hidden { One, Two }
+pub struct Circle { r: number }
+pub def Circle.area(self) = pi * self.r * self.r;
+def Circle.half(self) = self.r / 2;
+def Circle.zero() = Circle { r: 0 };
+pub def Circle.one() = Circle { r: 1 };
+pub enum Shape { Round(c: Circle), Flat }
+def Shape.flat() = Shape.Flat;
+pub def count = 0;
+pub def add() { count = count + 1; }

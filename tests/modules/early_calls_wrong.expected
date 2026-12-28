@@ -1,0 +1,9 @@
+--- stdout
+--- stderr
+[line 5] late has to be defined before line 4, because the call there can already need it
+    def A.late(self) = self.x;
+          ^^^^
+[line 7] later has to be defined before line 4, because the call there can already need it
+    def A.later(self) = self.x;
+          ^^^^^
+--- exit 65

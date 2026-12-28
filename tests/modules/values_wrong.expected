@@ -1,0 +1,117 @@
+--- stdout
+--- stderr
+[line 3] tools is a module and not a value. What it defines comes after a '.', as in tools.name
+    def a = tools;
+            ^^^^^
+[line 4] tools is a module and not a value. What it defines comes after a '.', as in tools.name
+    print(tools);
+          ^^^^^
+[line 5] tools is a module and not a value. What it defines comes after a '.', as in tools.name
+    tools;
+    ^^^^^
+[line 6] tools is a module and not a value. What it defines comes after a '.', as in tools.name
+    tools();
+    ^^^^^
+[line 7] tools is a module and not a value. What it defines comes after a '.', as in tools.name
+    print(tools + 1);
+          ^^^^^
+[line 8] tools is a module and not a value. What it defines comes after a '.', as in tools.name
+    print(tools[0]);
+          ^^^^^
+[line 9] tools is a module and not a value. What it defines comes after a '.', as in tools.name
+    print((tools).limit);
+           ^^^^^
+[line 10] tools is a module and not a value. What it defines comes after a '.', as in tools.name
+    print([tools]);
+           ^^^^^
+[line 11] tools is a module, so it can't be changed
+    tools = 1;
+    ^^^^^
+[line 12] Only structs have fields and methods, but this is a number
+    tools.limit.x;
+    ^^^^^^^^^^^
+[line 13] tools is a module and not a type. Its types come after a '.', as in tools.Name
+    def b: tools = nil;
+           ^^^^^
+[line 14] max isn't a struct or an enum, so it can't be a type
+    def c: tools.max = nil;
+                 ^^^
+[line 15] tools.Pair needs types after it, as in tools.Pair<number, number>
+    def d: tools.Pair = nil;
+           ^^^^^^^^^^
+[line 16] tools.Pair needs 2 types and not 1, as in tools.Pair<number, number>
+    def e: tools.Pair<number> = nil;
+           ^^^^^^^^^^^^^^^^^^
+[line 17] tools.Shape has no type parameters, so no '<' can follow
+    def f: tools.Shape<number> = tools.Shape.Dot;
+           ^^^^^^^^^^^^^^^^^^^
+[line 18] There is no module called nowhere in this file
+    def g: nowhere.Pair = nil;
+           ^^^^^^^
+[line 19] a isn't a module here, so it has no types
+    def h: a.Pair = nil;
+           ^
+[line 20] tools isn't a struct, so it can't create a value with { }
+    def i = tools { x: 1 };
+            ^^^^^
+[line 21] max isn't a struct, so it can't create a value with { }
+    def j = tools.max { x: 1 };
+            ^^^^^^^^^
+[line 22] tools.Pair is the struct itself and not a value. It can only create one, as in tools.Pair { ... }, or call a function, as in tools.Pair.name()
+    print(tools.Pair);
+          ^^^^^^^^^^
+[line 23] tools.Shape is the enum itself and not a value. Its values are its variants, which come after a '.'
+    print(tools.Shape);
+          ^^^^^^^^^^^
+[line 24] This tools.Pair needs a value for b
+    print(tools.Pair { a: 1 });
+          ^^^^^^^^^^
+[line 25] tools.Pair is a struct, so its values are created with their fields: tools.Pair { ... }
+    tools.Pair(1, 2);
+          ^^^^
+[line 26] tools.Shape is an enum, so its values are created with the name of a variant, which comes after a '.'
+    tools.Shape(1);
+          ^^^^^
+[line 27] Only functions can be called, but limit is a number
+    tools.limit(1);
+          ^^^^^
+[line 28] max takes 2 arguments (a: number, b: number), but gets 1 here
+    print(tools.max(1));
+                ^^^
+[line 29] b must be a number, but this is a string
+    print(tools.max(1, "a"));
+                       ^^^
+[line 30] tools.Shape.Line holds 1 value (length: number), so they have to follow in brackets
+    print(tools.Shape.Line);
+                      ^^^^
+[line 31] tools.Shape has no variant or method called Circle
+    print(tools.Shape.Circle);
+                      ^^^^^^
+[line 33] tools is a module, so the name of the enum has to come after it, as in tools.Name.Dot
+      tools.Dot => 1,
+      ^^^^^
+[line 34] max isn't a struct or an enum, so it can't be a type
+      tools.max.Dot => 2,
+            ^^^
+[line 35] tools.Shape has no variant called Circle
+      tools.Shape.Circle => 3,
+                  ^^^^^^
+[line 36] There is no module called nowhere in this file
+      nowhere.Shape.Dot => 4,
+      ^^^^^^^
+[line 39] This match doesn't cover tools.Shape.Line(_)
+    match tools.Shape.Dot { tools.Shape.Dot => 1 };
+    ^^^^^
+[line 40] tools.Shape.Line holds 1 value (length: number), but this pattern has 0
+    match tools.Shape.Dot { tools.Shape.Line => 1, _ => 2 };
+                            ^^^^^^^^^^^^^^^^
+[line 41] tools is a module, so its functions can only be defined in its file, which is tools.slv
+    def tools.max(a: number) = a;
+        ^^^^^
+[line 43] Only structs have fields and methods, but this is a number
+      print(tools.limit);
+            ^^^^^
+[line 44] tools isn't a module here, so it has no types
+      def x: tools.Shape? = nil;
+             ^^^^^
+--- exit 65

@@ -1,0 +1,9 @@
+use b;
+use a;
+use shared { get };
+use a as again;
+print("main");
+print(b.name);
+print(a.name);
+print(again.name);
+print(get());

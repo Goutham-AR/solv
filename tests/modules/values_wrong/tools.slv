@@ -1,0 +1,4 @@
+pub def max(a: number, b: number) = if a > b { a } else { b };
+pub struct Pair<A, B> { a: A, b: B }
+pub enum Shape { Dot, Line(length: number) }
+pub def limit = 3;

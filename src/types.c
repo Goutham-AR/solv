@@ -156,6 +156,21 @@ static bool contains(Type* type, const Type* part, Walk* walk) {
 
 bool has_part(Type* type, const Type* part) { return contains(type, part, &(Walk){0}); }
 
+static Type* find_private(Type* type, Walk* walk) {
+    type = settled(type);
+    if (type->kind == TYPE_STRUCT || type->kind == TYPE_ENUM) {
+        const Naming* naming = type->as.declared.naming;
+        if (naming->is_private && naming->module->is_current) return type;
+    }
+    if (!enter(walk)) return NULL;
+    Type* found = NULL;
+    for (int i = 0; i < part_count(type) && found == NULL; i++) found = find_private(part_at(type, i), walk);
+    leave(walk);
+    return found;
+}
+
+Type* private_part(Type* type) { return find_private(type, &(Walk){0}); }
+
 static int count_parts(Type* type, int count, int depth) {
     type = settled(type);
     count++;
@@ -399,7 +414,7 @@ bool fits_as_key(Type* type) {
 bool is_value_type(Type* type) {
     switch (settled(type)->kind) {
     case TYPE_ERROR: case TYPE_NEVER: case TYPE_NOTHING: case TYPE_STRUCT_ITSELF: case TYPE_ENUM_ITSELF:
-    case TYPE_BUILT_IN:
+    case TYPE_BUILT_IN: case TYPE_MODULE_ITSELF:
         return false;
     default:
         return true;
@@ -411,19 +426,35 @@ bool is_value_type(Type* type) {
 /* Longer types end with "..." in a message. */
 #define TEXT_MAX 2000
 
-/* The name of something in the program. With `lines`, its line is added. */
-static void write_name(Text* text, const Token* name, bool lines) {
-    text_add(text, name->start, name->length);
-    if (!lines) return;
+/* Adds the line of a name, and the path if that is in another file. */
+static void write_line(Text* text, const Token* name, const ModuleName* module) {
     text_add_string(text, " (line ");
     text_add_number(text, name->line);
+    if (module != NULL && !module->is_current) {
+        text_add_string(text, " of ");
+        text_add_string(text, module->path);
+    }
     text_add_string(text, ")");
 }
 
-/* The name of a struct or enum. In the REPL, a later one can have the same. */
+void write_declared_name(Text* text, const Type* type) {
+    const Token*      name   = &type->as.declared.name;
+    const Naming*     naming = type->as.declared.naming;
+    const ModuleName* module = naming->module;
+    if (module != NULL && !module->is_current && !naming->is_taken) {
+        if (module->shown.length > 0) text_add(text, module->shown.start, module->shown.length);
+        else                          text_add_string(text, module->name);
+        text_add_string(text, ".");
+    }
+    text_add(text, name->start, name->length);
+}
+
+/* The name of a struct or enum. In the REPL, a later one can have the same. With `lines`, its line is added. */
 static void write_declared(Text* text, const Type* type, bool lines) {
-    if (*type->as.declared.is_replaced) text_add_string(text, "older ");
-    write_name(text, &type->as.declared.name, lines);
+    const Naming* naming = type->as.declared.naming;
+    if (naming->is_replaced) text_add_string(text, "older ");
+    write_declared_name(text, type);
+    if (lines) write_line(text, &type->as.declared.name, naming->module);
 }
 
 static void write_inside(Text* text, Type* type, bool lines, Walk* walk) {
@@ -439,7 +470,12 @@ static void write_inside(Text* text, Type* type, bool lines, Walk* walk) {
     case TYPE_BOOL:    text_add_string(text, "bool");    break;
     case TYPE_NIL:     text_add_string(text, "nil");     break;
     case TYPE_ANY:     text_add_string(text, "any");     break;
-    case TYPE_PARAMETER: write_name(text, &type->as.parameter.name, lines); break;
+    case TYPE_PARAMETER: {
+        const Token* name = &type->as.parameter.name;
+        text_add(text, name->start, name->length);
+        if (lines) write_line(text, name, NULL);
+        break;
+    }
     case TYPE_OPTIONAL: {
         /* Without brackets, the '?' would belong to what the function gives back. */
         bool brackets = settled(type->as.not_nil)->kind == TYPE_FUNCTION;
@@ -492,9 +528,9 @@ static void write_inside(Text* text, Type* type, bool lines, Walk* walk) {
 void write_type(Text* text, Type* type, bool lines) { write_inside(text, type, lines, &(Walk){0}); }
 
 /* "a " or "an ". A single letter is read as in the alphabet: an S, a U. */
-static void write_article(Text* text, const Token* name) {
-    const char* with_n = name->length == 1 ? "AEFHILMNORSX" : "AEIOUaeiou";
-    text_add_string(text, strchr(with_n, name->start[0]) != NULL ? "an " : "a ");
+static void write_article(Text* text, const char* name, int length) {
+    const char* with_n = length == 1 ? "AEFHILMNORSX" : "AEIOUaeiou";
+    text_add_string(text, strchr(with_n, name[0]) != NULL ? "an " : "a ");
 }
 
 void describe_type(Text* text, Type* type, bool lines) {
@@ -516,12 +552,17 @@ void describe_type(Text* text, Type* type, bool lines) {
     case TYPE_MAP:      text_add_string(text, "a map of type ");      break;
     case TYPE_FUNCTION: text_add_string(text, "a function of type "); break;
     case TYPE_STRUCT: case TYPE_ENUM:
-        if (*type->as.declared.is_replaced) text_add_string(text, "an ");
-        else                                write_article(text, &type->as.declared.name);
+        if (type->as.declared.naming->is_replaced) {
+            text_add_string(text, "an ");
+        } else {
+            Text name = {.pool = text->pool};
+            write_declared_name(&name, type);
+            write_article(text, name.chars, name.length);
+        }
         if (!has_gaps(type)) break;
         write_declared(text, type, lines); /* no more is known about it */
         return;
-    case TYPE_PARAMETER: write_article(text, &type->as.parameter.name); break;
+    case TYPE_PARAMETER: write_article(text, type->as.parameter.name.start, type->as.parameter.name.length); break;
     case TYPE_ANY:      text_add_string(text, "an "); break;
     default:            text_add_string(text, "a "); break;
     }

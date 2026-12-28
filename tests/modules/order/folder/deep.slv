@@ -1,0 +1,4 @@
+use shared; // from the folder of the main file, not from this one
+print("deep");
+shared.add("deep");
+pub def name = "deep";

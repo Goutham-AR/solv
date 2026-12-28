@@ -32,6 +32,7 @@ typedef struct {
     bool       has_self;      /* whether the first parameter is `self` */
     int        upvalue_count; /* how many variables of enclosing functions it captures */
     ObjString* name; /* NULL for the top-level script and for functions without a name */
+    ObjString* path; /* of the file it is in, or NULL for the main file and the REPL */
     ByteCode   bytecode;
 } ObjFunction;
 

@@ -1,0 +1,7 @@
+pub def best: number? = nil;
+pub struct Box { x: number? }
+pub def box = Box { x: 1 };
+pub def maybe: (def() -> number)? = nil;
+pub def full: number? = 5;
+pub def filled: number? = nil;
+filled = 6;

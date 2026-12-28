@@ -1,0 +1,96 @@
+=== repl
+--- stdout
+>>> shapes runs
+>>> 4
+>>> >>> 9
+>>> 3
+>>> >>> >>> >>> >>> >>> >>> >>> >>> helper runs
+1
+>>> stops runs
+>>> >>> >>> stops runs
+>>> 1
+>>> >>> 25
+>>> >>> >>> >>> >>> 6
+>>> >>> >>> 1
+>>> >>> >>> >>> >>> >>> 7
+>>> 4
+>>> 7
+>>> 7
+>>> 5
+>>> 1
+>>> >>> 5
+>>> >>> >>> 1
+>>> >>> 16
+>>> >>> >>> 8
+>>> 
+--- stderr
+[line 1] Error at 'use': 'use' has to come first, before all other code
+[line 1] There is nothing called old
+    use shapes; print(old);
+                      ^^^
+[line 1 of syntax.slv] Error at ';': Expect expression
+[line 1] There is nothing called broken
+    print(broken);
+          ^^^^^^
+[line 1] There is nothing called syntax
+    print(syntax.x);
+          ^^^^^^
+[line 2 of types.slv] '+' adds two numbers or two strings. The left side is a number, but this is nil
+    pub def x = 1 + nil;
+                    ^^^
+[line 1] There is nothing called broken
+    print(broken);
+          ^^^^^^
+[line 1] There is nothing called helper
+    print(helper.y);
+          ^^^^^^
+There is no position 4 in a list of length 1
+[line 4 of stops.slv] in script
+[line 1] There is nothing called broken
+    print(broken);
+          ^^^^^^
+[line 1] There is nothing called stops
+    print(stops.x);
+          ^^^^^
+There is no position 4 in a list of length 1
+[line 4 of stops.slv] in script
+[line 1] There is no file missing.slv
+    use missing; def broken = 1;
+        ^^^^^^^
+[line 1] e must be a Circle, but this is an other.Circle
+    def e: Circle = other.Circle { r: 1 };
+                    ^^^^^^^^^^^^^^^^^^^^^
+[line 1] f must be a Circle, but this is a shapes.Circle
+    def f: Circle = c;
+                    ^
+[line 1] g must be a number, but this is a shapes.Circle
+    def g: number = other.make();
+                    ^^^^^^^^^^^^
+[line 1] h must be a number, but this is a shapes.Circle
+    def h: number = c;
+                    ^
+[line 1] Only structs have fields and methods, but this is a number
+    print(shapes.Circle { r: 1 }.r);
+          ^^^^^^
+[line 1] i must be a number, but this is a s.Circle
+    def i: number = c;
+                    ^
+[line 2 of confused.slv] x must be a number, but this is a shapes.Circle
+    pub def x: number = other.make();
+                        ^^^^^^^^^^^^
+[line 1] This can be nil, so check that before using '+'. A check only counts for a variable, so copy this to one first, or use match
+    def before = 1; if s.limit != nil { print(s.limit + 1); }
+                                              ^^^^^^^
+[line 1] There is nothing called nothing in other.slv
+    use other; def f() = other.nothing;
+                               ^^^^^^^
+[line 1] s is a module, so its functions can only be defined in its file, which is shapes.slv
+    use shapes as s; def s.x() = 1;
+                         ^
+[line 1] There is no struct called c
+    def c.x() = 1;
+        ^
+[line 1] Methods of Circle can only be added in its file, which is shapes.slv
+    use shapes { Circle }; def Circle.x() = 1;
+                               ^^^^^^
+--- exit 0

@@ -1,0 +1,22 @@
+use tools;
+use tools as;
+use;
+use tools.;
+use tools { };
+use tools { max as m };
+use tools { max } as t;
+use "tools";
+use tools
+print(1);
+use tools;
+{ use tools; pub def x = 1; }
+pub use tools;
+pub print(1);
+pub 3;
+pub def() = 1;
+pub pub def y = 1;
+def f() { pub struct S {} }
+if true { pub def z = 1; }
+def use() = 1;
+def x = pub + 1;
+print(tools.use);

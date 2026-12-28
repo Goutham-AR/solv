@@ -1,0 +1,48 @@
+struct A { x: number }
+struct B { x: number }
+struct C { x: number }
+struct D { x: number }
+struct E { x: number }
+struct F { x: number }
+struct G { x: number }
+struct H { x: number }
+struct I { x: number }
+struct J<T> { x: T }
+enum K { One }
+enum L { One }
+struct M { x: number }
+struct Fine { x: number }
+pub struct Open { x: number }
+
+pub def takes(a: A) {}
+pub def takes_again(a: A) {} // the message above is enough
+pub def gives() = B { x: 1 };
+pub def variable = [C { x: 1 }];
+pub def optional: D? = nil;
+pub def takes_function(f: def() -> {string: E}) {}
+pub struct Field { f: F, open: Open }
+pub struct Default { g = G { x: 1 } }
+pub enum Variant { Empty, Full(open: Open, h: H) }
+pub def Open.method(self, i: I) {}
+pub def Open.gives(self) = J { x: Open { x: 1 } };
+pub def K.no_type_needed() = 1;
+pub def with_enum() = L.One;
+pub def inside(x: Open?) = [{ "a": M { x: 1 } }];
+
+// None of these can be seen in other files.
+def private(f: Fine) = f;
+struct PrivateToo { f: Fine }
+def Open.private(self) = Fine { x: 1 };
+pub def uses_inside(open: Open) = private(Fine { x: open.x }).x;
+
+struct N { x: number }
+struct O<T> { x: T }
+struct P { x: number }
+pub struct Twice { n: N }
+pub struct TwiceAgain { n: N } // the message above is enough
+pub def nested() = O { x: P { x: 1 } };
+pub def in_block() { struct Q { x: number } def q = Q { x: 1 }; }
+pub def struct_in_block = if true { struct R { x: number } [R { x: 1 }] } else { [] };
+pub def enum_in_block = if true { enum T { One } [T.One] } else { [] };
+pub def function_in_block(x: number) = if x > 0 { struct U { x: number } U { x: 1 }.x } else { 0 };
+private(Fine { x: 1 }); { struct V { x: number } def v = V { x: 1 }; print(v); }

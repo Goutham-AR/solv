@@ -1,0 +1,2 @@
+pub def x: number = "text";
+pub def y = [];

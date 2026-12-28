@@ -1,0 +1,6 @@
+use games.chess;
+def board = chess.Board { cells: [1, 2] };
+print(board.at(1));
+def look(i: number) = board.at(i);
+chess.each([0, 1, 2], def(i) = look(i));
+print("never");

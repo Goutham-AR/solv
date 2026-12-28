@@ -1,0 +1,2 @@
+use more.other;
+pub def x = other.get([1]);

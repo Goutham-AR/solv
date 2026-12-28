@@ -1,0 +1,13 @@
+--- stdout
+main.slv: no type errors
+--- stderr
+--- exit 0
+=== run
+--- stdout
+b
+2
+["<one>", "<two>"]
+6
+3
+--- stderr
+--- exit 0

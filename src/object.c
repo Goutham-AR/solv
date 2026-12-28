@@ -53,6 +53,7 @@ ObjFunction* new_function(Heap* heap) {
     function->has_self      = false;
     function->upvalue_count = 0;
     function->name          = NULL;
+    function->path          = NULL;
     bytecode_init(&function->bytecode);
     return function;
 }

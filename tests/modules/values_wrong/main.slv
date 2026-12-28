@@ -1,0 +1,45 @@
+use tools;
+
+def a = tools;
+print(tools);
+tools;
+tools();
+print(tools + 1);
+print(tools[0]);
+print((tools).limit);
+print([tools]);
+tools = 1;
+tools.limit.x;
+def b: tools = nil;
+def c: tools.max = nil;
+def d: tools.Pair = nil;
+def e: tools.Pair<number> = nil;
+def f: tools.Shape<number> = tools.Shape.Dot;
+def g: nowhere.Pair = nil;
+def h: a.Pair = nil;
+def i = tools { x: 1 };
+def j = tools.max { x: 1 };
+print(tools.Pair);
+print(tools.Shape);
+print(tools.Pair { a: 1 });
+tools.Pair(1, 2);
+tools.Shape(1);
+tools.limit(1);
+print(tools.max(1));
+print(tools.max(1, "a"));
+print(tools.Shape.Line);
+print(tools.Shape.Circle);
+match tools.Shape.Dot {
+  tools.Dot => 1,
+  tools.max.Dot => 2,
+  tools.Shape.Circle => 3,
+  nowhere.Shape.Dot => 4,
+  _ => 5,
+};
+match tools.Shape.Dot { tools.Shape.Dot => 1 };
+match tools.Shape.Dot { tools.Shape.Line => 1, _ => 2 };
+def tools.max(a: number) = a;
+def test(tools: number) {
+  print(tools.limit);
+  def x: tools.Shape? = nil;
+}

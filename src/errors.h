@@ -21,6 +21,6 @@ typedef struct {
 void error_list_add(Heap* heap, ErrorList* list, Token token, const char* message);
 void error_list_free(Heap* heap, ErrorList* list);
 bool errors_equal(const Error* a, const Error* b); /* the same error in the same place */
-void error_list_print(const ErrorList* list);
+void error_list_print(const ErrorList* list, const char* path); /* the path of a module, or NULL */
 
 #endif /* SOLV_ERRORS_H */

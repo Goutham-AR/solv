@@ -1,0 +1,1 @@
+pub def get(list: [number]) = list[3];

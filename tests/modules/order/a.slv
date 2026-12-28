@@ -1,0 +1,5 @@
+use shared;
+use folder.deep;
+print("a");
+shared.add("a");
+pub def name = "from a";

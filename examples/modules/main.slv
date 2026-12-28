@@ -1,0 +1,43 @@
+// =============================================
+//  A program in several files, in solv
+// =============================================
+
+// Each file is a module. Its path starts at the folder of this file, which is the
+// main one: the one that solv was started with.
+use shapes;                   // shapes.slv
+use games.chess;              // games/chess.slv, used as chess
+use games.chess as board;     // the same module with another name
+use tools { largest, Pair };  // only these two names, without tools
+
+// What a module has defined with pub comes after its name
+def c = shapes.Circle { r: 2 };
+print(c.area());                    // 12.56
+print(shapes.unit().area());        // 3.14
+
+// Its structs and enums are types like any others
+def bigger(c: shapes.Circle) = shapes.Circle { r: c.r + 1 };
+print(bigger(c).r);                 // 3
+
+def describe(shape: shapes.Shape) = match shape {
+  shapes.Shape.Round(circle) if circle.r > 5 => "large",
+  shapes.Shape.Round(_)                      => "round",
+  shapes.Shape.Square(_)                     => "square",
+};
+print(describe(shapes.Shape.Round(c)));     // round
+print(describe(shapes.Shape.Square(3)));    // square
+
+// Names that `use` takes out of a module stand for themselves
+print(largest([3, 9, 4]));                  // 9
+def score = Pair { first: "Ann", second: 3 };
+print(score.first);                         // Ann
+
+// Only the file of a variable can change it, but others see the new value
+print(chess.moves);                         // 0
+chess.move("e2", "e4");
+board.move("e7", "e5");
+print(chess.moves);                         // 2
+print(board.last());                        // Pair {first: "e7", second: "e5"}
+
+// A parameter or a variable of a block can hide a module, as it hides any other name
+def twice(shapes: number) = shapes * 2;
+print(twice(4));                            // 8

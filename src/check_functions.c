@@ -432,21 +432,23 @@ static const Token* name_of(const Node* node) {
     return node->type == NODE_VARIABLE || node->type == NODE_GET_FIELD ? &node->as.name : NULL;
 }
 
+/* Reports that a struct or enum itself can't be called. */
+static Type* report_not_called(Checker* c, const char* start, int length, const TypeInfo* info) {
+    const Token* name = shown(c, info);
+    Text         text = {.pool = &c->pool};
+    add_text(&text, is_enum(info) ? "%N is an enum, so its values are created with the name of a variant, which comes after a '.'"
+                                  : "%N is a struct, so its values are created with their fields: %N { ... }", name, name);
+    report_text(c, start, length, &text);
+    return simple_type(TYPE_ERROR);
+}
+
 /* `left(...)`. */
 Type* call_value(Checker* c, const Node* node, Type* left, const Want* want) {
     const Node* callee = node->left;
     left               = settled(left);
     if (left->kind == TYPE_BUILT_IN) return call_built_in(c, node, left->as.built_in);
-    if (left->kind == TYPE_STRUCT_ITSELF) {
-        const Token* name = &left->as.declared.name;
-        report(c, callee, "%N is a struct, so its values are created with their fields: %N { ... }", name, name);
-        left = simple_type(TYPE_ERROR);
-    }
-    if (left->kind == TYPE_ENUM_ITSELF) {
-        const Token* name = &left->as.declared.name;
-        report(c, callee, "%N is an enum, so its values are created with the name of a variant, which comes after a '.'", name);
-        left = simple_type(TYPE_ERROR);
-    }
+    if (left->kind == TYPE_STRUCT_ITSELF || left->kind == TYPE_ENUM_ITSELF)
+        left = report_not_called(c, callee->start, callee->length, left->as.declared.info);
     left = never_nil(c, callee, finish(c, callee, left, &ANY_VALUE), "calling it", NULL);
     if (left->kind == TYPE_FUNCTION) {
         const Variable* variable = callee->type == NODE_VARIABLE ? find_variable(c, &callee->as.name) : NULL;
@@ -471,21 +473,37 @@ Type* invoke_method(Checker* c, const Node* node, Type* left, const Want* want) 
         Function*      method  = find_method(info, name);
         const Variant* variant = find_variant(info->type, name);
         if (itself && variant != NULL) return variant_value(c, node, info, variant, want);
+        if (method != NULL && !can_use_method(c, method, name)) {
+            other_arguments(c, node->as.parts.first);
+            return simple_type(TYPE_ERROR);
+        }
         if (method != NULL && method->has_self != itself) {
             Made made = use_method(c, node, method, itself ? NULL : left);
             return call_function(c, node, &made, name, itself ? 0 : 1, want);
         }
         if (method != NULL) {
-            if (itself) report_token(c, name, "%N has self, so it is called on a value and not on %N itself", name, &info->name);
+            if (itself) report_token(c, name, "%N has self, so it is called on a value and not on %N itself", name, shown(c, info));
             else        report_token(c, name, is_enum(info) ? "%N has no self, so it is called on the enum: %N.%N()"
                                                             : "%N has no self, so it is called on the struct: %N.%N()",
-                                     name, &info->name, name);
+                                     name, shown(c, info), name);
             other_arguments(c, node->as.parts.first);
             return simple_type(TYPE_ERROR);
         }
     }
-    /* A field can hold a function, too. */
-    Type* type = settled(get_field(c, node, left, &ANY_VALUE));
+    Type* type;
+    if (left->kind == TYPE_MODULE_ITSELF) {
+        Variable* variable = find_in_module(c, left->as.module, name);
+        type               = variable != NULL ? settled(type_of_variable(c, variable)) : simple_type(TYPE_ERROR);
+        if (variable != NULL && variable->function != NULL && type->kind == TYPE_FUNCTION) {
+            calls_code(c, node, &variable->function->code);
+            Made made = use_function(c, node, variable->function, NULL);
+            return call_function(c, node, &made, name, 0, want);
+        }
+        if (type->kind == TYPE_STRUCT_ITSELF || type->kind == TYPE_ENUM_ITSELF)
+            type = report_not_called(c, name->start, name->length, type->as.declared.info);
+    } else {
+        type = settled(get_field(c, node, left, &ANY_VALUE)); /* a field can hold a function, too */
+    }
     if (type->kind == TYPE_FUNCTION) {
         calls_code(c, node, NULL);
         Made made = {.type = type};
@@ -562,15 +580,19 @@ Variable* existing_variable(Checker* c, const Token* name) {
     return NULL;
 }
 
-Type* variable_use(Checker* c, const Node* node) {
-    Variable* variable = existing_variable(c, &node->as.name);
-    if (variable == NULL) return simple_type(TYPE_ERROR);
+/* The type of what `node` gets from a variable. */
+Type* value_of_variable(Checker* c, const Node* node, Variable* variable) {
     bool is_called = node->outer != NULL && node->outer->type == NODE_CALL;
     if (variable->function != NULL && !is_called) becomes_value(c, &variable->function->code);
     Type* type = settled(type_of_variable(c, variable));
     if (variable->function != NULL && !is_called) return use_function(c, node, variable->function, NULL).type;
     if (type->kind != TYPE_OPTIONAL || variable->tracked == NULL) return type;
     return flow_not_nil(&c->flow, variable->tracked, node->start) ? without_nil(type) : type;
+}
+
+Type* variable_use(Checker* c, const Node* node) {
+    Variable* variable = existing_variable(c, &node->as.name);
+    return variable != NULL ? value_of_variable(c, node, variable) : simple_type(TYPE_ERROR);
 }
 
 /* Whether a value of this type can be nil. After a mistake, the answer that leads to no other error. */
@@ -587,6 +609,12 @@ Type* assign(Checker* c, const Node* node) {
     const Token* name     = &node->as.name;
     Variable*    variable = existing_variable(c, name);
     Type*        type     = variable != NULL ? settled(type_of_variable(c, variable)) : simple_type(TYPE_ERROR);
+    if (variable != NULL && variable->use != NULL && !is_lost(type)) {
+        if (type->kind == TYPE_MODULE_ITSELF) report_token(c, name, "%N is a module, so it can't be changed", name);
+        else                                  report_outside(c, name, variable, variable->from);
+        type     = simple_type(TYPE_ERROR);
+        variable = NULL;
+    }
     if (type->kind == TYPE_STRUCT_ITSELF || type->kind == TYPE_ENUM_ITSELF || type->kind == TYPE_BUILT_IN) {
         report_token(c, name, type->kind == TYPE_BUILT_IN      ? "%N is built in, so it can't be changed"
                               : type->kind == TYPE_ENUM_ITSELF ? "%N is an enum, so it can't be changed"

@@ -25,7 +25,7 @@
       print(x + 1); // wrong
             ^
 [line 27] This can be nil, so check that before using '+'. A function can change g at any time, so copy it to another variable first and check that
-    def use() { if g != nil { ping(2); print(g + 1); } } // wrong
+    def try() { if g != nil { ping(2); print(g + 1); } } // wrong
                                              ^
 [line 30] This can be nil, so check that before using '+'. A function can change x at any time, so copy it to another variable first and check that
       if x != nil { S {}; print(x + 1); } // wrong

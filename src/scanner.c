@@ -95,7 +95,14 @@ static TokenType check_keyword(Scanner* s, int start, int length,
 
 static TokenType identifier_type(Scanner* s) {
     switch (s->start[0]) {
-    case 'a': return check_keyword(s, 1, 2, "nd",    TokenAnd);
+    case 'a':
+        if (s->current - s->start > 1) {
+            switch (s->start[1]) {
+            case 'n': return check_keyword(s, 2, 1, "d", TokenAnd);
+            case 's': return check_keyword(s, 2, 0, "",  TokenAs);
+            }
+        }
+        break;
     case 'd': return check_keyword(s, 1, 2, "ef",    TokenDef);
     case 'e':
         if (s->current - s->start > 1) {
@@ -131,9 +138,11 @@ static TokenType identifier_type(Scanner* s) {
         }
         break;
     case 'o': return check_keyword(s, 1, 1, "r",     TokenOr);
+    case 'p': return check_keyword(s, 1, 2, "ub",    TokenPub);
     case 'r': return check_keyword(s, 1, 5, "eturn", TokenReturn);
     case 's': return check_keyword(s, 1, 5, "truct", TokenStruct);
     case 't': return check_keyword(s, 1, 3, "rue",   TokenTrue);
+    case 'u': return check_keyword(s, 1, 2, "se",    TokenUse);
     case 'w': return check_keyword(s, 1, 4, "hile",  TokenWhile);
     }
     return TokenIdentifier;

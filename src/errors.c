@@ -18,10 +18,12 @@ bool errors_equal(const Error* a, const Error* b) {
     return a->token.start == b->token.start && a->message == b->message;
 }
 
-void error_list_print(const ErrorList* list) {
+void error_list_print(const ErrorList* list, const char* path) {
     for (int i = 0; i < list->count; i++) {
         const Token* token = &list->items[i].token;
-        fprintf(stderr, "[line %d] Error", token->line);
+        fprintf(stderr, "[line %d", token->line);
+        if (path != NULL) fprintf(stderr, " of %s", path);
+        fprintf(stderr, "] Error");
         if (token->type == TokenEof) {
             fprintf(stderr, " at end");
         } else if (token->type != TokenError) {

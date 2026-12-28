@@ -1,0 +1,5 @@
+print("before");
+def list = [1];
+def get(i: number) = list[i];
+pub def x = get(5);
+print("after");

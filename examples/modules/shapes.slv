@@ -1,0 +1,14 @@
+// Without pub, only this file sees a name
+def pi = 3.14;
+
+pub struct Circle { r: number }
+
+// Methods can only be added here, in the file of their struct, and need a pub of their own
+pub def Circle.area(self) = pi * self.r * self.r;
+
+pub enum Shape {
+  Round(circle: Circle),
+  Square(side: number),
+}
+
+pub def unit() = Circle { r: 1 };

@@ -28,11 +28,28 @@ typedef enum {
     TYPE_STRUCT_ITSELF,
     TYPE_ENUM_ITSELF,
     TYPE_BUILT_IN,
+    TYPE_MODULE_ITSELF,
 } TypeKind;
 
 typedef enum { BUILT_IN_PRINT, BUILT_IN_PUSH, BUILT_IN_LEN, BUILT_IN_HAS } BuiltIn;
 
 typedef struct Type Type;
+
+/* A file that others use, as messages show it. */
+typedef struct {
+    const char* name;  /* as in "games.chess" */
+    const char* path;
+    Token       shown; /* the name that it has in the file that is checked now. No text if there is none. */
+    bool        is_current; /* it is that file itself */
+} ModuleName;
+
+/* What messages have to add to the name of a struct or enum. */
+typedef struct {
+    const ModuleName* module; /* the file that it is from, or NULL for the main file and the REPL */
+    bool              is_taken;    /* the file that is checked now has it without the name of the module */
+    bool              is_private;  /* other files can't use it, and this wasn't reported yet */
+    bool              is_replaced; /* a later line in the REPL has defined its name again */
+} Naming;
 
 /* A variant of an enum. */
 typedef struct {
@@ -59,7 +76,7 @@ struct Type {
         struct {
             struct TypeInfo* info; /* the checker's */
             Token            name;
-            const bool*      is_replaced; /* whether a later line in the REPL has defined the name again */
+            const Naming*    naming;
             Variant*         variants; /* of an enum */
             int              variant_count;
             int              level;    /* that of the scope that no value can leave, see leaves_block() */
@@ -89,6 +106,7 @@ struct Type {
             Type*       next;   /* in all_unknown */
         } unknown;
         BuiltIn built_in;
+        struct CheckedModule* module; /* MODULE_ITSELF: the checker's */
     } as;
 };
 
@@ -186,6 +204,12 @@ bool fits_as_key(Type* type);
 
 /* Whether it is that of a value, and not that of nothing, of a name or of an error. */
 bool is_value_type(Type* type);
+
+/* The first struct or enum in it that only the current file can use, or NULL. */
+Type* private_part(Type* type);
+
+/* Adds the name of a struct or enum as the current file has to write it. */
+void write_declared_name(Text* text, const Type* type);
 
 /* Adds it as a program would write it. With `lines`, the lines of structs are added. */
 void write_type(Text* text, Type* type, bool lines);

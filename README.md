@@ -32,7 +32,8 @@ bin/solv                      # reads and runs one line after the other
 ctest --test-dir build        # runs the tests
 ```
 
-If there is a mistake in a type, nothing of the program runs, and the exit code is 65:
+If there is a mistake in a type, in any file of the program, nothing of it runs, and the exit
+code is 65:
 
 ```
 [line 1] '+' adds two numbers or two strings. The left side is a number, but this is a string
@@ -153,8 +154,54 @@ def describe(x: any) = match x {
 
 `print(x)`, `len(x)` for lists, maps and strings, `push(list, x)` and `has(map, key)`.
 
+### Modules
+
+Each file is a module. What stands after `pub` can be used in other files, and everything else
+is private to its file. Methods need a `pub` of their own.
+
+```
+// shapes.slv
+def pi = 3.14;
+pub struct Circle { r: number }
+pub def Circle.area(self) = pi * self.r * self.r;
+```
+
+`use` stands at the top of a file, before all other code:
+
+```
+// main.slv
+use shapes;               // shapes.slv, next to main.slv
+use games.chess;          // games/chess.slv, used as chess
+use games.go as board;    // with another name
+use tools { max, Pair };  // takes single names out, and only those
+
+def bigger(c: shapes.Circle) = shapes.Circle { r: c.r + 1 };
+print(max(bigger(shapes.Circle { r: 1 }).area(), 5));
+```
+
+- Paths start at the folder of the main file, also inside modules. Names that start with `std`
+  belong to Solv.
+- The code of a module runs once, before that of the first file that uses it. Files can't use
+  each other in a circle.
+- All fields of a `pub` struct and all variants of a `pub` enum can be used. A type that isn't
+  `pub` can't be part of something that is.
+- Other files can read a `pub` variable, but only its own file can change it. Methods can only
+  be added in the file of their struct or enum.
+- What a file uses isn't passed on to the files that use it.
+
+Errors in other files than the main one tell which file they are in:
+
+```
+[line 3 of games/chess.slv] ...
+```
+
+[examples/modules](examples/modules) is a program in several files.
+
 ## The REPL
 
 Each line is checked before it runs, and one with an error changes nothing. The next lines
 know the types of those before them. Defining a name again makes a new variable, function,
 struct or enum, and functions from before that keep using the old one.
+
+`use` works there, too, and its paths start at the current folder. If a module has an error,
+the line changes nothing.

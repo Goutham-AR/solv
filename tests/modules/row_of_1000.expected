@@ -1,0 +1,9 @@
+--- stdout
+main.slv: no type errors
+--- stderr
+--- exit 0
+=== run
+--- stdout
+1000
+--- stderr
+--- exit 0

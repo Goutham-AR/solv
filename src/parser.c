@@ -53,6 +53,8 @@ typedef struct {
     int              block_depth;    /* how many blocks */
     int              function_depth; /* how many functions, or structs with their defaults */
     int              pattern_names;  /* how many names patterns have introduced so far */
+    bool             has_modules;    /* whether a name can be followed by one in that module, see parse() */
+    bool             uses_ended;     /* whether there was other code, so that no `use` can follow */
 } Parser;
 
 typedef Node* (*PrefixFn)(Parser* p, bool can_assign);
@@ -82,6 +84,7 @@ static Node* parse_list(Parser* p, bool can_assign);
 static Node* parse_map(Parser* p, bool can_assign);
 static Node* parse_index(Parser* p, Node* left, bool can_assign);
 static Node* parse_dot(Parser* p, Node* left, bool can_assign);
+static Node* any_statement(Parser* p);
 
 /* ── Forward declarations for blocks, which expressions can contain ── */
 static Node* block(Parser* p);
@@ -121,6 +124,7 @@ static const ParseRule rules[] = {
     [TokenString]       = {parse_string,   NULL,         PREC_NONE},
     [TokenNumber]       = {parse_number,   NULL,         PREC_NONE},
     [TokenAnd]          = {NULL,           parse_and,    PREC_AND},
+    [TokenAs]           = {NULL,           NULL,         PREC_NONE},
     [TokenElse]         = {NULL,           NULL,         PREC_NONE},
     [TokenEnum]         = {NULL,           NULL,         PREC_NONE},
     [TokenFalse]        = {parse_literal,  NULL,         PREC_NONE},
@@ -131,10 +135,12 @@ static const ParseRule rules[] = {
     [TokenNeeds]        = {NULL,           NULL,         PREC_NONE},
     [TokenNil]          = {parse_literal,  NULL,         PREC_NONE},
     [TokenOr]           = {NULL,           parse_or,     PREC_OR},
+    [TokenPub]          = {NULL,           NULL,         PREC_NONE},
     [TokenReturn]       = {NULL,           NULL,         PREC_NONE},
     [TokenStruct]       = {NULL,           NULL,         PREC_NONE},
     [TokenTrue]         = {parse_literal,  NULL,         PREC_NONE},
     [TokenDef]          = {parse_function, NULL,         PREC_NONE},
+    [TokenUse]          = {NULL,           NULL,         PREC_NONE},
     [TokenWhile]        = {NULL,           NULL,         PREC_NONE},
     [TokenError]        = {NULL,           NULL,         PREC_NONE},
     [TokenEof]          = {NULL,           NULL,         PREC_NONE},
@@ -304,10 +310,14 @@ static NodeList types(Parser* p) {
     return list;
 }
 
-/* `Name` or `Name<A, B>`, after the name. */
+/* `Name` or `Name<A, B>`, after the name, which can also be that of a module and `.Name`. */
 static Node* name_type(Parser* p) {
     Node* node    = new_node_here(p, NODE_NAME_TYPE);
     node->as.name = last_token(p);
+    if (p->has_modules && parser_match(p, TokenDot)) {
+        node->as.module = node->as.name;
+        node->as.name   = consume_name(p, "Expect the name of a type after '.'");
+    }
     if (parser_match(p, TokenLess)) {
         node->as.parts = types(p);
         consume_greater(p, "Expect ',' or '>' after type");
@@ -589,6 +599,9 @@ static Node* parse_dot(Parser* p, Node* left, bool can_assign) {
     } else if (parser_match(p, TokenLeftParen)) {
         node->type     = NODE_INVOKE;
         node->as.parts = arguments(p);
+    } else if (p->has_modules && left->type == NODE_VARIABLE && p->current.type == TokenLeftBrace &&
+               p->nesting > p->header_nesting) {
+        return struct_value(p, finish(p, node));
     }
     return finish(p, node);
 }
@@ -750,11 +763,16 @@ static Node* variant_place(Parser* p, bool in_pipe) {
     return bare_name(p);
 }
 
-/* The rest of `Enum.variant` or `Enum.variant(pattern, ...)`, from '.'. */
+/* The rest of `Enum.variant` or `Enum.variant(pattern, ...)`, from '.'. A module can come first. */
 static Node* variant_pattern(Parser* p, bool in_pipe) {
     Node* node = new_pattern(p, NODE_VARIANT_PATTERN);
     parser_advance(p);
     node->as.pattern.name = consume_name(p, "Expect variant name after '.'");
+    if (p->has_modules && parser_match(p, TokenDot)) {
+        node->as.pattern.module = node->as.pattern.before;
+        node->as.pattern.before = node->as.pattern.name;
+        node->as.pattern.name   = consume_name(p, "Expect variant name after '.'");
+    }
     if (!parser_match(p, TokenLeftParen)) return finish(p, node);
 
     NodeList* places = &node->as.pattern.parts;
@@ -1017,6 +1035,8 @@ static Node* method_declaration(Parser* p, Node* node, Token type) {
     node->as.method.type    = type;
     node->as.method.dot     = last_token(p);
     node->as.method.name    = consume_name(p, "Expect method name after '.'");
+    if (p->has_modules && p->current.type == TokenDot)
+        error_at_current(p, "Methods can only be added in the file of their struct or enum");
     Token name              = type; /* `Name.method` as written, for stack traces */
     name.length             = (int)(p->previous.start + p->previous.length - type.start);
     node->as.method.function = named_function(p, &name);
@@ -1177,7 +1197,7 @@ static Node* for_statement(Parser* p) {
 static bool starts_statement(TokenType type) {
     switch (type) {
     case TokenStruct: case TokenEnum: case TokenDef: case TokenFor: case TokenIf:
-    case TokenMatch: case TokenWhile: case TokenReturn:
+    case TokenMatch: case TokenWhile: case TokenReturn: case TokenPub: case TokenUse:
         return true;
     default:
         return false;
@@ -1204,6 +1224,10 @@ static bool at_function_type(const Parser* p) {
 static void synchronize(Parser* p, int depth) {
     bool       closed = false; /* whether a '}' that may end the statement was just skipped */
     ErrorPlace place  = p->error_place;
+    /* In the middle of something, these are meant to be names, and the message about that is enough. */
+    if ((p->current.type == TokenUse || p->current.type == TokenPub) && p->previous.type != TokenSemiColon &&
+        p->previous.type != TokenRightBrace)
+        parser_advance(p);
     while (p->current.type != TokenEof) {
         if (p->previous.type == TokenColon && place == IN_SIGNATURE) place = IN_TYPE;
         if (p->previous.type == TokenEqual || p->previous.type == TokenNeeds) place = IN_CODE;
@@ -1220,7 +1244,74 @@ static void synchronize(Parser* p, int depth) {
     p->skipping   = false;
 }
 
+/* The names of `use tools { max, Pair }`, after '{'. */
+static NodeList used_names(Parser* p) {
+    NodeList list = {0};
+    do {
+        if (list.count > 0 && p->current.type == TokenRightBrace) break; /* after the last ',' */
+        Node* name    = new_node(p, NODE_NAME, &p->current);
+        name->as.name = consume_name(p, "Expect a name from the module");
+        node_list_add(&list, finish(p, name));
+        if (p->current.type == TokenAs)
+            error_at_current(p, "Only a module can get another name, as in use tools as other, and then other.max");
+    } while (parser_match(p, TokenComma));
+    parser_consume(p, TokenRightBrace, "Expect ',' or '}' after a name from the module");
+    return list;
+}
+
+/* `use games.chess`, with `as name` or `{ names }` after it, after 'use'. */
+static Node* use_statement(Parser* p) {
+    Node* node          = new_node_here(p, NODE_USE);
+    node->as.use.module = NO_MODULE;
+    if (p->uses_ended) error(p, "'use' has to come first, before all other code");
+    p->has_modules = true;
+    do {
+        Node* part    = new_node(p, NODE_NAME, &p->current);
+        part->as.name = consume_name(p, "Expect the name of a module");
+        node_list_add(&node->as.use.path, finish(p, part));
+    } while (parser_match(p, TokenDot));
+    node->as.use.name = last_token(p);
+    if (parser_match(p, TokenAs)) {
+        node->as.use.has_as = true;
+        node->as.use.name   = consume_name(p, "Expect a name after 'as'");
+    } else if (parser_match(p, TokenLeftBrace)) {
+        node->as.use.names = used_names(p);
+    }
+    parser_consume(p, TokenSemiColon, "Expect ';' after 'use'");
+    return finish(p, node);
+}
+
+/* Whether the next tokens are 'def' and '(', so that a function without a name follows. */
+static bool at_nameless_function(const Parser* p) {
+    Scanner scanner = p->scanner; /* a copy, to look ahead */
+    return p->current.type == TokenDef && scanner_scan_token(&scanner).type == TokenLeftParen;
+}
+
+/* A definition after 'pub'. */
+static Node* pub_statement(Parser* p) {
+    if (p->block_depth > 0) error(p, "'pub' can only be used at the top level, because other files can't see what is inside a block");
+    switch (p->current.type) {
+    case TokenUse:
+        error_at_current(p, "'pub' can't pass on what a file uses, so the other file needs a 'use' of its own");
+        parser_advance(p);
+        return use_statement(p);
+    case TokenDef: case TokenStruct: case TokenEnum:
+        if (at_nameless_function(p)) error_at_current(p, "A function needs a name after 'pub'");
+        p->uses_ended = true;
+        Node* node    = any_statement(p);
+        node->is_pub  = true;
+        return node;
+    default:
+        error_at_current(p, "Expect 'def', 'struct' or 'enum' after 'pub'");
+        p->uses_ended = true;
+        return new_node_here(p, NODE_MISSING);
+    }
+}
+
 static Node* any_statement(Parser* p) {
+    if (parser_match(p, TokenUse)) return use_statement(p);
+    if (parser_match(p, TokenPub)) return pub_statement(p);
+    p->uses_ended = true;
     if (parser_match(p, TokenDef)) {
         if (p->current.type != TokenLeftParen) return def_declaration(p);
         /* A function without a name is a value. */
@@ -1295,11 +1386,31 @@ static Node* required_block(Parser* p, const char* error_msg) {
     return new_node_here(p, NODE_MISSING);
 }
 
-Node* parse(NodeArena* arena, const char* source, ErrorList* known, ErrorList* errors) {
-    Parser p = {.arena = arena, .errors = errors, .known = known, .header_nesting = -1};
-    scanner_init(&p.scanner, source);
-    p.current = (Token){.type = TokenEof, .start = "", .length = 0, .line = 1};
-    parser_advance(&p);
+/* Gets the parser to the first token of a program. */
+static void start(Parser* p, const char* source) {
+    p->header_nesting = -1;
+    scanner_init(&p->scanner, source);
+    p->current = (Token){.type = TokenEof, .start = "", .length = 0, .line = 1};
+    parser_advance(p);
+}
+
+Node* parse_uses(NodeArena* arena, const char* source) {
+    ErrorList known = {0}, errors = {0};
+    Parser    p     = {.arena = arena, .errors = &errors, .known = &known};
+    start(&p, source);
+    Node* uses = new_node(&p, NODE_BLOCK, &p.current);
+    while (p.current.type == TokenUse) {
+        int   count = errors.count;
+        Node* node  = statement(&p);
+        if (errors.count == count) node_list_add(&uses->as.parts, node);
+    }
+    error_list_free(arena->heap, &errors);
+    return finish(&p, uses);
+}
+
+Node* parse(NodeArena* arena, const char* source, bool has_modules, ErrorList* known, ErrorList* errors) {
+    Parser p = {.arena = arena, .errors = errors, .known = known, .has_modules = has_modules};
+    start(&p, source);
 
     Node* program = new_node(&p, NODE_BLOCK, &p.current);
     while (!parser_match(&p, TokenEof)) {

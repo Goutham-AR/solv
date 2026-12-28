@@ -49,11 +49,11 @@ typedef enum {
     NODE_NAME_PATTERN,    /* name */
     NODE_VALUE_PATTERN,   /* low: a NUMBER, STRING or LITERAL */
     NODE_RANGE_PATTERN,   /* low, high: a NUMBER, or NULL for an open end, inclusive */
-    NODE_VARIANT_PATTERN, /* before: the name of the enum, name: that of the variant, parts: patterns */
+    NODE_VARIANT_PATTERN, /* module, before: the name of the enum, name: that of the variant, parts: patterns */
     NODE_EITHER_PATTERN,  /* parts: the patterns between the '|' */
     NODE_TYPE_PATTERN,    /* name, or '_', and type: a NAME_TYPE */
 
-    /* Statements */
+    /* Statements. At the top level, a definition also has is_pub. */
     NODE_EXPRESSION_STATEMENT, /* value, has_semicolon */
     NODE_RETURN,               /* value: NULL if there is none */
     NODE_WHILE,                /* loop: condition, body */
@@ -66,10 +66,11 @@ typedef enum {
     NODE_FIELD,                /* name, annotation, at: the '=', value: the default, or NULL if there is none */
     NODE_ENUM,                 /* name, type_parameters, parts: VARIANT */
     NODE_VARIANT,              /* name, parts: a NAME for each value it holds */
-    NODE_NAME,                 /* name, annotation. A parameter or type parameter, too */
+    NODE_NAME,                 /* name, annotation. A parameter, type parameter or part of a `use`, too */
+    NODE_USE,                  /* use */
 
     /* Types. A MISSING can be in place of any of them. Only the type checker uses them. */
-    NODE_NAME_TYPE,     /* name, parts: the types in '<' and '>' */
+    NODE_NAME_TYPE,     /* module, name, parts: the types in '<' and '>' */
     NODE_LIST_TYPE,     /* value: the type of the elements */
     NODE_MAP_TYPE,      /* key, value: the types of those */
     NODE_FUNCTION_TYPE, /* parts: the types of the parameters, value: that of the result, or NULL */
@@ -77,6 +78,9 @@ typedef enum {
 } NodeType;
 
 typedef struct Node Node;
+
+/* In place of the number of a module: that of the main file, and of one that isn't found. */
+#define NO_MODULE (-1)
 
 typedef struct {
     Node* first;
@@ -101,6 +105,7 @@ struct Node {
     int         length;
     Token       last; /* the token it ends with, whose line its last instructions get */
     Node*       next; /* in the NodeList that this is in */
+    bool        is_pub; /* whether a definition has a 'pub' in front, so that other files can use it */
     /*
      * An expression such as `a + b + c` or `a.b().c` can be any number of nodes
      * deep to the left. `outer` is the way back up from `left`, so that visiting
@@ -113,6 +118,7 @@ struct Node {
         struct {
             TokenType op;
             Token     name;
+            Token     module;          /* the name of the module that `name` is in, before a '.', or no text */
             Token     at;
             Node*     key;
             Node*     value;
@@ -131,6 +137,7 @@ struct Node {
         struct {
             Token    before; /* the last token before the pattern, or the first name in it */
             Token    pipe;   /* the '|' in front, unless it is the first in an EITHER_PATTERN */
+            Token    module; /* the name of the module that the enum is in, or no text */
             Token    name;
             Node*    low;
             Node*    high;
@@ -164,6 +171,13 @@ struct Node {
             Node* list;
             Node* body;
         } loop;
+        struct {
+            NodeList path;   /* a NAME for each part, as in `games.chess` */
+            bool     has_as; /* whether it gets another name */
+            Token    name;   /* what the file calls the module: the last part of the path, or the name after 'as' */
+            NodeList names;  /* a NAME for each one between '{' and '}'. Then the file has only these, and not `name`. */
+            int      module; /* the number of the module, or NO_MODULE as long as it isn't found */
+        } use;
     } as;
 };
 

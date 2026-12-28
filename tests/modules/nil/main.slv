@@ -1,0 +1,16 @@
+use later;
+use state;
+use state { best, set };
+print(best);
+set(3);
+print(best);
+print(state.best);
+def now = best;
+if now != nil { print(now + 1); }
+match state.best { nil => print("none"), x => print(x + 2) }
+print((best or 0) + 1);
+set(nil);
+print(best == state.best and best == nil);
+// Nothing that is known in the other file counts here, so these can be compared with nil.
+print(state.full == nil or state.filled == nil);
+print(later.is_full());

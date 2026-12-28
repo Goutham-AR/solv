@@ -206,6 +206,8 @@ static void add_advice(const Checker* c, Text* text, const Node* node) {
     const Token*    name     = &node->as.name;
     const Variable* variable = find_variable(c, name);
     const Tracked*  tracked  = variable != NULL ? variable->tracked : NULL;
+    if (variable != NULL && variable->from != NULL)
+        add_text(text, ". The code of its file can change %N at any time, so copy it to another variable first and check that", name);
     if (tracked == NULL) return;
     if (tracked->changed_elsewhere)
         add_text(text, ". A function can change %N at any time, so copy it to another variable first and check that", name);
@@ -280,16 +282,21 @@ Type* or_nil(Checker* c, Type* type, bool can_be_nil) {
 /* Checks what an expression gives against what its place needs. Returns an error type after reporting one. */
 Type* finish(Checker* c, const Node* node, Type* type, const Want* want) {
     type = settled(type);
+    if (type->kind == TYPE_MODULE_ITSELF) {
+        const Token* name = &node->as.name;
+        report(c, node, "%N is a module and not a value. What it defines comes after a '.', as in %N.name", name, name);
+        return simple_type(TYPE_ERROR);
+    }
     if (want->use == DROPPED) return type;
     switch (type->kind) {
     case TYPE_STRUCT_ITSELF: {
-        const Token* name = &type->as.declared.name;
+        const Token* name = shown(c, type->as.declared.info);
         report(c, node, "%N is the struct itself and not a value. It can only create one, as in %N { ... }, "
                         "or call a function, as in %N.name()", name, name, name);
         return simple_type(TYPE_ERROR);
     }
     case TYPE_ENUM_ITSELF: {
-        const Token* name = &type->as.declared.name;
+        const Token* name = shown(c, type->as.declared.info);
         report(c, node, "%N is the enum itself and not a value. Its values are its variants, which come after a '.'", name);
         return simple_type(TYPE_ERROR);
     }
@@ -479,14 +486,20 @@ static Type* named_type(Checker* c, const Node* node) {
     int          i         = 0;
     for (const Node* part = node->as.parts.first; part != NULL; part = part->next) arguments[i++] = written_type(c, part);
 
-    Type*           built_in  = built_in_type(name);
-    const TypeName* type_name = built_in == NULL ? find_type_name(c, name) : NULL;
-    if (built_in == NULL && type_name == NULL) {
-        report_token(c, name, "There is no type called %N", name);
+    bool            in_module = node->as.module.length > 0;
+    Type*           built_in  = in_module ? NULL : built_in_type(name);
+    const TypeName* type_name = in_module || built_in != NULL ? NULL : find_type_name(c, name);
+    const TypeInfo* info      = in_module ? type_in_module(c, &node->as.module, name) : type_name != NULL ? type_name->info : NULL;
+    if (in_module && info == NULL) return simple_type(TYPE_ERROR);
+    if (in_module) name = shown(c, info);
+    if (!in_module && built_in == NULL && type_name == NULL) {
+        const Variable* variable = find_variable(c, name);
+        bool is_module = variable != NULL && variable->type != NULL && is_kind(variable->type, TYPE_MODULE_ITSELF);
+        report_token(c, name, is_module ? "%N is a module and not a type. Its types come after a '.', as in %N.Name"
+                                        : "There is no type called %N", name, name);
         return simple_type(TYPE_ERROR);
     }
-    if (built_in == NULL && type_name->info == NULL) type_name->type->as.parameter.is_used = true;
-    const TypeInfo* info   = built_in == NULL ? type_name->info : NULL;
+    if (type_name != NULL && info == NULL) type_name->type->as.parameter.is_used = true;
     int             needed = info != NULL ? info->scope->parameter_count : 0;
     if (given > 0 && needed == 0) {
         report(c, node, "%N has no type parameters, so no '<' can follow", name);

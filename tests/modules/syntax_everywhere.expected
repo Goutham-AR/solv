@@ -1,0 +1,10 @@
+--- stdout
+--- stderr
+[line 1 of shared.slv] Error at ';': Expect ')' after expression
+[line 2 of a.slv] Error at '=': Expect parameter name
+[line 3 of a.slv] Error at ';': Expect expression
+[line 2] There is no file missing.slv
+    use missing;
+        ^^^^^^^
+[line 3] Error at ';': Expect expression
+--- exit 65

@@ -1,0 +1,41 @@
+use shapes;
+use shapes as again;
+use helpers { help, nothing };
+use shapes as third;
+
+print(shapes.pi);
+print(shapes.twice(2));
+print(shapes.missing);
+shapes.missing(1, 2);
+print(shapes.Secret { x: 1 });
+def a: shapes.Secret? = nil;
+def b: [shapes.Hidden] = [];
+print(shapes.Hidden.One);
+def c = shapes.Circle { r: 2 };
+print(c.area());
+print(c.half());
+print(shapes.Circle.zero());
+print(shapes.Circle.one().r);
+def f = shapes.Circle.zero;
+print(shapes.Shape.flat());
+print(shapes.helpers);
+print(shapes.help());
+def d: shapes.helpers = nil;
+match shapes.Shape.Flat {
+  shapes.Shape.Round(x) => print(x.r),
+  shapes.Hidden.One => print(1),
+  shapes.Missing.One => print(2),
+  _ => print(3),
+}
+match a {
+  x: shapes.Secret => print(1),
+  _ => print(2),
+}
+
+// Only the file itself can change what it defines.
+print(shapes.count);
+shapes.count = 5;
+shapes.add = nil;
+shapes.Circle = 1;
+shapes.pi = 4;
+again.count = again.count + 1;

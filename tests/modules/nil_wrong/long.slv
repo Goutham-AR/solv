@@ -1,0 +1,6 @@
+// What is known about a variable must not depend on where its file and this one are in memory. This file is loaded
+// after state.slv, like after.slv, and is much longer than both. So one of the two is behind state.slv in memory with
+// the usual ways to give out memory, whether those keep pieces of different sizes apart or not. Without that, a mistake
+// here would only be noticed now and then.
+use state;
+pub def sum = state.full + 1;

@@ -1,0 +1,3 @@
+// A module in the REPL is a whole file: no later line changes what is in it.
+use state;
+print(state.next());

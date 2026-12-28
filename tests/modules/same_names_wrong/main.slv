@@ -1,0 +1,23 @@
+use a;
+use b as other;
+use a { Point };
+use d;
+
+struct Hidden { x: number }
+struct Color { x: number }
+def p: a.Point = other.origin();
+def q: Point = other.origin();
+def r: other.Point = a.origin();
+def s: Color = a.red();
+def t: other.Color = Color { x: 1 };
+def u: [a.Point] = [other.origin()];
+other.show(a.origin());
+print(a.origin() == other.origin());
+match a.red() { other.Color.Red => 1, _ => 2 };
+match a.red() { a.Color.Red => 1 };
+def i: number = d.item();
+d.show(p);
+def j: string = Color { x: 1 };
+if true { a.origin() } else { other.origin() };
+def z = [a.origin(), other.origin()];
+{ struct Point { y: number } def v: Point = a.origin(); }

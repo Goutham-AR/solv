@@ -1,0 +1,6 @@
+pub struct Point { x: number }
+pub enum Color { Red, Green }
+pub def origin() = Point { x: 0 };
+pub def red() = Color.Red;
+pub def show(p: Point) = p.x;
+struct Hidden { x: number }

@@ -1,0 +1,4 @@
+pub def max(a: number, b: number) = if a > b { a } else { b };
+pub struct Pair<A, B> { a: A, b: B }
+pub def Pair.first(self) = self.a;
+pub def first<T>(list: [T]) -> T? { if len(list) == 0 { return nil; } list[0] }

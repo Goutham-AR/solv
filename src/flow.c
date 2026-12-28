@@ -174,8 +174,8 @@ static int compare_variables(const void* a, const void* b) {
     return compare_places((*(Tracked* const*)a)->name, (*(Tracked* const*)b)->name);
 }
 
-void flow_init(Flow* flow, Heap* heap, Pool* pool, bool is_repl) {
-    *flow      = (Flow){.heap = heap, .pool = pool, .is_repl = is_repl, .top_level.is_top_level = true};
+void flow_init(Flow* flow, Heap* heap, Pool* pool) {
+    *flow      = (Flow){.heap = heap, .pool = pool, .top_level.is_top_level = true};
     flow->here = &flow->top_level;
 }
 
@@ -189,8 +189,9 @@ static void keep_name(Flow* flow, Visible name) {
     flow->earlier[flow->earlier_count++] = name;
 }
 
-void flow_start(Flow* flow, const Node* program) {
+void flow_start(Flow* flow, const Node* program, bool is_line) {
     flow_undo(flow, 0);
+    flow->is_line         = is_line;
     flow->new_value_count = 0;
     flow->variable_count  = 0;
 
@@ -199,13 +200,13 @@ void flow_start(Flow* flow, const Node* program) {
     for (const Node* node = program->as.parts.first; node != NULL; node = node->next) {
         if (!defines_name(node)) continue;
         define(&w, &node->as.name);
-        w.names[w.count - 1].variable->is_open = flow->is_repl;
+        w.names[w.count - 1].variable->is_open = flow->is_line;
     }
     for (const Node* node = program->as.parts.first; node != NULL; node = node->next) {
         w.statement = node;
         walk(&w, node);
     }
-    for (int i = 0; flow->is_repl && i < w.count; i++) keep_name(flow, w.names[i]);
+    for (int i = 0; flow->is_line && i < w.count; i++) keep_name(flow, w.names[i]);
     FREE_ARRAY(flow->heap, Visible, w.names, w.capacity);
     if (flow->variable_count > 0)
         qsort(flow->variables, (size_t)flow->variable_count, sizeof(Tracked*), compare_variables);

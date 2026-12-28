@@ -1,0 +1,4 @@
+// The errors in a file that can be read come out, too.
+use nowhere;
+use Games.missing;
+pub def x = 1;

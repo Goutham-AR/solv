@@ -1,0 +1,11 @@
+pub struct Stack<T> { items: [T] = [] }
+pub def Stack.push(self, item: T) { push(self.items, item); }
+pub def Stack.top(self) -> T? = if len(self.items) == 0 { nil } else { self.items[len(self.items) - 1] };
+pub def Stack.of(item: T) -> Stack<T> = Stack { items: [item] };
+pub enum Tree<T> { Leaf, Fork(left: Tree<T>, value: T, right: Tree<T>) }
+pub def map<A, B>(list: [A], f: def(A) -> B) -> [B] {
+  def result: [B] = [];
+  for item in list { push(result, f(item)); }
+  result
+}
+pub def first<T>(list: [T]) = list[0];

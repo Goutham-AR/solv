@@ -1,0 +1,30 @@
+--- stdout
+--- stderr
+[line 3] Each element of this list must be a string, but this is a number
+    def a: stack.Stack<string> = stack.Stack { items: [1] };
+                                                       ^
+[line 6] item must be a number, but this is a string
+    b.push("a");
+           ^^^
+[line 7] Stack needs a type after it, as in Stack<number>
+    def c: Stack = Stack {};
+           ^^^^^
+[line 8] Nothing tells what T of Tree stands for here. Write its type, as in def t: stack.Tree<number> = stack.Tree.Leaf
+    def d = stack.Tree.Leaf;
+            ^^^^^^^^^^^^^^^
+[line 9] '+' adds two numbers or two strings. The left side is a number, but this is a string
+    def e = stack.map([1], def(x) = x + "a");
+                                        ^^^
+[line 10] Nothing tells what this empty list holds. Write its type, as in def names: [string] = []
+    def f = stack.first([]);
+                        ^^
+[line 11] This match doesn't cover stack.Tree.Fork(_, _, _)
+    match stack.Tree.Fork(stack.Tree.Leaf, 1, stack.Tree.Leaf) { stack.Tree.Leaf => 1 };
+    ^^^^^
+[line 13] A running program can't tell the types of what is inside the struct Stack, because it has type parameters. Put it in a variant of an enum of your own, and match that
+    match g { x: stack.Stack => 1, stack.Tree.Leaf => 2, _ => 3 };
+              ^^^^^^^^^^^^^^
+[line 13] A running program can't tell the types of what is inside the enum stack.Tree, because it has type parameters. Put it in a variant of an enum of your own, and match that
+    match g { x: stack.Stack => 1, stack.Tree.Leaf => 2, _ => 3 };
+                                   ^^^^^^^^^^^^^^^
+--- exit 65

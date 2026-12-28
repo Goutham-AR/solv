@@ -1,0 +1,3 @@
+use shapes;
+pub struct Circle { r: number }
+pub def make() = shapes.Circle { r: 5 };

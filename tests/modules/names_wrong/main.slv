@@ -1,0 +1,13 @@
+use shapes;
+use more.shapes;
+use shapes { Circle, unit };
+use more.shapes { Circle, limit };
+use print;
+use shapes as print_all;
+use shapes as len;
+
+def unit = 1;
+struct limit {}
+def print_all() {}
+def Circle.new() = 1;
+print(unit, limit);

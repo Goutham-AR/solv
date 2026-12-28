@@ -8,6 +8,7 @@
 
 static int run_file(VM* vm, const char* filename) {
     const char* source = read_text_file(filename);
+    session_open(&vm->session, filename);
     Result      result = interpret(vm, source);
     free((void*)source);
     if (result == RESULT_COMPILE_ERROR) return 65;
@@ -21,6 +22,7 @@ static int check_file(const char* filename) {
     heap_init(&heap);
     Session session;
     session_init(&session, &heap, false);
+    session_open(&session, filename);
     bool correct = session_compile(&session, source) != NULL;
     session_free(&session);
     heap_free(&heap);

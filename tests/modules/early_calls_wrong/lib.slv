@@ -1,0 +1,3 @@
+pub def run(f: def() -> number) = f();
+pub struct Lazy { f: def() -> number }
+pub def Lazy.get(self) = self.f();

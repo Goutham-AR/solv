@@ -1,0 +1,39 @@
+--- stdout
+--- stderr
+[line 1] There is no file missing.slv
+    use missing;
+        ^^^^^^^
+[line 2] There is no file upper.slv, but there is Upper.slv. Upper and lower case have to be the same
+    use upper;
+        ^^^^^
+[line 3] There is no folder games, but there is Games. Upper and lower case have to be the same
+    use games.chess;
+        ^^^^^^^^^^^
+[line 4] There is no file Games/Chess.slv, but there is Games/chess.slv. Upper and lower case have to be the same
+    use Games.Chess;
+        ^^^^^^^^^^^
+[line 6] There is no file nowhere/chess.slv
+    use nowhere.chess;
+        ^^^^^^^^^^^^^
+[line 7] There is no file Games.slv
+    use Games;
+        ^^^^^
+[line 8] folder.slv is not a file
+    use folder;
+        ^^^^^^
+[line 2 of inside.slv] There is no file nowhere.slv
+    use nowhere;
+        ^^^^^^^
+[line 3 of inside.slv] There is no file Games/missing.slv
+    use Games.missing;
+        ^^^^^^^^^^^^^
+[line 11] There is no module std.math yet. Names starting with std belong to Solv
+    use std.math;
+        ^^^^^^^^
+[line 12] There is no module std yet. Names starting with std belong to Solv
+    use std;
+        ^^^
+[line 13] There is no file standard.slv
+    use standard;
+        ^^^^^^^^
+--- exit 65

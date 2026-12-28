@@ -1,0 +1,4 @@
+use helper;
+print("stops runs");
+pub def list = [1];
+pub def x = list[4];

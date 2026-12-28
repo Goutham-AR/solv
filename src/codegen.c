@@ -88,6 +88,7 @@ static Local* new_local(Generator* g) {
 /* Emitted code goes to a new function until end_function(). Its Compiler has to be freed after that. */
 static ObjFunction* begin_function(Generator* g) {
     ObjFunction* function = new_function(g->heap);
+    function->path        = g->globals->path;
     Compiler*    compiler = ALLOCATE(g->heap, Compiler, 1);
     *compiler             = (Compiler){.enclosing = g->compiler, .function = function, .stack_height = 1};
     g->compiler           = compiler;
@@ -384,6 +385,26 @@ static void get_variable(Generator* g, const Token* name) {
     emit_opcode_and_operand(g, variable.get_op, variable.arg);
 }
 
+/* The number of the module that a name stands for here, or NO_MODULE. Any variable of a block hides that. */
+static int find_module(Generator* g, const Token* name) {
+    for (Compiler* compiler = g->compiler; compiler != NULL; compiler = compiler->enclosing) {
+        if (find_local(compiler, name) != NULL) return NO_MODULE;
+    }
+    return globals_find_module(g->globals, name->start, name->length);
+}
+
+static void get_from_module(Generator* g, int module, const Token* name) {
+    ObjGlobal* global = globals_find_in(g->globals, module, name->start, name->length);
+    emit_opcode_and_operand(g, OP_GET_GLOBAL, make_constant(g, OBJ_VAL(global)));
+}
+
+/* Pushes a struct or enum, whose name can come after that of a module. */
+static void get_type(Generator* g, const Token* module_name, const Token* name) {
+    int module = module_name->length > 0 ? find_module(g, module_name) : NO_MODULE;
+    if (module != NO_MODULE) get_from_module(g, module, name);
+    else                     get_variable(g, name);
+}
+
 /* ── Scope helpers ── */
 
 static void begin_scope(Generator* g) { g->compiler->scope_depth++; }
@@ -645,7 +666,10 @@ static bool is_typed_name(const Node* node) {
 static void type_pattern(Generator* g, const Node* node) {
     const Token* type = &node->as.pattern.type->as.name;
     at(g, *type);
-    if (token_is(type, "number")) {
+    if (node->as.pattern.type->as.module.length > 0) {
+        get_type(g, &node->as.pattern.type->as.module, type);
+        emit_opcode(g, OP_IS_OF_TYPE);
+    } else if (token_is(type, "number")) {
         emit_opcode_and_operand(g, OP_IS_SIMPLE, SIMPLE_NUMBER);
     } else if (token_is(type, "string")) {
         emit_opcode_and_operand(g, OP_IS_SIMPLE, SIMPLE_STRING);
@@ -685,7 +709,7 @@ static void variant_pattern(Generator* g, const Node* node, JumpList* fails) {
     int             variant = g->compiler->stack_height - 1;
     const NodeList* places  = &node->as.pattern.parts;
     at(g, node->as.pattern.before);
-    get_variable(g, &node->as.pattern.before);
+    get_type(g, &node->as.pattern.module, &node->as.pattern.before);
     at(g, node->as.pattern.name);
     emit_opcode_and_operand(g, OP_IS_VARIANT, identifier_constant(g, &node->as.pattern.name));
     emit_byte(g, (u8)places->count);
@@ -969,11 +993,41 @@ static void expression_after_left(Generator* g, const Node* node) {
     at(g, node->last);
 }
 
+/* Compiles an expression whose `left` is a module, which is no value and so not on the stack. */
+static void expression_after_module(Generator* g, const Node* node, int module) {
+    at(g, node->as.name);
+    switch (node->type) {
+    case NODE_GET_FIELD:
+        get_from_module(g, module, &node->as.name);
+        break;
+    case NODE_INVOKE: {
+        get_from_module(g, module, &node->as.name);
+        u8 arg_count = arguments(g, node);
+        emit_opcode_and_operand(g, OP_CALL, arg_count);
+        break;
+    }
+    default: /* the checker accepts nothing else */
+        emit_opcode(g, OP_NIL);
+        expression_after_left(g, node);
+        break;
+    }
+    at(g, node->last);
+}
+
 static void expression(Generator* g, const Node* node) {
     const Node* part = node;
     while (part->left != NULL) part = part->left;
-    for (; part != node; part = part->outer) expression_after_left(g, part);
-    expression_after_left(g, node);
+    int module = part != node && part->type == NODE_VARIABLE ? find_module(g, &part->as.name) : NO_MODULE;
+    if (module != NO_MODULE) {
+        part = part->outer;
+        expression_after_module(g, part, module);
+    } else {
+        expression_after_left(g, part);
+    }
+    while (part != node) {
+        part = part->outer;
+        expression_after_left(g, part);
+    }
 }
 
 /* ── Statements ── */
@@ -1187,7 +1241,7 @@ static bool statement(Generator* g, const Node* node) {
     case NODE_DEF_METHOD:   method_declaration(g, node);   break;
     case NODE_STRUCT:       struct_declaration(g, node);   break;
     case NODE_ENUM:         enum_declaration(g, node);     break;
-    default: /* missing */
+    default: /* missing, or a `use`, for which globals_start() has done everything */
         break;
     }
     at(g, node->last);
@@ -1236,12 +1290,12 @@ static void mark_generator_roots(Heap* heap, void* owner) {
         heap_mark_object(heap, (Obj*)c->function);
 }
 
-ObjFunction* generate(Globals* globals, const Node* program, bool parsed, ErrorList* errors) {
+ObjFunction* generate(Globals* globals, const Node* program, const char* path, bool parsed, ErrorList* errors) {
     Heap*      heap  = globals->heap;
     Generator  g     = {.heap = heap, .globals = globals, .errors = errors, .had_error = !parsed};
     RootSource roots = {.mark = mark_generator_roots, .owner = &g};
     heap_add_roots(heap, &roots);
-    globals_start(globals, program);
+    globals_start(globals, program, path);
 
     begin_function(&g);
     for (const Node* part = program->as.parts.first; part != NULL; part = part->next) {

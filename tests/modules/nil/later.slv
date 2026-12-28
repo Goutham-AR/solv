@@ -1,0 +1,2 @@
+use state;
+pub def is_full() = state.full != nil and state.filled != nil;

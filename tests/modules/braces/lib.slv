@@ -1,0 +1,6 @@
+pub def yes = true;
+pub def list = [1, 2];
+pub def x = 1;
+pub struct S { ok: bool, x: number }
+pub def make() = S { ok: true, x: 1 };
+pub enum E { One, Two }

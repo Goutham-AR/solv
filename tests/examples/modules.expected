@@ -1,0 +1,19 @@
+--- stdout
+main.slv: no type errors
+--- stderr
+--- exit 0
+=== run
+--- stdout
+12.56
+3.14
+3
+round
+square
+9
+Ann
+0
+2
+Pair {first: "e7", second: "e5"}
+8
+--- stderr
+--- exit 0

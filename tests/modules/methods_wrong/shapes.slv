@@ -1,0 +1,3 @@
+pub struct Circle { r: number }
+pub enum Shape { One, Two }
+pub def Circle.get(self) = self.r;

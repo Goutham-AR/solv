@@ -1,0 +1,25 @@
+--- stdout
+main.slv: no type errors
+--- stderr
+--- exit 0
+=== run
+--- stdout
+12.56
+3
+3.14
+1
+box
+chess
+2
+361
+4
+1
+a
+2
+1
+two
+circle
+box
+circle board other
+--- stderr
+--- exit 0

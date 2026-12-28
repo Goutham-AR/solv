@@ -1,0 +1,6 @@
+use a;
+use itself;
+use e;
+use main;
+use b;
+print("never");

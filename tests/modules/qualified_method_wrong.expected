@@ -1,0 +1,6 @@
+--- stdout
+--- stderr
+[line 2] Error at '.': Methods can only be added in the file of their struct or enum
+[line 3] Error at '.': Methods can only be added in the file of their struct or enum
+[line 5] Error at end: Expect ';' after expression
+--- exit 65

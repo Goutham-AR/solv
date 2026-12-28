@@ -68,7 +68,7 @@ typedef struct {
 typedef struct {
     Heap*       heap;
     Pool*       pool;
-    bool        is_repl;
+    bool        is_line;    /* the program is a line of the REPL, which sees those before it and is seen by later ones */
     Visible*    earlier;    /* what the lines before this one define at the top level */
     int         earlier_count;
     int         earlier_capacity;
@@ -86,14 +86,14 @@ typedef struct {
     int         stamp;
 } Flow;
 
-void flow_init(Flow* flow, Heap* heap, Pool* pool, bool is_repl);
+void flow_init(Flow* flow, Heap* heap, Pool* pool);
 void flow_free(Flow* flow);
 
 /*
- * Goes through a program to find which variables get new values, and where. In the
- * REPL, it is the next line, and what was known after the last one is forgotten.
+ * Goes through a program to find which variables get new values, and where. What was
+ * known after the last one is forgotten. `is_line` tells that it is a line of the REPL.
  */
-void flow_start(Flow* flow, const Node* program);
+void flow_start(Flow* flow, const Node* program, bool is_line);
 
 /* The variable defined at `name`, or NULL if that isn't in the source. */
 Tracked* flow_find(const Flow* flow, const Token* name);

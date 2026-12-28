@@ -240,6 +240,7 @@ static bool statement(Checker* c, const Node* node) {
     case NODE_DEF_METHOD:   method_declaration(c, node);   break;
     case NODE_STRUCT:
     case NODE_ENUM:         type_declaration(c, node);     break;
+    case NODE_USE: break; /* see add_used() */
     default:
         cannot_check(c, node);
         break;
@@ -269,11 +270,14 @@ static void collect_type_name(Checker* c, const Node* node) {
     info->node        = node;
     info->scope       = type_name->scope;
     info->defaults    = (Code){.start = node->start};
+    info->module      = c->module;
+    info->is_in_block = c->scope != &c->globals;
+    if (c->module != NULL) info->naming = (Naming){.module = &c->module->name, .is_private = !node->is_pub};
     info->type        = type;
     type->kind        = is_enum ? TYPE_ENUM : TYPE_STRUCT;
     type->as.declared.info  = info;
     type->as.declared.name  = info->name;
-    type->as.declared.is_replaced = &info->is_replaced;
+    type->as.declared.naming = &info->naming;
     type->as.declared.level = c->scope->enum_level;
     type->as.declared.arguments      = type_name->scope->parameters;
     type->as.declared.argument_count = type_name->scope->parameter_count;
@@ -340,6 +344,10 @@ static TypeName* type_of_method(Checker* c, const Node* node) {
         report_token(c, name, "%N is a type parameter, so it can't have methods", name);
         return NULL;
     }
+    if (type_name != NULL && type_name->info->module != c->module) {
+        report_token(c, name, "Methods of %N can only be added in its file, which is %s", name, type_name->info->module->name.path);
+        return NULL;
+    }
     type_name = find_type_name_in(c->scope, name);
     if (type_name != NULL && (!in_this_program(c, type_name->node->start) || type_name->node->start < node->start)) return type_name;
     if (type_name != NULL) {
@@ -348,7 +356,11 @@ static TypeName* type_of_method(Checker* c, const Node* node) {
         return NULL;
     }
     type_name = find_type_name(c, name);
-    if (type_name == NULL)
+    const Variable* variable = find_variable(c, name);
+    if (type_name == NULL && variable != NULL && variable->type != NULL && is_kind(variable->type, TYPE_MODULE_ITSELF))
+        report_token(c, name, "%N is a module, so its functions can only be defined in its file, which is %s", name,
+                     settled(variable->type)->as.module->name.path);
+    else if (type_name == NULL)
         report_token(c, name, "There is no struct called %N", name);
     else
         report_token(c, name, is_enum(type_name->info)
@@ -388,36 +400,21 @@ static void collect_method(Checker* c, const Node* node) {
 }
 
 /* Takes away what a name meant in an earlier line of the REPL. The code of that line goes on using it. */
-static void replace_earlier(Checker* c, const Token* name) {
+void replace_earlier(Checker* c, const Token* name) {
     for (Variable** link = &c->globals.variables; *link != NULL; link = &(*link)->next) {
         if (in_this_program(c, (*link)->name.start) || !identifiers_equal(&(*link)->name, name)) continue;
+        show_names(c, false); /* it can be the name of a module, or from one */
         *link = (*link)->next;
+        show_names(c, true);
         break;
     }
     for (TypeName** link = &c->globals.type_names; *link != NULL; link = &(*link)->next) {
         TypeName* type_name = *link;
         if (in_this_program(c, type_name->name.start) || !identifiers_equal(&type_name->name, name)) continue;
-        type_name->info->is_replaced = true;
+        if (type_name->info->module == c->module) type_name->info->naming.is_replaced = true;
         if (type_name == c->earlier_types) c->earlier_types = type_name->next;
         *link = type_name->next;
         break;
-    }
-}
-
-/* Adds the name that a top-level statement defines, before any code is checked. */
-static void collect_global(Checker* c, const Node* node) {
-    const Token* name  = &node->as.name;
-    if (c->program > 1) replace_earlier(c, name);
-    Variable*    other = find_in_scope(&c->globals, name);
-    bool built_in      = find_in_scope(&c->built_ins, name) != NULL;
-    if (built_in)           report_token(c, name, "%N is built in, so this needs another name", name);
-    else if (other != NULL) report_token(c, name, "%N is already defined on line %d", name, other->name.line);
-
-    Variable* variable  = add_variable(c, &c->globals, name, NULL);
-    variable->node      = node;
-    variable->ambiguous = built_in || other != NULL;
-    for (; other != NULL; other = other->next) {
-        if (identifiers_equal(&other->name, name)) other->ambiguous = true;
     }
 }
 
@@ -433,7 +430,7 @@ static void collect(Checker* c, const Node* node) {
     }
     for (const Node* part = node->as.parts.first; part != NULL; part = part->next) {
         bool is_type = part->type == NODE_STRUCT || part->type == NODE_ENUM;
-        if (is_global && defines_name(part)) collect_global(c, part);
+        if (is_global && defines_name(part)) add_global(c, &part->as.name, part);
         if (is_type) collect_type_name(c, part);
     }
     const TypeName* end = end_of_new_types(c);
@@ -644,12 +641,12 @@ static void complete_messages(Checker* c) {
 
 Checker* checker_new(Heap* heap, bool is_repl) {
     Checker* c       = ALLOCATE(heap, Checker, 1);
-    *c               = (Checker){.heap = heap};
+    *c               = (Checker){.heap = heap, .is_repl = is_repl};
     c->types.pool    = &c->pool;
     c->globals.outer = &c->built_ins;
     c->scope         = &c->globals;
     pool_init(&c->pool, heap);
-    flow_init(&c->flow, heap, &c->pool, is_repl);
+    flow_init(&c->flow, heap, &c->pool);
     add_built_in(c, "print", BUILT_IN_PRINT);
     add_built_in(c, "push",  BUILT_IN_PUSH);
     add_built_in(c, "len",   BUILT_IN_LEN);
@@ -665,29 +662,34 @@ void checker_free(Checker* c) {
     FREE_ARRAY(c->heap, Checker, c, 1);
 }
 
-/* What the last program had only for itself. */
-static void start_program(Checker* c, const Node* program, const char* source) {
+/* Forgets what the last program had only for itself, and adds the names that this one gets from others. */
+static void start_program(Checker* c, const Program* program) {
+    type_error_list_free(c->heap, &c->errors);
     c->program++;
-    c->source              = source;
-    c->source_end          = source + strlen(source);
-    c->earlier_types       = c->globals.type_names;
+    c->source              = program->source;
+    c->source_end          = program->source + strlen(program->source);
     c->types.first_unknown = NULL;
     c->types.last_unknown  = NULL;
     c->first_key_check     = NULL;
     c->last_key_check      = NULL;
     c->call_count          = 0;
-    flow_start(&c->flow, program);
+    flow_start(&c->flow, program->tree, c->is_repl && c->module == NULL);
+    add_used(c, program->tree);
+    c->earlier_types       = c->globals.type_names;
+    show_names(c, true);
 }
 
-bool checker_add(Checker* c, const Node* program, const char* source) {
-    assert(c->errors.count == 0);
-    start_program(c, program, source);
-    statements(c, program, &DROP);
+bool checker_add(Checker* c, const Program* program) {
+    if (program->module != NO_MODULE) enter_module(c, program);
+    start_program(c, program);
+    statements(c, program->tree, &DROP);
     check_unknown(c);
     check_keys(c);
     check_extended(c);
     check_early_calls(c);
+    if (c->module != NULL) check_pub(c, program->tree);
     complete_messages(c);
-    type_error_list_print(&c->errors, source);
+    type_error_list_print(&c->errors, program->source, program->path);
+    if (c->module != NULL) leave_module(c);
     return c->errors.count == 0;
 }

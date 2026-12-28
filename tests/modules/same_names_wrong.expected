@@ -1,0 +1,51 @@
+--- stdout
+--- stderr
+[line 3 of c.slv] wrong must be a number, but this is an Item
+    def wrong: number = Item { x: 1 };
+                        ^^^^^^^^^^^^^
+[line 8] p must be a Point, but this is an other.Point
+    def p: a.Point = other.origin();
+                     ^^^^^^^^^^^^^^
+[line 9] q must be a Point, but this is an other.Point
+    def q: Point = other.origin();
+                   ^^^^^^^^^^^^^^
+[line 10] r must be an other.Point, but this is a Point
+    def r: other.Point = a.origin();
+                         ^^^^^^^^^^
+[line 11] s must be a Color, but this is an a.Color
+    def s: Color = a.red();
+                   ^^^^^^^
+[line 12] t must be an other.Color, but this is a Color
+    def t: other.Color = Color { x: 1 };
+                         ^^^^^^^^^^^^^^
+[line 13] Each element of this list must be a Point, but this is an other.Point
+    def u: [a.Point] = [other.origin()];
+                        ^^^^^^^^^^^^^^
+[line 14] p must be an other.Point, but this is a Point
+    other.show(a.origin());
+               ^^^^^^^^^^
+[line 15] '==' compares two values of the same type. The left side is a Point, but this is an other.Point
+    print(a.origin() == other.origin());
+                        ^^^^^^^^^^^^^^
+[line 16] This pattern is for an other.Color, but the value here is an a.Color
+    match a.red() { other.Color.Red => 1, _ => 2 };
+                    ^^^^^^^^^^^^^^^
+[line 17] This match doesn't cover a.Color.Green
+    match a.red() { a.Color.Red => 1 };
+    ^^^^^
+[line 18] i must be a number, but this is a c.Item
+    def i: number = d.item();
+                    ^^^^^^^^
+[line 19] i must be a c.Item, but this is a Point
+    d.show(p);
+           ^
+[line 20] j must be a string, but this is a Color
+    def j: string = Color { x: 1 };
+                    ^^^^^^^^^^^^^^
+[line 22] Each element of this list must be a Point, like the first one, but this is an other.Point
+    def z = [a.origin(), other.origin()];
+                         ^^^^^^^^^^^^^^
+[line 23] v must be a Point (line 23), but this is a Point (line 1 of a.slv)
+    { struct Point { y: number } def v: Point = a.origin(); }
+                                                ^^^^^^^^^^
+--- exit 65

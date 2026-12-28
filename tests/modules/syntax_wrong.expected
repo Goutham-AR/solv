@@ -1,0 +1,23 @@
+--- stdout
+--- stderr
+[line 2] Error at ';': Expect a name after 'as'
+[line 3] Error at ';': Expect the name of a module
+[line 4] Error at ';': Expect the name of a module
+[line 5] Error at '}': Expect a name from the module
+[line 6] Error at 'as': Only a module can get another name, as in use tools as other, and then other.max
+[line 7] Error at 'as': Expect ';' after 'use'
+[line 8] Error at '"tools"': Expect the name of a module
+[line 10] Error at 'print': Expect ';' after 'use'
+[line 12] Error at 'use': 'use' has to come first, before all other code
+[line 12] Error at 'pub': 'pub' can only be used at the top level, because other files can't see what is inside a block
+[line 13] Error at 'use': 'pub' can't pass on what a file uses, so the other file needs a 'use' of its own
+[line 14] Error at 'print': Expect 'def', 'struct' or 'enum' after 'pub'
+[line 15] Error at '3': Expect 'def', 'struct' or 'enum' after 'pub'
+[line 16] Error at 'def': A function needs a name after 'pub'
+[line 17] Error at 'pub': Expect 'def', 'struct' or 'enum' after 'pub'
+[line 18] Error at 'pub': 'pub' can only be used at the top level, because other files can't see what is inside a block
+[line 19] Error at 'pub': 'pub' can only be used at the top level, because other files can't see what is inside a block
+[line 20] Error at 'use': Expect variable name.
+[line 21] Error at 'pub': Expect expression
+[line 22] Error at 'use': Expect a field or method name after '.'
+--- exit 65

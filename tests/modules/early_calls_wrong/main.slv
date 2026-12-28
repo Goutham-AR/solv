@@ -1,0 +1,7 @@
+use lib;
+struct A { x: number }
+def make() = A { x: 1 }.late() + A { x: 1 }.later();
+print(lib.run(make));
+def A.late(self) = self.x;
+print(lib.Lazy { f: make }.get());
+def A.later(self) = self.x;

@@ -1,0 +1,54 @@
+--- stdout
+--- stderr
+[line 17 of shapes.slv] takes is pub, but its type needs the struct A, which is private. Write pub in front of struct A, too
+    pub def takes(a: A) {}
+            ^^^^^
+[line 19 of shapes.slv] gives is pub, but its type needs the struct B, which is private. Write pub in front of struct B, too
+    pub def gives() = B { x: 1 };
+            ^^^^^
+[line 20 of shapes.slv] variable is pub, but its type needs the struct C, which is private. Write pub in front of struct C, too
+    pub def variable = [C { x: 1 }];
+            ^^^^^^^^
+[line 21 of shapes.slv] optional is pub, but its type needs the struct D, which is private. Write pub in front of struct D, too
+    pub def optional: D? = nil;
+            ^^^^^^^^
+[line 22 of shapes.slv] takes_function is pub, but its type needs the struct E, which is private. Write pub in front of struct E, too
+    pub def takes_function(f: def() -> {string: E}) {}
+            ^^^^^^^^^^^^^^
+[line 23 of shapes.slv] Field is pub with all that is in it, but the type of f needs the struct F, which is private. Write pub in front of struct F, too
+    pub struct Field { f: F, open: Open }
+                       ^
+[line 24 of shapes.slv] Default is pub with all that is in it, but the type of g needs the struct G, which is private. Write pub in front of struct G, too
+    pub struct Default { g = G { x: 1 } }
+                         ^
+[line 25 of shapes.slv] Variant is pub with all that is in it, but the type of Full needs the struct H, which is private. Write pub in front of struct H, too
+    pub enum Variant { Empty, Full(open: Open, h: H) }
+                              ^^^^
+[line 26 of shapes.slv] method is pub, but its type needs the struct I, which is private. Write pub in front of struct I, too
+    pub def Open.method(self, i: I) {}
+                 ^^^^^^
+[line 27 of shapes.slv] gives is pub, but its type needs the struct J, which is private. Write pub in front of struct J, too
+    pub def Open.gives(self) = J { x: Open { x: 1 } };
+                 ^^^^^
+[line 28 of shapes.slv] no_type_needed is pub, but its type needs the enum K, which is private. Write pub in front of enum K, too
+    pub def K.no_type_needed() = 1;
+              ^^^^^^^^^^^^^^
+[line 29 of shapes.slv] with_enum is pub, but its type needs the enum L, which is private. Write pub in front of enum L, too
+    pub def with_enum() = L.One;
+            ^^^^^^^^^
+[line 30 of shapes.slv] inside is pub, but its type needs the struct M, which is private. Write pub in front of struct M, too
+    pub def inside(x: Open?) = [{ "a": M { x: 1 } }];
+            ^^^^^^
+[line 41 of shapes.slv] Twice is pub with all that is in it, but the type of n needs the struct N, which is private. Write pub in front of struct N, too
+    pub struct Twice { n: N }
+                       ^
+[line 43 of shapes.slv] nested is pub, but its type needs the struct O, which is private. Write pub in front of struct O, too
+    pub def nested() = O { x: P { x: 1 } };
+            ^^^^^^
+[line 45 of shapes.slv] struct_in_block is pub, but its type needs the struct R, which is inside a block. Define R at the top level, with pub in front of it
+    pub def struct_in_block = if true { struct R { x: number } [R { x: 1 }] } else { [] };
+            ^^^^^^^^^^^^^^^
+[line 46 of shapes.slv] No value of T can get out of the block that T is in, because each time the block runs, it makes a new T
+    pub def enum_in_block = if true { enum T { One } [T.One] } else { [] };
+                                                     ^^^^^^^
+--- exit 65

@@ -29,7 +29,9 @@ static void print_stack_trace(const VM* vm) {
         const CallFrame*   frame       = &vm->frames[i];
         const ObjFunction* function    = frame->closure->function;
         size_t             instruction = (size_t)(frame->ip - function->bytecode.code - 1);
-        fprintf(stderr, "[line %d] in ", function->bytecode.lines[instruction]);
+        fprintf(stderr, "[line %d", function->bytecode.lines[instruction]);
+        if (function->path != NULL) fprintf(stderr, " of %s", function->path->chars);
+        fprintf(stderr, "] in ");
         if (i == 0)                      fprintf(stderr, "script\n");
         else if (function->name == NULL) fprintf(stderr, "anonymous function\n");
         else                             fprintf(stderr, "%s()\n", function->name->chars);
@@ -996,7 +998,7 @@ void vm_init(VM* vm, bool is_repl) {
     define_native(vm, "push",  2, native_push);
     define_native(vm, "len",   1, native_len);
     define_native(vm, "has",   2, native_has);
-    globals_accept(&vm->session.globals);
+    globals_accept_built_in(&vm->session.globals);
 }
 
 void vm_free(VM* vm) {
@@ -1019,6 +1021,14 @@ Result run_script(VM* vm, ObjFunction* script) {
 }
 
 Result interpret(VM* vm, const char* source) {
-    ObjFunction* script = session_compile(&vm->session, source);
-    return script == NULL ? RESULT_COMPILE_ERROR : run_script(vm, script);
+    Session* session = &vm->session;
+    if (session_compile(session, source) == NULL) return RESULT_COMPILE_ERROR;
+
+    Result result = RESULT_OK;
+    int    i      = 0;
+    while (i < session->script_count && result == RESULT_OK) result = run_script(vm, session->scripts[i++]);
+    /* Nothing of the program itself has run if it was a module that had the error. */
+    if (i < session->script_count) session_undo(session);
+    session->script_count = 0;
+    return result;
 }

@@ -1,0 +1,6 @@
+--- stdout
+--- stderr
+[line 1 of m1000.slv] Too many files use each other in a row
+    use m1001;
+        ^^^^^
+--- exit 65

@@ -1,0 +1,5 @@
+pub struct Board { cells: [number] }
+pub def Board.at(self, i: number) = self.cells[i];
+pub def each(list: [number], f: def(number) -> number) {
+  for x in list { f(x); }
+}

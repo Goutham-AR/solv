@@ -136,6 +136,7 @@ static void mark_references(Heap* heap, Obj* object) {
     case OBJ_FUNCTION: {
         const ObjFunction* function = (ObjFunction*)object;
         heap_mark_object(heap, (Obj*)function->name);
+        heap_mark_object(heap, (Obj*)function->path);
         mark_values(heap, &function->bytecode.constants);
         break;
     }

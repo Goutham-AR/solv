@@ -1,0 +1,3 @@
+pub struct Point { x: number }
+pub enum Shape { Dot(p: Point), Line }
+pub def limit = 3;

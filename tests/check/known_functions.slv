@@ -27,7 +27,7 @@ def set_a() { def a: number? = 1; a = nil; print(a); }
 a = 4;
 set_a();
 print(a + 1);
-for def k: number? = 0; k != nil and k < 2; k = k + 1 { def use() { if k != nil { print(k); } } use(); }
+for def k: number? = 0; k != nil and k < 2; k = k + 1 { def show() { if k != nil { print(k); } } show(); }
 struct S { value = x + 1 }
 print(S {}.value);
 { def y: number? = 1; struct T { value = y + 1 } def T.get(self) = self.value + y; print(T {}.get()); }

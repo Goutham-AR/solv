@@ -7,6 +7,10 @@
 #                                If that finds no errors, it is also run. If it
 #                                does, running it has to give the same errors.
 #   examples/<name>.slv          the same, compared with tests/examples/<name>.expected
+#   tests/modules/<name>/        a program of several files: main.slv is checked and run
+#                                like those in tests/check, and session.repl is typed into
+#                                a REPL that starts in this folder. One of them is enough.
+#   examples/<name>/main.slv     the same, compared with tests/examples/<name>.expected
 #   tests/unchecked/<name>.repl  typed into a REPL without the type checker, if there is
 #                                one to test: solv_unchecked < <name>.repl
 #
@@ -55,7 +59,7 @@ compare() {
 # extended regular expression for others that are fine. A runtime error is the line
 # before the first '[line ...] in ...' of those that tell where it was.
 type_errors_while_running() {
-    awk '/^\[line [0-9]+\] in / && before !~ /^\[line [0-9]+\] in |^\.\.\. [0-9]+ more calls$/ { print before }
+    awk '/^\[line [0-9]+( of [^]]+)?\] in / && before !~ /^\[line [0-9]+( of [^]]+)?\] in |^\.\.\. [0-9]+ more calls$/ { print before }
          { before = $0 }' "$tmp/err" |
         grep -Ev \
             -e "^There is no position .* in a list of length [0-9]+$" \
@@ -92,6 +96,20 @@ for input in "$dir"/*.repl; do
     compare "$(basename "$input")" "${input%.*}.expected"
 done
 
+# Checks a file in the current folder and runs it, and leaves the result in $tmp/actual.
+check_and_run() {
+    "$solv" check "$1" > "$tmp/out" 2> "$tmp/err"
+    code=$?
+    show_result $code > "$tmp/actual"
+    "$solv" "$1" > "$tmp/out" 2> "$tmp/err"
+    show_result $? > "$tmp/run"
+    if [ $code -eq 0 ]; then
+        { echo "=== run"; cat "$tmp/run"; show_type_errors "^$"; } >> "$tmp/actual"
+    elif ! cmp -s "$tmp/actual" "$tmp/run"; then
+        { echo "=== running it gives something else"; cat "$tmp/run"; } >> "$tmp/actual"
+    fi
+}
+
 for input in "$dir"/check/*.slv "$dir"/../examples/*.slv; do
     file=$(basename "$input")
     # It makes so many objects that it would never end if each one started a garbage collection.
@@ -101,18 +119,56 @@ for input in "$dir"/check/*.slv "$dir"/../examples/*.slv; do
     *)              expected=$dir/examples/${file%.*}.expected ;;
     esac
     cd "$(dirname "$input")" || exit 2 # the output has the path as it was given
-    "$solv" check "$file" > "$tmp/out" 2> "$tmp/err"
-    code=$?
-    show_result $code > "$tmp/actual"
-    "$solv" "$file" > "$tmp/out" 2> "$tmp/err"
-    show_result $? > "$tmp/run"
-    if [ $code -eq 0 ]; then
-        { echo "=== run"; cat "$tmp/run"; show_type_errors "^$"; } >> "$tmp/actual"
-    elif ! cmp -s "$tmp/actual" "$tmp/run"; then
-        { echo "=== running it gives something else"; cat "$tmp/run"; } >> "$tmp/actual"
-    fi
+    check_and_run "$file"
     compare "check $file" "$expected"
 done
+
+for input in "$dir"/modules/*/ "$dir"/../examples/*/; do
+    [ -d "$input" ] || continue
+    name=$(basename "$input")
+    case $input in
+    "$dir"/modules/*) expected=$dir/modules/$name.expected ;;
+    *)                expected=$dir/examples/$name.expected ;;
+    esac
+    cd "$input" || exit 2
+    : > "$tmp/actual"
+    [ -f main.slv ] && check_and_run main.slv
+    if [ -f session.repl ]; then
+        "$solv" < session.repl > "$tmp/out" 2> "$tmp/err"
+        { echo "=== repl"; show_result $?; show_type_errors "^$"; } >> "$tmp/actual"
+    fi
+    compare "modules $name" "$expected"
+done
+
+# Modules are looked for next to the main file, wherever solv is started.
+cd "$dir" || exit 2
+check_and_run modules/paths/main.slv
+compare "modules paths from another folder" "$dir/modules/paths_from_another_folder.expected"
+
+# A file with two names, because one is a link to the other, is one module.
+mkdir "$tmp/linked" && cd "$tmp/linked" || exit 2
+printf 'print("runs once");\npub struct S { x: number }\n' > one.slv
+ln -s one.slv two.slv
+printf 'use one;\nuse two;\ndef s: one.S = two.S { x: 1 };\nprint(s.x);\n' > main.slv
+check_and_run main.slv
+compare "modules linked file" "$dir/modules/linked_file.expected"
+
+# As many files in a row as there can be, where each uses the next, and one more.
+mkdir "$tmp/row" && cd "$tmp/row" || exit 2
+for count in 1000 1001; do
+    awk -v count=$count 'BEGIN {
+        print "use m1;\nprint(m1.f());" > "main.slv"
+        for (i = 1; i <= count; i++) {
+            file = "m" i ".slv"
+            if (i < count) printf "use m%d;\npub def f() = m%d.f() + 1;\n", i + 1, i + 1 > file
+            else           print "pub def f() = 1;" > file
+            close(file)
+        }
+    }'
+    check_and_run main.slv
+    compare "modules $count files in a row" "$dir/modules/row_of_$count.expected"
+done
+cd "$dir" || exit 2
 
 if [ -n "$unchecked" ]; then
     for input in "$dir"/unchecked/*.repl; do

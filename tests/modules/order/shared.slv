@@ -1,0 +1,4 @@
+print("shared");
+pub def list: [string] = [];
+pub def add(name: string) { push(list, name); }
+pub def get() = list;

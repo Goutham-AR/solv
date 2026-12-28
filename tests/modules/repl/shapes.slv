@@ -1,0 +1,6 @@
+print("shapes runs");
+pub struct Circle { r: number }
+pub def Circle.area(self) = self.r * self.r;
+pub def limit: number? = 1;
+pub def set(x: number?) { limit = x; }
+def private = 1;

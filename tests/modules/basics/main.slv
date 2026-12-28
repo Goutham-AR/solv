@@ -1,0 +1,45 @@
+// The example of the README and all places where a module can be used
+use shapes;               // shapes.slv, next to main.slv
+use games.chess;          // games/chess.slv, used as chess
+use games.go as board;    // with another name
+use tools { max, Pair };  // takes single names out, and only those
+
+def c = shapes.Circle { r: 2 };
+def bigger(c: shapes.Circle) = shapes.Circle { r: c.r + 1 };
+print(max(c.area(), 5));
+print(bigger(c).r);
+print(shapes.unit().area());
+print(shapes.Circle.unit().r);
+print(shapes.names[1]);
+print(chess.name);
+print(chess.players());
+print(board.Board {}.fields());
+
+def size(s: shapes.Shape) -> number {
+    match s {
+        shapes.Shape.Circle(r) => r,
+        shapes.Shape.Empty => 0
+    }
+}
+print(size(shapes.Shape.Circle(4)) + size(shapes.Shape.Empty));
+
+def tell(x: any) -> string {
+    match x {
+        c: shapes.Circle => "circle",
+        b: board.Board => "board",
+        _ => "other"
+    }
+}
+
+def box: shapes.Box<[shapes.Circle]> = shapes.Box { value: [c, shapes.unit()] };
+print(box.get()[1].r);
+def pair = Pair { a: "a", b: box };
+print(pair.first());
+print(pair.b.value[0].r);
+
+def make = shapes.unit; // a function as a value
+print(make().r);
+
+if chess.players() == 2 { print("two"); }
+for name in shapes.names { print(name); }
+print(tell(c) + " " + tell(board.Board {}) + " " + tell(1));

@@ -1,0 +1,2 @@
+use shapes;
+pub def part = shapes.nested().x; // that this is private is a mistake of shapes.slv

@@ -1,0 +1,6 @@
+use shapes;
+use other;
+// In the main file, pub changes nothing, so this is no mistake.
+struct Private { x: number }
+pub def f() = Private { x: 1 };
+print(shapes.gives().x); // here, that is no second mistake

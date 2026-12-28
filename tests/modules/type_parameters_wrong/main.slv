@@ -1,0 +1,13 @@
+use stack;
+use stack { Stack };
+def a: stack.Stack<string> = stack.Stack { items: [1] };
+def b = Stack {};
+b.push(1);
+b.push("a");
+def c: Stack = Stack {};
+def d = stack.Tree.Leaf;
+def e = stack.map([1], def(x) = x + "a");
+def f = stack.first([]);
+match stack.Tree.Fork(stack.Tree.Leaf, 1, stack.Tree.Leaf) { stack.Tree.Leaf => 1 };
+def g: any = 1;
+match g { x: stack.Stack => 1, stack.Tree.Leaf => 2, _ => 3 };

@@ -28,7 +28,7 @@ static bool wrong_for_parameter(Checker* c, const Node* node, Type* type) {
 /* A pattern for a struct or enum that a running program can't tell from the same one with other types inside. */
 static bool wrong_inside(Checker* c, const Node* node, const TypeInfo* info) {
     report(c, node, "A running program can't tell the types of what is inside %s%N, because it has type parameters. "
-                    "Put it in a variant of an enum of your own, and match that", is_enum(info) ? "the enum " : "the struct ", &info->name);
+                    "Put it in a variant of an enum of your own, and match that", is_enum(info) ? "the enum " : "the struct ", shown(c, info));
     return false;
 }
 
@@ -40,8 +40,14 @@ static void set_fits(const Node* node, Type* type) { ((Node*)node)->as.pattern.f
 /* `name: type`. */
 static bool check_type_pattern(Checker* c, const Node* node, Type* type) {
     const Token* name     = &node->as.pattern.type->as.name;
-    Type*        its_type = built_in_type(name);
-    if (its_type == NULL) {
+    const Token* module   = &node->as.pattern.type->as.module;
+    Type*        its_type = module->length > 0 ? NULL : built_in_type(name);
+    if (module->length > 0) {
+        const TypeInfo* info = type_in_module(c, module, name);
+        if (info == NULL) return false;
+        if (info->scope->parameter_count > 0) return wrong_inside(c, node, info);
+        its_type = info->type;
+    } else if (its_type == NULL) {
         const TypeName* type_name = find_type_name(c, name);
         if (type_name != NULL && type_name->info == NULL) {
             report_token(c, name, "%N can be any type here, so a running program can't tell which values are of this type", name);
@@ -70,12 +76,23 @@ static Type* value_in_pattern(Checker* c, const Node* node, Type* type, const Va
     return value_of_variant(&c->types, is_kind(type, TYPE_ANY) ? node->as.pattern.fits : type, variant, position);
 }
 
+/* What the name in front of a variant in a pattern stands for, or an error after reporting one. */
+static Type* type_before_variant(Checker* c, const Node* node) {
+    const Token* name   = &node->as.pattern.before;
+    const Token* module = &node->as.pattern.module;
+    if (module->length > 0) {
+        const TypeInfo* info = type_in_module(c, module, name);
+        return info != NULL ? info->itself : simple_type(TYPE_ERROR);
+    }
+    Variable* variable = existing_variable(c, name);
+    return variable != NULL ? settled(type_of_variable(c, variable)) : simple_type(TYPE_ERROR);
+}
+
 /* `Enum.Variant` or `Enum.Variant(...)`. */
 static bool check_variant_pattern(Checker* c, const Node* node, Type* type) {
     const Token*   enum_name = &node->as.pattern.before;
     const Token*   name      = &node->as.pattern.name;
-    Variable*      variable  = existing_variable(c, enum_name);
-    Type*          itself    = variable != NULL ? settled(type_of_variable(c, variable)) : simple_type(TYPE_ERROR);
+    Type*          itself    = type_before_variant(c, node);
     const Variant* variant   = NULL;
     int            count     = node->as.pattern.parts.count;
     bool           correct   = false;
@@ -83,7 +100,7 @@ static bool check_variant_pattern(Checker* c, const Node* node, Type* type) {
         TypeInfo* info = itself->as.declared.info;
         variant        = find_variant(info->type, name);
         if (variant == NULL) {
-            report_token(c, name, "%N has no variant called %N", &info->name, name);
+            report_token(c, name, "%N has no variant called %N", shown(c, info), name);
         } else if (is_kind(without_nil(type), TYPE_PARAMETER)) {
             wrong_for_parameter(c, node, type);
         } else if (type->kind == TYPE_ANY && info->scope->parameter_count > 0) {
@@ -100,6 +117,8 @@ static bool check_variant_pattern(Checker* c, const Node* node, Type* type) {
             correct = !is_lost(type);
             set_fits(node, info->type);
         }
+    } else if (itself->kind == TYPE_MODULE_ITSELF) {
+        report_token(c, enum_name, "%N is a module, so the name of the enum has to come after it, as in %N.Name.%N", enum_name, enum_name, name);
     } else if (!is_lost(itself)) {
         report_token(c, enum_name, "%N isn't an enum, so it has no variants", enum_name);
     }

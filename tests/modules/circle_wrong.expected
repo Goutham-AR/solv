@@ -1,0 +1,15 @@
+--- stdout
+--- stderr
+[line 1 of c/c.slv] These files use each other in a circle: a.slv uses b.slv, which uses c/c.slv, which uses a.slv
+    use a;
+        ^
+[line 1 of itself.slv] itself.slv can't use itself
+    use itself;
+        ^^^^^^
+[line 1 of d.slv] These files use each other in a circle: main.slv uses e.slv, which uses d.slv, which uses main.slv
+    use main;
+        ^^^^
+[line 4] main.slv can't use itself
+    use main;
+        ^^^^
+--- exit 65

@@ -1,0 +1,17 @@
+use later;
+use state;
+use state { best };
+use after;
+use long;
+if best != nil { print(best + 1); }
+if state.best != nil { print(state.best + 1); }
+if state.box.x != nil { print(state.box.x + 1); }
+state.maybe();
+def x: number = best;
+def y: number? = state.best;
+if y != nil { print(y + 1); }
+best = 1;
+state.best = 1;
+print(state.full + 1);
+print(state.filled + 1);
+print(later.sum);

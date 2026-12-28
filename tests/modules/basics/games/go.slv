@@ -1,0 +1,2 @@
+pub struct Board { size: number = 19 }
+pub def Board.fields(self) = self.size * self.size;

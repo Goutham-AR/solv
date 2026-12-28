@@ -1,0 +1,5 @@
+use folder.deep as d;
+use shared { add, get };
+print("b");
+add("b");
+pub def name = d.name + " through b";

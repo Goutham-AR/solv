@@ -1,0 +1,15 @@
+--- stdout
+main.slv: no type errors
+--- stderr
+--- exit 0
+=== run
+--- stdout
+2
+--- stderr
+There is no position 2 in a list of length 2
+[line 2 of games/chess.slv] in Board.at()
+[line 4] in look()
+[line 5] in anonymous function
+[line 4 of games/chess.slv] in each()
+[line 5] in script
+--- exit 70

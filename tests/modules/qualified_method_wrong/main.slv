@@ -1,0 +1,4 @@
+use shapes;
+def shapes.Circle.area(self) = self.r;
+pub def shapes.Circle.two(self) = self.r;
+print(1)

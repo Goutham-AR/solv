@@ -1,0 +1,2 @@
+use state;
+pub def sum = state.full + 1;

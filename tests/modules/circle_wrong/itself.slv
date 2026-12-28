@@ -1,0 +1,2 @@
+use itself;
+pub def x = 1;

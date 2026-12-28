@@ -1,0 +1,2 @@
+use d;
+pub def x = 1;

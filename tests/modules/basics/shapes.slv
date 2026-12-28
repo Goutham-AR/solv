@@ -1,0 +1,9 @@
+def pi = 3.14; // no pub, so only this file sees it
+pub struct Circle { r: number }
+pub enum Shape { Circle(r: number), Empty }
+pub struct Box<T> { value: T }
+pub def Circle.area(self) = pi * self.r * self.r;
+pub def Circle.unit() = Circle { r: 1 };
+pub def unit() = Circle { r: 1 };
+pub def Box.get(self) = self.value;
+pub def names = ["circle", "box"];

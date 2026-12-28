@@ -17,8 +17,8 @@ def keep = [];
 {
   struct Bad { x = 1 }
   push(keep, Bad {});
-  def use() { keep[0].late(); }
-  use();
+  def call() { keep[0].late(); }
+  call();
   def Bad.late(self) {} // wrong
 }
 {

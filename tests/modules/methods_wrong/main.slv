@@ -1,0 +1,7 @@
+use shapes { Circle, Shape };
+use shapes;
+def Circle.area(self) = self.r * self.r;
+def Shape.name(self) = "x";
+def Circle.get(self) = 1;
+def Missing.get(self) = 1;
+print(Circle { r: 1 }.area());

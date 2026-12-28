@@ -1,0 +1,2 @@
+use other;
+pub def x: number = other.make();

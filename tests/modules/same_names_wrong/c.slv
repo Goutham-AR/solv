@@ -1,0 +1,3 @@
+pub struct Item { x: number }
+pub struct Box<T> { value: T }
+def wrong: number = Item { x: 1 };

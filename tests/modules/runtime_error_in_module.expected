@@ -1,0 +1,13 @@
+--- stdout
+main.slv: no type errors
+--- stderr
+--- exit 0
+=== run
+--- stdout
+first
+before
+--- stderr
+There is no position 5 in a list of length 1
+[line 3 of broken.slv] in get()
+[line 4 of broken.slv] in script
+--- exit 70

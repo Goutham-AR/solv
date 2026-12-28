@@ -1,0 +1,3 @@
+use c { Item };
+pub def item() = Item { x: 1 };
+pub def show(i: Item) {}

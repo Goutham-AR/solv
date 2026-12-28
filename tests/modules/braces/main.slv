@@ -1,0 +1,28 @@
+use lib;
+// After a condition or a list, a '{' starts the code and not the fields of a struct.
+def x = 1;
+def s = lib.S { ok: true, x: 2 };
+if lib.yes { print("if"); }
+if s.ok { print("field"); }
+def y = if lib.yes { x } else { 2 };
+if lib.x == lib.x { x; }
+for n in lib.list { print(n); }
+def i = 0;
+while i < lib.x { i = i + 1; }
+for def j = 0; j < lib.x; j = j + 1 { print(j); }
+match lib.x { 1 => print("one"), _ => print("other") }
+match lib.E.Two { lib.E.One => print("one"), lib.E.Two => print("two") }
+match lib.x { 1 if lib.yes => { print("arm"); }, _ => {} }
+if (lib.S { ok: true, x: 1 }).ok { print("brackets"); }
+if lib.make().ok { print("call"); }
+def map = { "a": lib.S { ok: false, x: 3 } };
+print(map["a"].x);
+def f() -> lib.S { lib.S { ok: true, x: 4 } }
+print(f().x);
+def g(a: lib.S) = lib.S { ok: a.ok, x: a.x + 1 };
+print(g(f()).x);
+print(lib.S { ok: true, x: 7 }.x);
+def list: [lib.S] = [lib.S { ok: true, x: 8 }, lib.S { ok: true, x: 9 }];
+for item in list { print(item.x); }
+struct Own { x: number, in_module: lib.S = lib.S { ok: true, x: 10 } }
+print(Own { x: 1 }.in_module.x);

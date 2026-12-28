@@ -1,0 +1,27 @@
+--- stdout
+--- stderr
+[line 1 of shared.slv] x must be a number, but this is a string
+    pub def x: number = "text";
+                        ^^^^^^
+[line 2 of shared.slv] Nothing tells what this empty list holds. Write its type, as in def names: [string] = []
+    pub def y = [];
+                ^^
+[line 2 of a.slv] '+' adds two numbers or two strings. The left side is a number, but this is a string
+    pub def f() = 1 + "a";
+                      ^^^
+[line 3 of a.slv] The result of g must be a string, but this is a number
+    pub def g(x: number) -> string = x;
+                                     ^
+[line 4 of a.slv] There is nothing called missing in shared.slv
+    pub def h() = shared.missing;
+                         ^^^^^^^
+[line 5] x must be a number, but this is a string
+    a.g("a");
+        ^^^
+[line 6] s must be a string, but this is a number
+    def s: string = shared.x;
+                    ^^^^^^^^
+[line 7] '+' adds two numbers or two strings. The left side is a number, but this is nil
+    def t = 1 + nil;
+                ^^^
+--- exit 65

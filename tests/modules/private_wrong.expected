@@ -1,0 +1,75 @@
+--- stdout
+--- stderr
+[line 3] There is nothing called nothing in helpers.slv
+    use helpers { help, nothing };
+                        ^^^^^^^
+[line 6] pi is private to shapes.slv. Write pub in front of it there to use it here
+    print(shapes.pi);
+                 ^^
+[line 7] twice is private to shapes.slv. Write pub in front of it there to use it here
+    print(shapes.twice(2));
+                 ^^^^^
+[line 8] There is nothing called missing in shapes.slv
+    print(shapes.missing);
+                 ^^^^^^^
+[line 9] There is nothing called missing in shapes.slv
+    shapes.missing(1, 2);
+           ^^^^^^^
+[line 10] Secret is private to shapes.slv. Write pub in front of it there to use it here
+    print(shapes.Secret { x: 1 });
+                 ^^^^^^
+[line 11] Secret is private to shapes.slv. Write pub in front of it there to use it here
+    def a: shapes.Secret? = nil;
+                  ^^^^^^
+[line 12] Hidden is private to shapes.slv. Write pub in front of it there to use it here
+    def b: [shapes.Hidden] = [];
+                   ^^^^^^
+[line 13] Hidden is private to shapes.slv. Write pub in front of it there to use it here
+    print(shapes.Hidden.One);
+                 ^^^^^^
+[line 16] half is private to shapes.slv. Write pub in front of it there to use it here
+    print(c.half());
+            ^^^^
+[line 17] zero is private to shapes.slv. Write pub in front of it there to use it here
+    print(shapes.Circle.zero());
+                        ^^^^
+[line 19] zero is private to shapes.slv. Write pub in front of it there to use it here
+    def f = shapes.Circle.zero;
+                          ^^^^
+[line 20] flat is private to shapes.slv. Write pub in front of it there to use it here
+    print(shapes.Shape.flat());
+                       ^^^^
+[line 21] shapes.slv only uses helpers and doesn't pass it on, so this file needs a use for it, too
+    print(shapes.helpers);
+                 ^^^^^^^
+[line 22] There is nothing called help in shapes.slv
+    print(shapes.help());
+                 ^^^^
+[line 23] shapes.slv only uses helpers and doesn't pass it on, so this file needs a use for it, too
+    def d: shapes.helpers = nil;
+                  ^^^^^^^
+[line 26] Hidden is private to shapes.slv. Write pub in front of it there to use it here
+      shapes.Hidden.One => print(1),
+             ^^^^^^
+[line 27] There is nothing called Missing in shapes.slv
+      shapes.Missing.One => print(2),
+             ^^^^^^^
+[line 31] Secret is private to shapes.slv. Write pub in front of it there to use it here
+      x: shapes.Secret => print(1),
+                ^^^^^^
+[line 37] Only code in shapes.slv can give count a new value
+    shapes.count = 5;
+           ^^^^^
+[line 38] Only code in shapes.slv can give add a new value
+    shapes.add = nil;
+           ^^^
+[line 39] Circle is a struct, so it can't be changed
+    shapes.Circle = 1;
+           ^^^^^^
+[line 40] pi is private to shapes.slv. Write pub in front of it there to use it here
+    shapes.pi = 4;
+           ^^
+[line 41] Only code in shapes.slv can give count a new value
+    again.count = again.count + 1;
+          ^^^^^
+--- exit 65
