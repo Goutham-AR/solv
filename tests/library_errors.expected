@@ -1,0 +1,90 @@
+--- stdout
+>>> >>> >>> >>> >>> >>> >>> >>> >>> >>> >>> >>> >>> >>> [1, 2, 3]
+>>> >>> >>> >>> >>> >>> >>> >>> >>> >>> >>> >>> >>> >>> >>> >>> >>> >>> >>> >>> >>> >>> >>> still here
+>>> >>> >>> >>> >>> >>> 6
+>>> 
+--- stderr
+lists.insert: there is no position -1 in a list of length 3
+[line 1] in script
+lists.insert: there is no position 4 in a list of length 3
+[line 1] in script
+lists.insert: the position 1.5 isn't a whole number
+[line 1] in script
+lists.insert: the position nan isn't a whole number
+[line 1] in script
+lists.insert: the position inf isn't a whole number
+[line 1] in script
+lists.remove: there is no position 3 in a list of length 3
+[line 1] in script
+lists.remove: there is no position -1 in a list of length 3
+[line 1] in script
+lists.remove: the position 0.5 isn't a whole number
+[line 1] in script
+[line 1] Nothing tells what this empty list holds. Write its type, as in def names: [string] = []
+    lists.remove([], 0);
+                 ^^
+lists.remove: there is no position 0 in a list of length 0
+[line 1] in script
+lists.slice: the start 0.5 isn't a whole number
+[line 1] in script
+lists.slice: the end nan isn't a whole number
+[line 1] in script
+lists.slice: the start -inf isn't a whole number
+[line 1] in script
+lists.range: the end 2.5 isn't a whole number
+[line 1] in script
+lists.range: the start 0.5 isn't a whole number
+[line 1] in script
+lists.range: the end inf isn't a whole number
+[line 1] in script
+lists.range: the start -inf isn't a whole number
+[line 1] in script
+strings.split: the separator is empty, so it would be everywhere
+[line 1] in script
+strings.split: the separator is empty, so it would be everywhere
+[line 1] in script
+strings.replace: the text to replace is empty, so it would be everywhere
+[line 1] in script
+strings.slice: the start 0.5 isn't a whole number
+[line 1] in script
+strings.slice: the end 2.5 isn't a whole number
+[line 1] in script
+strings.slice: the start nan isn't a whole number
+[line 1] in script
+strings.slice: the end inf isn't a whole number
+[line 1] in script
+maps.remove: the result of 0 / 0 can't be a map key, because it equals nothing
+[line 1] in script
+system.exit: the code -1 isn't one from 0 to 255
+[line 1] in script
+system.exit: the code 256 isn't one from 0 to 255
+[line 1] in script
+system.exit: the code 1.5 isn't a whole number
+[line 1] in script
+system.exit: the code nan isn't a whole number
+[line 1] in script
+time.sleep: -1 seconds can't be waited, only 0 or more
+[line 1] in script
+time.sleep: nan seconds can't be waited, only 0 or more
+[line 1] in script
+time.sleep: inf seconds can't be waited, only 0 or more
+[line 1] in script
+There is no position 5 in a list of length 3
+[line 1] in bad()
+[line 1] in script
+There is no position 4 in a list of length 3
+[line 1] in anonymous function
+[line 1] in script
+Stack overflow
+[line 1] in deep()
+[line 1] in deep()
+[line 1] in deep()
+[line 1] in deep()
+[line 1] in deep()
+... 503 more calls
+[line 1] in deep()
+[line 1] in deep()
+[line 1] in deep()
+[line 1] in deep()
+[line 1] in script
+--- exit 0

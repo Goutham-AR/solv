@@ -1,0 +1,55 @@
+use std.strings;
+use std.lists;
+use std.maps;
+use std.math;
+use std.files;
+use std.system;
+use std.time;
+use std.result { Result, or_else, map, then };
+
+strings.trim(5);                                    // wrong
+strings.split("a", 1);                              // wrong
+strings.join([1, 2], ",");                          // wrong
+strings.join("ab", ",");                            // wrong
+strings.slice("abc", "0", 1);                       // wrong
+strings.find("abc");                                // wrong
+strings.replace("a", "b", "c", "d");                // wrong
+def n: number = strings.to_number("1");             // wrong: it can be nil
+def t: string = strings.find("ab", "b");            // wrong
+strings.from();                                     // wrong
+lists.pop("abc");                                   // wrong
+def p: number = lists.pop([1]);                     // wrong: it can be nil
+lists.insert([1, 2], 0, "x");                       // wrong
+lists.remove({"a": 1}, 0);                          // wrong
+lists.sort([1, 2], def(a: string, b: string) = a < b);   // wrong
+lists.sort([1, 2], def(a, b) = a - b);              // wrong
+lists.map([1], 5);                                  // wrong
+lists.filter([1], def(x) = x);                      // wrong
+lists.fold([1], "", def(a, x) = a + x);             // wrong
+def f: [string] = lists.map([1], def(x) = x + 1);   // wrong
+lists.range(0, "5");                                // wrong
+maps.keys([1]);                                     // wrong
+maps.remove({"a": 1}, 1);                           // wrong
+maps.remove({"a": 1}, [1]);                         // wrong
+def v: [string] = maps.values({"a": 1});            // wrong
+math.sqrt("4");                                     // wrong
+math.max(1);                                        // wrong
+math.pi = 3;                                        // wrong
+math.random(1);                                     // wrong
+def r: string = files.read("x");                    // wrong
+files.write("x");                                   // wrong
+files.exists(1);                                    // wrong
+def e: bool = files.delete("x");                    // wrong
+def a: string = system.ask("?");                    // wrong: it can be nil
+system.exit("1");                                   // wrong
+def g: [number] = system.args();                    // wrong
+time.sleep("1");                                    // wrong
+def s: string = time.now();                         // wrong
+def ok: Result<number, string> = Result.Ok(1);
+or_else(ok, "x");                                   // wrong
+map(ok, def(x: string) = x);                        // wrong
+then(ok, def(x) = x + 1);                           // wrong
+def w: Result<string, string> = map(ok, def(x) = x + 1);   // wrong
+lists.fail("x");                                    // wrong: it isn't pub
+math.nothing(1);                                    // wrong
+strings.length("a");                                // wrong

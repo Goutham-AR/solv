@@ -1,0 +1,42 @@
+=== repl
+--- stdout
+>>> >>> >>> HI
+>>> >>> >>> 9
+>>> >>> >>> >>> ["c", "b", "a"]
+>>> >>> ["A", "B", "C"]
+>>> >>> >>> 1
+>>> >>> >>> >>> True
+>>> >>> >>> >>> Nil
+>>> >>> >>> ["a", "b", "c"]
+>>> >>> >>> >>> 
+--- stderr
+[line 1] s must be a string, but this is a number
+    strings.trim(5);
+                 ^
+[line 1] x must be a number, but this is a string
+    sqrt("x");
+         ^^^
+[line 1] In the function needed here, w must be a string, but this is a number
+    lists.map(words, def(w: number) = w);
+                            ^^^^^^
+[line 1] default must be a number, but this is a string
+    or_else(r, "x");
+               ^^^
+[line 1] There is no module std.nothing. Names starting with std belong to Solv, which has std.files, std.lists, std.maps, std.math, std.result, std.strings, std.system and std.time
+    use std.nothing;
+        ^^^^^^^^^^^
+[line 1] Only code in std.math can give pi a new value
+    math.pi = 1;
+         ^^
+[line 1] fail is private to std.lists, which uses it to do its work
+    lists.fail("x");
+          ^^^^
+[line 1] This can be nil, so check that before using '+'
+    print(n + 1);
+          ^
+lists.insert: there is no position 9 in a list of length 3
+[line 1] in script
+[line 1] Only functions can be called, but this is a number
+    print(len(range(0, 3)));
+              ^^^^^
+--- exit 0

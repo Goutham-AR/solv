@@ -1,0 +1,35 @@
+// Reads a file of names, one on each line, and shows them sorted, with how many words
+// they have. Run it in this folder as solv main.slv, or give another file: solv main.slv people.txt
+
+use std.files;
+use std.lists;
+use std.strings { split, join, trim, lower, from };
+use std.system;
+use std.result { Result };
+
+def path = if len(system.args()) > 0 { system.args()[0] } else { "names.txt" };
+
+def text = match files.read(path) {
+  Result.Ok(text) => text,
+  Result.Err(why) => {
+    print(why);
+    system.exit(1);
+    ""
+  },
+};
+
+// The lines that have a name, without the spaces around it
+def names = lists.filter(lists.map(split(text, "\n"), trim), def(line) = line != "");
+
+// Sorted as a dictionary would, so that "alan kay" comes before "Alan Turing"
+def sorted = lists.sort(names, def(a, b) = lower(a) < lower(b));
+
+def words(name: string) = len(lists.filter(split(name, " "), def(word) = word != ""));
+
+for name in sorted {
+  print(name + " (" + from(words(name)) + ")");
+}
+def total = lists.fold(names, 0, def(sum, name) = sum + words(name));
+print("");
+print(from(len(names)) + " names with " + from(total) + " words");
+print("First names: " + join(lists.map(sorted, def(name) = split(name, " ")[0]), ", "));

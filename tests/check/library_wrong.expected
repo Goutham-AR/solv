@@ -1,0 +1,144 @@
+--- stdout
+--- stderr
+[line 10] s must be a string, but this is a number
+    strings.trim(5);                                    // wrong
+                 ^
+[line 11] separator must be a string, but this is a number
+    strings.split("a", 1);                              // wrong
+                       ^
+[line 12] Each element of this list must be a string, but this is a number
+    strings.join([1, 2], ",");                          // wrong
+                  ^
+[line 12] Each element of this list must be a string, but this is a number
+    strings.join([1, 2], ",");                          // wrong
+                     ^
+[line 13] parts must be a list of type [string], but this is a string
+    strings.join("ab", ",");                            // wrong
+                 ^^^^
+[line 14] start must be a number, but this is a string
+    strings.slice("abc", "0", 1);                       // wrong
+                         ^^^
+[line 15] find takes 2 arguments (s: string, part: string), but gets 1 here
+    strings.find("abc");                                // wrong
+            ^^^^
+[line 16] replace takes 3 arguments (s: string, old: string, new: string), but gets 4 here
+    strings.replace("a", "b", "c", "d");                // wrong
+                                   ^^^
+[line 17] n must be a number, but this can be nil, so check that first. A check only counts for a variable, so copy this to one first, or use match
+    def n: number = strings.to_number("1");             // wrong: it can be nil
+                    ^^^^^^^^^^^^^^^^^^^^^^
+[line 18] t must be a string, but this is a number or nil
+    def t: string = strings.find("ab", "b");            // wrong
+                    ^^^^^^^^^^^^^^^^^^^^^^^
+[line 19] from takes 1 argument (value: any), but gets 0 here
+    strings.from();                                     // wrong
+            ^^^^
+[line 20] list must be a list, but this is a string
+    lists.pop("abc");                                   // wrong
+              ^^^^^
+[line 21] p must be a number, but this can be nil, so check that first. A check only counts for a variable, so copy this to one first, or use match
+    def p: number = lists.pop([1]);                     // wrong: it can be nil
+                    ^^^^^^^^^^^^^^
+[line 22] value must be a number, but this is a string
+    lists.insert([1, 2], 0, "x");                       // wrong
+                            ^^^
+[line 23] list must be a list, but this is a map of type {string: number}
+    lists.remove({"a": 1}, 0);                          // wrong
+                 ^^^^^^^^
+[line 24] In the function needed here, a must be a number, but this is a string
+    lists.sort([1, 2], def(a: string, b: string) = a < b);   // wrong
+                              ^^^^^^
+[line 24] In the function needed here, b must be a number, but this is a string
+    lists.sort([1, 2], def(a: string, b: string) = a < b);   // wrong
+                                         ^^^^^^
+[line 25] The result of this function must be a bool, but this is a number
+    lists.sort([1, 2], def(a, b) = a - b);              // wrong
+                                   ^^^^^
+[line 26] f must be a function of type def(number) -> ..., but this is a number
+    lists.map([1], 5);                                  // wrong
+                   ^
+[line 27] The result of this function must be a bool, but this is a number
+    lists.filter([1], def(x) = x);                      // wrong
+                               ^
+[line 28] '+' adds two numbers or two strings. The left side is a string, but this is a number
+    lists.fold([1], "", def(a, x) = a + x);             // wrong
+                                        ^
+[line 29] The result of this function must be a string, but this is a number
+    def f: [string] = lists.map([1], def(x) = x + 1);   // wrong
+                                              ^^^^^
+[line 30] end must be a number, but this is a string
+    lists.range(0, "5");                                // wrong
+                   ^^^
+[line 31] map must be a map, but this is a list of type [number]
+    maps.keys([1]);                                     // wrong
+              ^^^
+[line 32] key must be a string, but this is a number
+    maps.remove({"a": 1}, 1);                           // wrong
+                          ^
+[line 33] key must be a string, but this is a list of type [number]
+    maps.remove({"a": 1}, [1]);                         // wrong
+                          ^^^
+[line 34] Each value of this map must be a string, but this is a number
+    def v: [string] = maps.values({"a": 1});            // wrong
+                                        ^
+[line 35] x must be a number, but this is a string
+    math.sqrt("4");                                     // wrong
+              ^^^
+[line 36] max takes 2 arguments (a: number, b: number), but gets 1 here
+    math.max(1);                                        // wrong
+         ^^^
+[line 37] Only code in std.math can give pi a new value
+    math.pi = 3;                                        // wrong
+         ^^
+[line 38] random takes no arguments, but gets 1 here
+    math.random(1);                                     // wrong
+                ^
+[line 39] r must be a string, but this is a Result<string, string>
+    def r: string = files.read("x");                    // wrong
+                    ^^^^^^^^^^^^^^^
+[line 40] write takes 2 arguments (path: string, text: string), but gets 1 here
+    files.write("x");                                   // wrong
+          ^^^^^
+[line 41] path must be a string, but this is a number
+    files.exists(1);                                    // wrong
+                 ^
+[line 42] e must be a bool, but this is a Result
+    def e: bool = files.delete("x");                    // wrong
+                  ^^^^^^^^^^^^^^^^^
+[line 43] a must be a string, but this can be nil, so check that first. A check only counts for a variable, so copy this to one first, or use match
+    def a: string = system.ask("?");                    // wrong: it can be nil
+                    ^^^^^^^^^^^^^^^
+[line 44] code must be a number, but this is a string
+    system.exit("1");                                   // wrong
+                ^^^
+[line 45] g must be a list of type [number], but this is a list of type [string]
+    def g: [number] = system.args();                    // wrong
+                      ^^^^^^^^^^^^^
+[line 46] seconds must be a number, but this is a string
+    time.sleep("1");                                    // wrong
+               ^^^
+[line 47] s must be a string, but this is a number
+    def s: string = time.now();                         // wrong
+                    ^^^^^^^^^^
+[line 49] default must be a number, but this is a string
+    or_else(ok, "x");                                   // wrong
+                ^^^
+[line 50] In the function needed here, x must be a number, but this is a string
+    map(ok, def(x: string) = x);                        // wrong
+                   ^^^^^^
+[line 51] The result of this function must be a Result, but this is a number
+    then(ok, def(x) = x + 1);                           // wrong
+                      ^^^^^
+[line 52] The result of this function must be a string, but this is a number
+    def w: Result<string, string> = map(ok, def(x) = x + 1);   // wrong
+                                                     ^^^^^
+[line 53] fail is private to std.lists, which uses it to do its work
+    lists.fail("x");                                    // wrong: it isn't pub
+          ^^^^
+[line 54] There is nothing called nothing in std.math
+    math.nothing(1);                                    // wrong
+         ^^^^^^^
+[line 55] There is nothing called length in std.strings
+    strings.length("a");                                // wrong
+            ^^^^^^
+--- exit 65

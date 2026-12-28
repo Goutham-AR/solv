@@ -27,6 +27,7 @@ It needs CMake and a C11 compiler.
 cmake -S . -B build && cmake --build build
 
 bin/solv program.slv          # checks the types of the whole program, then runs it
+bin/solv program.slv a b      # the same, and std.system.args() gives ["a", "b"]
 bin/solv check program.slv    # only checks it
 bin/solv                      # reads and runs one line after the other
 ctest --test-dir build        # runs the tests
@@ -59,7 +60,7 @@ def ages: {string: number} = {"Bo": 5}; // a map; its keys are strings, numbers 
 ```
 
 The types are `number`, `string`, `bool`, `[T]`, `{K: V}`, `def(A, B) -> R`, `T?`, `any`,
-and the structs and enums of the program. There are no conversions between them.
+`nil`, and the structs and enums of the program. There are no conversions between them.
 
 Numbers have `+`, `-`, `*`, `/` and `%`, the remainder of a division. It has the sign of the left
 side, so `-7 % 3` is `-1`. Very large and very small ones can be written with an exponent, as in
@@ -150,6 +151,8 @@ print(nickname or "none");
 if nickname != nil { print(nickname + "!"); }
 ```
 
+`nil` is also a type of its own, which has only that value, as in `Result<nil, string>`.
+
 ### Structs, enums and match
 
 A `match` has to cover every value there can be, and tells which one is missing.
@@ -197,6 +200,7 @@ def describe(x: any) = match x {
 ### Built in
 
 `print(x)`, `len(x)` for lists, maps and strings, `push(list, x)` and `has(map, key)`.
+Everything else is in the [standard library](#the-standard-library).
 
 ### Modules
 
@@ -224,7 +228,7 @@ print(max(bigger(shapes.Circle { r: 1 }).area(), 5));
 ```
 
 - Paths start at the folder of the main file, also inside modules. Names that start with `std`
-  belong to Solv.
+  belong to Solv: they are the [standard library](#the-standard-library).
 - The code of a module runs once, before that of the first file that uses it. Files can't use
   each other in a circle.
 - All fields of a `pub` struct and all variants of a `pub` enum can be used. A type that isn't
@@ -240,6 +244,46 @@ Errors in other files than the main one tell which file they are in:
 ```
 
 [examples/modules](examples/modules) is a program in several files.
+
+## The standard library
+
+Its eight modules are used as any other, and all of it is functions:
+
+```
+use std.strings;
+use std.math { sqrt, max };
+use std.result { Result };
+
+print(strings.trim("  hi  "));          // hi
+print(max(sqrt(16), 3));                // 4
+```
+
+`nil` means that something isn't there: no number in a text, nothing left in a list. A
+`Result` means that something went wrong, and tells why. Wrong use that types can't catch,
+such as a position outside a list, stops the program with the name of the function and the
+value. Positions count characters, as `len` does, and have to be whole numbers.
+
+- **std.result**: `enum Result<T, E> { Ok(value: T), Err(error: E) }`; `or_else(r, default)`,
+  `map(r, f)` and `then(r, f)`, where `f` can go wrong too.
+- **std.strings**: `from(x)`, the text that `print` shows; `to_number(s) -> number?`, written as
+  in a program, with spaces around it allowed; `split(s, separator)`, `join(parts, separator)`;
+  `trim`, `upper` and `lower` (of a to z); `find(s, part) -> number?`; `replace(s, old, new)`,
+  everywhere; `slice(s, start, end)`, with start and without end, as far as the string goes.
+- **std.lists**: `pop(list) -> T?` and `insert(list, index, x)` and `remove(list, index)`, in
+  place; `slice(list, start, end)`, `sort(list, less)` (stable), `reverse`, `map`, `filter`,
+  `fold(list, start, f)`, which make new lists or values; `find(list, f) -> T?`; `range(start, end)`.
+- **std.maps**: `keys(map)` and `values(map)`, in the order they were put in; `remove(map, key)
+  -> V?`, in place.
+- **std.math**: `pi`, `sqrt`, `pow`, `floor`, `round` (halves away from 0), `abs`, `min`, `max`,
+  `sin`, `cos`, `log` (natural) and `random()`, from 0 up to 1 and without 1.
+- **std.files**: `read(path)`, `write(path, text)`, `append(path, text)`, `delete(path)`, and
+  `list(folder)`, its names sorted, each give a `Result` with why it went wrong;
+  `exists(path) -> bool`. Paths start where solv was started.
+- **std.system**: `ask(prompt) -> string?`, a line of the input, nil at its end; `args()`, what
+  comes after the file name; `exit(code)`.
+- **std.time**: `now()`, seconds since 1970; `sleep(seconds)`.
+
+[examples/library](examples/library) reads names from a file, and sorts and counts them.
 
 ## The REPL
 

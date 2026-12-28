@@ -1,0 +1,18 @@
+--- stdout
+main.slv: no type errors
+--- stderr
+--- exit 0
+=== run
+--- stdout
+Ada Lovelace (2)
+alan kay (2)
+Alan Turing (2)
+Barbara Liskov (2)
+Donald Knuth (2)
+Edsger W. Dijkstra (3)
+Grace Hopper (2)
+
+7 names with 15 words
+First names: Ada, alan, Alan, Barbara, Donald, Edsger, Grace
+--- stderr
+--- exit 0
