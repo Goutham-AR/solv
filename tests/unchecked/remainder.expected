@@ -1,0 +1,12 @@
+--- stdout
+>>> >>> >>> 2
+>>> >>> >>> >>> 
+--- stderr
+Operands must be numbers
+[line 1] in script
+Operands must be numbers
+[line 1] in script
+[line 1] Error at ')': Expect expression
+[line 1] Error at '%': Expect expression
+[line 1] Error at '%': Expect expression
+--- exit 0

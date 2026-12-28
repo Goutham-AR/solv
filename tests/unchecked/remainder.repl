@@ -1,0 +1,6 @@
+print("a" % 2);
+print(2 % nil);
+print(17 % 5);
+print(2 % );
+print(% 2);
+print(2 %% 2);

@@ -115,6 +115,7 @@ static const ParseRule rules[] = {
     [TokenSemiColon]    = {NULL,           NULL,         PREC_NONE},
     [TokenSlash]        = {NULL,           parse_binary, PREC_FACTOR},
     [TokenStar]         = {NULL,           parse_binary, PREC_FACTOR},
+    [TokenPercent]      = {NULL,           parse_binary, PREC_FACTOR},
     [TokenNot]          = {parse_unary,    NULL,         PREC_NONE},
     [TokenNotEqual]     = {NULL,           parse_binary, PREC_EQUALITY},
     [TokenEqual]        = {NULL,           NULL,         PREC_NONE},

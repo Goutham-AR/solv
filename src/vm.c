@@ -664,6 +664,15 @@ static Result vm_run(VM* vm) {
         case OP_SUBTRACT: BINARY_OP(NUMBER_VAL, -); break;
         case OP_MULTIPLY: BINARY_OP(NUMBER_VAL, *); break;
         case OP_DIVIDE:   BINARY_OP(NUMBER_VAL, /); break;
+        case OP_REMAINDER: {
+            if (!IS_NUMBER(vm_peek(vm, 0)) || !IS_NUMBER(vm_peek(vm, 1))) {
+                runtime_error(vm, "Operands must be numbers");
+                return RESULT_RUNTIME_ERROR;
+            }
+            double b          = AS_NUMBER(vm_pop(vm));
+            vm->stack_top[-1] = NUMBER_VAL(fmod(AS_NUMBER(vm_peek(vm, 0)), b));
+            break;
+        }
 
         case OP_NIL:   PUSH(NIL_VAL);          break;
         case OP_TRUE:  PUSH(BOOL_VAL(true));   break;

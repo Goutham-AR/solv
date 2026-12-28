@@ -184,6 +184,7 @@ Token scanner_scan_token(Scanner* s) {
     case '+': return make_token(s, TokenPlus);
     case '/': return make_token(s, TokenSlash);
     case '*': return make_token(s, TokenStar);
+    case '%': return make_token(s, TokenPercent);
     case '!': return make_token(s, match(s, '=') ? TokenNotEqual    : TokenNot);
     case '=':
         if (match(s, '>')) return make_token(s, TokenFatArrow);

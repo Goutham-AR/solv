@@ -36,6 +36,12 @@ for def i = 0; i < 5; i = i + 1 {
   print(i);                       // 0, 1, 3, 4
 }
 
+// `%` is what is left after a division, which finds every second or third number
+for def i = 1; i <= 15; i = i + 1 {
+  if i % 2 == 0 { continue; }
+  if i % 3 == 0 { print("three"); } else { print(i); }    // 1, three, 5, 7, three, 11, 13, three
+}
+
 // Both mean the innermost loop
 for row in [[1, 2, -1, 3], [4, 5]] {
   for x in row {

@@ -127,6 +127,7 @@ static Token operator_name(TokenType op) {
     case TokenPlus:         text = "+";  break;
     case TokenMinus:        text = "-";  break;
     case TokenStar:         text = "*";  break;
+    case TokenPercent:      text = "%";  break;
     case TokenSlash:        text = "/";  break;
     case TokenLess:         text = "<";  break;
     case TokenLessEqual:    text = "<="; break;
@@ -214,7 +215,8 @@ Type* binary_operator(Checker* c, const Node* node, Type* left) {
     Token     name = operator_name(op);
     if (op == TokenPlus) return addition(c, node, left);
     if (op == TokenEqualEqual || op == TokenNotEqual) return equality(c, node, left, &name);
-    if (op != TokenMinus && op != TokenStar && op != TokenSlash) return comparison(c, node, left, &name);
+    if (op != TokenMinus && op != TokenStar && op != TokenSlash && op != TokenPercent)
+        return comparison(c, node, left, &name);
     Want  number = {.use = NEEDED, .type = simple_type(TYPE_NUMBER), .wording = RULE,
                     .what = "'%N' needs two numbers", .name = &name};
     left         = finish(c, node->left, left, &number);

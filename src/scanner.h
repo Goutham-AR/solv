@@ -10,7 +10,7 @@ typedef enum {
     TokenLeftBracket, TokenRightBracket,
     TokenComma, TokenDot, TokenColon,
     TokenMinus, TokenPlus,
-    TokenSemiColon, TokenSlash, TokenStar,
+    TokenSemiColon, TokenSlash, TokenStar, TokenPercent,
     TokenPipe, TokenQuestion,
     /* one, two or three character tokens */
     TokenNot, TokenNotEqual,

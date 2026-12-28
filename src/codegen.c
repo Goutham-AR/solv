@@ -158,7 +158,7 @@ static int stack_effect(OpCode code) {
     case OP_FOR_NEXT: /* unless it jumps */ case OP_NEW:
     case OP_ENUM: case OP_VARIANT_VALUE: case OP_IS_SIMPLE:
         return 1;
-    case OP_ADD: case OP_SUBTRACT: case OP_MULTIPLY: case OP_DIVIDE:
+    case OP_ADD: case OP_SUBTRACT: case OP_MULTIPLY: case OP_DIVIDE: case OP_REMAINDER:
     case OP_EQUAL: case OP_GREATER: case OP_LESS:
     case OP_POP: case OP_DEFINE_GLOBAL: case OP_RETURN:
     case OP_IN_RANGE: case OP_NEEDS: case OP_LIST_ADD: case OP_GET_INDEX:
@@ -545,6 +545,7 @@ static void binary_operator(Generator* g, TokenType op) {
     case TokenMinus:        emit_opcode(g, OP_SUBTRACT);         break;
     case TokenStar:         emit_opcode(g, OP_MULTIPLY);         break;
     case TokenSlash:        emit_opcode(g, OP_DIVIDE);           break;
+    case TokenPercent:      emit_opcode(g, OP_REMAINDER);        break;
     case TokenNotEqual:     emit_opcodes(g, OP_EQUAL,   OP_NOT); break;
     case TokenEqualEqual:   emit_opcode(g, OP_EQUAL);            break;
     case TokenGreater:      emit_opcode(g, OP_GREATER);          break;

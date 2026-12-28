@@ -1,0 +1,36 @@
+--- stdout
+--- stderr
+[line 1] '%' needs two numbers, but this is a string
+    print("a" % 2);
+          ^^^
+[line 2] '%' needs two numbers, but this is a string
+    print(2 % "a");
+              ^^^
+[line 3] '%' needs two numbers, but this is nil
+    print(2 % nil);
+              ^^^
+[line 4] This can be nil, so check that before using '%'
+    def of(n: number?) = 3 % n;
+                             ^
+[line 5] '%' needs two numbers, but this is an any. Take it out with match first, as in match x { n: number => ..., _ => ... }
+    def any_of(x: any) = x % 2;
+                         ^
+[line 6] '%' needs two numbers, but this is a T. T can be any type here, so take a function as a parameter that does this, as in f: def(T) -> number
+    def generic<T>(a: T) = 2 % a;
+                               ^
+[line 7] text must be a string, but this is a number
+    def text: string = 5 % 2;
+                       ^^^^^
+[line 8] '%' needs two numbers, but this is a bool
+    print(1 % true % 2);
+              ^^^^
+[line 9] The condition after needs must be a bool, but this is a number
+    def half(n: number) needs n % 2 { n / 2 }
+                              ^^^^^
+[line 10] The condition of an if must be a bool, but this is a number
+    if 5 % 2 { }
+       ^^^^^
+[line 11] The condition of an if must be a bool, but this is a string or nil. To check for nil, write if names[n % 2] != nil { }
+    def broken(names: [string?], n: number) { if names[n % 2] { } }
+                                                 ^^^^^^^^^^^^
+--- exit 65

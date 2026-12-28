@@ -85,7 +85,9 @@ typedef enum {
     OP_FOR_NEXT_FAR,
     OP_JMP_IF_FALSE_FAR,
     OP_JMP_FAR,
-    OP_LOOP_FAR
+    OP_LOOP_FAR,
+
+    OP_REMAINDER
 } OpCode;
 
 /* The types without a value of their own, which OP_IS_SIMPLE looks for. */

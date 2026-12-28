@@ -61,6 +61,9 @@ def ages: {string: number} = {"Bo": 5}; // a map; its keys are strings, numbers 
 The types are `number`, `string`, `bool`, `[T]`, `{K: V}`, `def(A, B) -> R`, `T?`, `any`,
 and the structs and enums of the program. There are no conversions between them.
 
+Numbers have `+`, `-`, `*`, `/` and `%`, the remainder of a division. It has the sign of the left
+side, so `-7 % 3` is `-1`.
+
 ### Strings
 
 A string can go over several lines. A backslash starts what is hard to type or to see: `\n` for

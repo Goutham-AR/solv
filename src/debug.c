@@ -93,6 +93,7 @@ int debug_disassemble_instruction(ByteCode* bc, int offset) {
     case OP_SUBTRACT:      return simple_instr("Subtract",      offset);
     case OP_MULTIPLY:      return simple_instr("Multiply",      offset);
     case OP_DIVIDE:        return simple_instr("Divide",        offset);
+    case OP_REMAINDER:     return simple_instr("Remainder",     offset);
     case OP_NIL:           return simple_instr("Nil",           offset);
     case OP_TRUE:          return simple_instr("True",          offset);
     case OP_FALSE:         return simple_instr("False",         offset);

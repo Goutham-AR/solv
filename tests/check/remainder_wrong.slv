@@ -1,0 +1,11 @@
+print("a" % 2);
+print(2 % "a");
+print(2 % nil);
+def of(n: number?) = 3 % n;
+def any_of(x: any) = x % 2;
+def generic<T>(a: T) = 2 % a;
+def text: string = 5 % 2;
+print(1 % true % 2);
+def half(n: number) needs n % 2 { n / 2 }
+if 5 % 2 { }
+def broken(names: [string?], n: number) { if names[n % 2] { } }
