@@ -1,0 +1,124 @@
+use std.lists;
+use std.lists { sort, range };
+
+// pop: takes the last one away
+def l = [1, 2, 3];
+print(lists.pop(l));                       // 3
+print(l);                                  // [1, 2]
+def last = lists.pop(l);
+if last != nil { print(last + 10); }       // 12
+print(lists.pop(l));                       // 1
+print(lists.pop(l));                       // Nil
+print(lists.pop(l));                       // Nil
+print(l);                                  // []
+
+// insert: in place, from 0 to len(list)
+def words = ["b", "d"];
+lists.insert(words, 0, "a");               // the first place
+lists.insert(words, 2, "c");
+lists.insert(words, len(words), "e");      // after the last
+print(words);                              // ["a", "b", "c", "d", "e"]
+def empty: [number] = [];
+lists.insert(empty, 0, 7);
+print(empty);                              // [7]
+lists.insert(empty, -0, 6);
+print(empty);                              // [6, 7]
+
+// remove: in place, gives it back
+def n = [10, 20, 30, 40];
+print(lists.remove(n, 0));                 // 10
+print(lists.remove(n, 2));                 // 40: the last
+print(lists.remove(n, 1));                 // 30
+print(n);                                  // [20]
+print(lists.remove(n, 0));                 // 20
+print(n);                                  // []
+
+// slice: a new list, clamped
+def s = [0, 1, 2, 3, 4];
+print(lists.slice(s, 1, 3));               // [1, 2]
+print(lists.slice(s, 0, 5));               // [0, 1, 2, 3, 4]
+print(lists.slice(s, 0, 1));               // [0]
+print(lists.slice(s, 4, 5));               // [4]
+print(lists.slice(s, 2, 2));               // []
+print(lists.slice(s, 3, 1));               // []
+print(lists.slice(s, -10, 2));             // [0, 1]
+print(lists.slice(s, 3, 100));             // [3, 4]
+print(lists.slice(s, 9, 12));              // []
+def none: [string] = [];
+print(lists.slice(none, 0, 1));            // []
+def copy = lists.slice(s, 0, len(s));
+push(copy, 5);
+print(len(s));                             // 5: the copy is another list
+
+// sort: a new list, stable
+def numbers = [5, 3, 9, 1, 3, 7];
+print(sort(numbers, def(a, b) = a < b));   // [1, 3, 3, 5, 7, 9]
+print(sort(numbers, def(a, b) = a > b));   // [9, 7, 5, 3, 3, 1]
+print(numbers);                            // [5, 3, 9, 1, 3, 7]: as before
+print(sort([], def(a: number, b: number) = a < b));  // []
+print(sort([1], def(a, b) = a < b));       // [1]
+print(sort([2, 1], def(a, b) = a < b));    // [1, 2]
+print(sort(["pear", "fig", "apple"], def(a, b) = a < b));   // ["apple", "fig", "pear"]
+struct Person { name: string, age: number }
+def people = [Person { name: "A", age: 30 }, Person { name: "B", age: 20 }, Person { name: "C", age: 30 },
+              Person { name: "D", age: 20 }, Person { name: "E", age: 25 }];
+def by_age = sort(people, def(a, b) = a.age < b.age);
+print(lists.map(by_age, def(p) = p.name)); // ["B", "D", "E", "A", "C"]: equal ages keep their order
+def by_name_length = sort(["ccc", "a", "bb", "dd", "e"], def(a, b) = len(a) < len(b));
+print(by_name_length);                     // ["a", "e", "bb", "dd", "ccc"]
+// Many, against a sort that is surely right
+def many: [number] = [];
+def seed = 7;
+for def i = 0; i < 1000; i = i + 1 {
+  seed = (seed * 75 + 74) % 65537;
+  push(many, seed % 100);
+}
+def sorted = sort(many, def(a, b) = a < b);
+def ordered = true;
+for def i = 1; i < len(sorted); i = i + 1 { if sorted[i - 1] > sorted[i] { ordered = false; } }
+print(ordered);                            // True
+print(len(sorted));                        // 1000
+def counts: {number: number} = {};
+for x in many { counts[x] = if has(counts, x) { counts[x] + 1 } else { 1 }; }
+for x in sorted { counts[x] = counts[x] - 1; }
+print(lists.filter(lists.range(0, 100), def(k) = has(counts, k) and counts[k] != 0));  // []
+def calls = 0;
+sort(many, def(a, b) -> bool {
+  calls = calls + 1;
+  return a < b;
+});
+print(calls < 11000);                      // True: about n log n
+
+// reverse
+print(lists.reverse([1, 2, 3]));           // [3, 2, 1]
+print(lists.reverse([1]));                 // [1]
+print(lists.reverse(none));                // []
+
+// map, filter, fold and find
+print(lists.map([1, 2, 3], def(x) = x * x));            // [1, 4, 9]
+print(lists.map(["a", "bcd"], def(t) = len(t)));        // [1, 3]
+print(lists.map([], def(x: number) = x));               // []
+print(lists.filter([1, 2, 3, 4], def(x) = x % 2 == 0)); // [2, 4]
+print(lists.filter([1, 2], def(x) = false));            // []
+print(lists.fold([1, 2, 3], 0, def(sum, x) = sum + x)); // 6
+print(lists.fold(["a", "b"], "", def(t, x) = t + x));   // ab
+print(lists.fold([], 5, def(a: number, x: number) = a + x));  // 5
+print(lists.fold([1, 2, 3], [], def(r: [number], x) -> [number] {
+  push(r, x * 2);
+  return r;
+}));                                                    // [2, 4, 6]
+print(lists.find([1, 2, 3, 4], def(x) = x > 2));        // 3: the first
+print(lists.find([1, 2], def(x) = x > 5));              // Nil
+print(lists.find([], def(x: number) = true));           // Nil
+def found = lists.find(people, def(p) = p.age == 25);
+if found != nil { print(found.name); }                  // E
+
+// range
+print(range(0, 5));                        // [0, 1, 2, 3, 4]
+print(range(2, 3));                        // [2]
+print(range(3, 3));                        // []
+print(range(5, 1));                        // []
+print(range(-2, 1));                       // [-2, -1, 0]
+print(range(-0, 2));                       // [0, 1]: not -0
+print(len(range(0, 10000)));               // 10000
+for i in range(0, 3) { print(i); }         // 0, 1 and 2

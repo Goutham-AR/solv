@@ -1,0 +1,100 @@
+// std.lists: lists. Positions start at 0. Only pop, insert and remove change the list;
+// the others give back a new one.
+
+use std.math { floor, min };
+use std.strings { from };
+
+pub def pop<T>(list: [T]) -> T?;                        // takes the last one away, nil if there is none
+pub def insert<T>(list: [T], index: number, value: T);  // from 0 to len(list), which adds it at the end
+pub def remove<T>(list: [T], index: number) -> T;       // takes it away and gives it back
+
+def fail(message: string);                              // stops the program
+
+def need_whole(function: string, what: string, n: number) {
+  if n != floor(n) or n - n != 0 { fail("lists." + function + ": " + what + " " + from(n) + " isn't a whole number"); }
+}
+
+// A position from 0 to the length of the list.
+def clamped(n: number, length: number) -> number = if n < 0 { 0 } else if n > length { length } else { n };
+
+// From start up to end but without it, clamped to the list.
+pub def slice<T>(list: [T], start: number, end: number) -> [T] {
+  need_whole("slice", "the start", start);
+  need_whole("slice", "the end", end);
+  def result: [T] = [];
+  def stop = clamped(end, len(list));
+  for def i = clamped(start, len(list)); i < stop; i = i + 1 { push(result, list[i]); }
+  result
+}
+
+// Sorted so that less(a, b) is true when a comes before b. Equal ones keep their order.
+pub def sort<T>(list: [T], less: def(T, T) -> bool) -> [T] {
+  def count = len(list);
+  def items = slice(list, 0, count);
+  def other = slice(list, 0, count);
+  def width = 1;
+  while width < count {
+    // Merges the runs of this width two by two, from items into other.
+    for def start = 0; start < count; start = start + 2 * width {
+      def middle = min(start + width, count);
+      def end    = min(start + 2 * width, count);
+      def left   = start;
+      def right  = middle;
+      for def k = start; k < end; k = k + 1 {
+        if right < end and (left == middle or less(items[right], items[left])) {
+          other[k] = items[right];
+          right = right + 1;
+        } else {
+          other[k] = items[left];
+          left = left + 1;
+        }
+      }
+    }
+    def sorted = other;
+    other = items;
+    items = sorted;
+    width = width * 2;
+  }
+  items
+}
+
+pub def reverse<T>(list: [T]) -> [T] {
+  def result: [T] = [];
+  for def i = len(list) - 1; i >= 0; i = i - 1 { push(result, list[i]); }
+  result
+}
+
+pub def map<T, U>(list: [T], f: def(T) -> U) -> [U] {
+  def result: [U] = [];
+  for x in list { push(result, f(x)); }
+  result
+}
+
+pub def filter<T>(list: [T], keep: def(T) -> bool) -> [T] {
+  def result: [T] = [];
+  for x in list { if keep(x) { push(result, x); } }
+  result
+}
+
+// f(f(f(start, first), second), ...)
+pub def fold<T, U>(list: [T], start: U, f: def(U, T) -> U) -> U {
+  def result = start;
+  for x in list { result = f(result, x); }
+  result
+}
+
+// The first one for which f is true, or nil.
+pub def find<T>(list: [T], f: def(T) -> bool) -> T? {
+  for x in list { if f(x) { return x; } }
+  nil
+}
+
+// The whole numbers from start up to end, but without it.
+pub def range(start: number, end: number) -> [number] {
+  need_whole("range", "the start", start);
+  need_whole("range", "the end", end);
+  def result: [number] = [];
+  // + 0 makes -0 into 0, which is what a range of whole numbers starts with
+  for def i = start + 0; i < end; i = i + 1 { push(result, i); }
+  result
+}
