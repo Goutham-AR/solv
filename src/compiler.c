@@ -1,5 +1,6 @@
 #include "compiler.h"
 #include "codegen.h"
+#include "library.h"
 #include "parser.h"
 #include "type_errors.h"
 #include <string.h>
@@ -117,8 +118,10 @@ static bool parse_program(Session* session, Program* program) {
     while (true) {
         ErrorList found = {0};
         errors          = (ErrorList){0};
-        program->tree   = parse(&program->arena, program->source, has_modules, &known.known, &errors);
+        program->tree   = program->in_library ? parse_library(&program->arena, program->source, &known.known, &errors)
+                                              : parse(&program->arena, program->source, has_modules, &known.known, &errors);
         connect_uses(session, program->tree);
+        globals->in_library = program->in_library;
         generate(globals, program->tree, program->path, errors.count == 0, &found);
 
         bool complete = update_known_errors(&known, &found);
@@ -176,14 +179,24 @@ static bool load_module(Session* session, const Program* program, const Node* us
     const char* name    = joined_path(&pool, use).chars;
     int         module  = find_module(session, name);
     bool        is_main = false; /* whether it is the main file */
+    bool        in_library = token_is(&use->as.use.path.first->as.name, "std");
     char*       source  = NULL;
     FileId      id;
     if (module != NO_MODULE) {
         /* It is there already. */
-    } else if (token_is(&use->as.use.path.first->as.name, "std")) {
-        text_add_string(&problem, "There is no module ");
-        text_add_string(&problem, name);
-        text_add_string(&problem, " yet. Names starting with std belong to Solv");
+    } else if (in_library) {
+        const char* library = use->as.use.path.count == 2 ? library_source(name + strlen("std.")) : NULL;
+        if (library == NULL) {
+            text_add_string(&problem, "There is no module ");
+            text_add_string(&problem, name);
+            text_add_string(&problem, ". Names starting with std belong to Solv, which has ");
+            text_add_string(&problem, library_names());
+        } else {
+            source = copy_text(heap, library);
+            text_add_string(&path, name);
+            /* No file has it, so it is known by its name. */
+            id = (FileId){.device = (dev_t)-1, .number = (ino_t)(uintptr_t)library};
+        }
     } else if (depth == FILES_IN_A_ROW_MAX) {
         text_add_string(&problem, "Too many files use each other in a row");
     } else {
@@ -223,7 +236,8 @@ static bool load_module(Session* session, const Program* program, const Node* us
         module = add_module(session, name, path.chars, &id, program->module);
         add_name(session, name, module);
         const Module* added = &session->modules[module];
-        correct = load_program(session, (Program){.source = source, .module = module, .name = added->name, .path = added->path},
+        correct = load_program(session, (Program){.source = source, .module = module, .name = added->name,
+                                                  .path = added->path, .in_library = in_library},
                                depth + 1);
         session->modules[module].is_loading = false;
         source = NULL;
@@ -327,6 +341,7 @@ static void generate_scripts(Session* session) {
     for (int i = session->old_count; i < session->count; i++) {
         const Program* program = &session->programs[i];
         ErrorList      errors  = {0}; /* there are none, or parse_program() would have found them */
+        session->globals.in_library = program->in_library;
         session->scripts[session->script_count] = generate(&session->globals, program->tree, program->path, true, &errors);
         session->script_count++;
         if (program->module != NO_MODULE) globals_accept_module(&session->globals, program->module);

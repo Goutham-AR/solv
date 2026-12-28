@@ -476,6 +476,7 @@ Type* built_in_type(const Token* name) {
     if (token_is(name, "string")) return simple_type(TYPE_STRING);
     if (token_is(name, "bool"))   return simple_type(TYPE_BOOL);
     if (token_is(name, "any"))    return simple_type(TYPE_ANY);
+    if (name->type == TokenNil)   return written_nil_type();
     return NULL;
 }
 

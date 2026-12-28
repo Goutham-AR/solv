@@ -54,6 +54,7 @@ ObjFunction* new_function(Heap* heap) {
     function->upvalue_count = 0;
     function->name          = NULL;
     function->path          = NULL;
+    function->in_library    = false;
     bytecode_init(&function->bytecode);
     return function;
 }

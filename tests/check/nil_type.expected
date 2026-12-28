@@ -1,0 +1,23 @@
+--- stdout
+nil_type.slv: no type errors
+--- stderr
+--- exit 0
+=== run
+--- stdout
+Nil
+2
+done
+Nil
+done
+Nil
+True
+True
+True
+none
+Nil
+Nil
+Nil
+Nil
+True
+--- stderr
+--- exit 0

@@ -89,7 +89,7 @@ Type* variable_value(Checker* c, const Node* node, Type* written) {
     Type* type = expression(c, node->as.value, &want);
     flow_find(&c->flow, name)->starts_not_nil = is_not_nil(type);
     if (written != NULL) return written;
-    return is_kind(type, TYPE_NIL) ? report_only_nil(c, node->as.value, name) : kept(type);
+    return is_only_nil(type) ? report_only_nil(c, node->as.value, name) : kept(type);
 }
 
 static Variable* find_declared(Variable* variable, const Node* node) {

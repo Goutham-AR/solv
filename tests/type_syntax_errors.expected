@@ -3,7 +3,7 @@
 [line 1] Error at '=': Expect a type
 [line 2] Error at '5': Expect a type
 [line 3] Error at '"number"': Expect a type
-[line 4] Error at 'nil': Expect a type
+[line 4] Error at 'true': Expect a type
 [line 5] Error at '=': Expect ']' after type of list elements
 [line 6] Error at ']': Expect a type
 [line 7] Error at '}': Expect ':' after type of map keys
@@ -94,4 +94,5 @@
 [line 89] Error at 'f': Already variable with this name in this scope
 [line 90] Error at 'f': Already variable with this name in this scope
 [line 91] Error at '}': Unmatched '}'
+[line 92] Error at '?': This type already includes nil
 --- exit 65

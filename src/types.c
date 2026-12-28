@@ -42,6 +42,11 @@ Type* simple_type(TypeKind kind) {
     return &types[kind];
 }
 
+Type* written_nil_type(void) {
+    static Type type = {.kind = TYPE_NIL};
+    return &type;
+}
+
 static Type* new_type(TypeMaker* maker, TypeKind kind) {
     Type* type = POOL_NEW(maker->pool, Type);
     type->kind = kind;
@@ -114,6 +119,7 @@ Type* settled(Type* type) {
 }
 
 bool is_kind(Type* type, TypeKind kind) { return settled(type)->kind == kind; }
+bool is_only_nil(Type* type)             { return settled(type) == simple_type(TYPE_NIL); }
 
 Type* without_nil(Type* type) {
     type = settled(type);
@@ -288,7 +294,7 @@ static Fit settle(TypeMaker* maker, Type* unknown, Type* type) {
         type->as.unknown.quiet  |= unknown->as.unknown.quiet;
         leaves_block(type, unknown->as.unknown.level, NULL, NULL);
     } else {
-        if (type->kind == TYPE_NIL) return FITS_NOT_BY_NIL;
+        if (type == simple_type(TYPE_NIL)) return FITS_NOT_BY_NIL;
         if (!is_value_type(type)) return FITS_NOT;
         maker->culprit = type;
         if (unknown->as.unknown.is_key && !fits_as_key(type)) return FITS_NOT_AS_KEY;
@@ -307,6 +313,7 @@ static bool is_declared(const Type* type) { return type->kind == TYPE_STRUCT || 
 /* Whether two types that aren't unknown are of the same kind and have as many parts, which can differ. */
 static bool same_outside(const Type* a, const Type* b) {
     if (a->kind != b->kind) return false;
+    if (a->kind == TYPE_NIL) return true; /* the written one and that of nil itself */
     if (is_declared(a)) return a->as.declared.info == b->as.declared.info;
     if (a->kind == TYPE_FUNCTION)
         return a->as.function.count == b->as.function.count && part_count(a) == part_count(b);

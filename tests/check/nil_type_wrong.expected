@@ -1,0 +1,27 @@
+--- stdout
+--- stderr
+[line 1] a must be nil, but this is a number
+    def a: nil = 5;                            // wrong
+                 ^
+[line 2] Each element of this list must be nil, but this is a number
+    def c: [nil] = [1];                        // wrong
+                    ^
+[line 3] '+' adds two numbers or two strings, but this is nil
+    def d(x: nil) = x + 1;                     // wrong
+                    ^
+[line 4] e must be a number, but this is nil. Only a type with '?' can hold nil, as in number?
+    def e: number = nil_value();               // wrong
+                    ^^^^^^^^^^^
+[line 6] The result of f must be nil, but this is a number
+    def f() -> nil { return 1; }               // wrong
+                            ^
+[line 8] g must be nil, but this is a string
+    g = "x";                                   // wrong
+        ^^^
+[line 9] The result of this function must be nil, but this is a number
+    def h: def() -> nil = def() = 5;           // wrong
+                                  ^
+[line 10] The result of i must be nil, but the block ends here without one
+    def i() -> nil { print(1); }               // wrong: it has to end with nil
+                               ^
+--- exit 65

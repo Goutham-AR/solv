@@ -1,7 +1,7 @@
 def a: = 1;
 def b: 5 = 1;
 def c: "number" = 1;
-def d: nil = 1;
+def d: true = 1;
 def e: [number = 1;
 def f: [] = 1;
 def g: {string} = 1;
@@ -89,3 +89,4 @@ print(Stack<number>());
 { def f = 1; def f<T, U>(x: T) { + } def f<T, T>(x: T) { + } }
 { def f = 1; struct f<T> { a: T, b: } }
 def fine: number = 1; }
+def d2: nil? = nil;

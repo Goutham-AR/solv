@@ -1,0 +1,52 @@
+use std.result;
+use std.result { Result, or_else, map, then };
+
+def half(n: number) -> Result<number, string> =
+  if n % 2 == 0 { Result.Ok(n / 2) } else { Result.Err(strings_of(n) + " is odd") };
+def strings_of(n: number) = if n == 3 { "3" } else { "a number" };
+
+// or_else
+print(or_else(half(4), 0));                       // 2
+print(or_else(half(3), 0));                       // 0
+def ok: Result<string, string> = Result.Ok("x");
+print(result.or_else(ok, "y"));                   // x
+
+// map: the function runs only for Ok
+def calls = 0;
+def counted(n: number) -> string {
+  calls = calls + 1;
+  "got " + strings_of(n)
+}
+print(map(half(6), counted));                     // Result.Ok("got 3")
+print(map(half(3), counted));                     // Result.Err("3 is odd")
+print(calls);                                     // 1
+
+// then: chains what can go wrong, and stops at the first error
+print(then(half(12), half));                      // Result.Ok(3)
+print(then(then(half(12), half), half));          // Result.Err("3 is odd")
+print(then(half(3), def(n) = Result.Ok(n * 100))); // Result.Err("3 is odd")
+
+// Another type of error, and nil as the value
+def checked(text: string) -> Result<nil, number> = if text == "" { Result.Err(0) } else { Result.Ok(nil) };
+print(checked("a"));                              // Result.Ok(Nil)
+print(checked(""));                               // Result.Err(0)
+print(or_else(checked(""), nil));                 // Nil
+print(map(checked("a"), def(x) = x == nil));      // Result.Ok(True)
+
+// It matches like any enum
+def describe(r: Result<number, string>) = match r {
+  Result.Ok(n) if n > 1 => "large",
+  Result.Ok(_)          => "small",
+  Result.Err(why)       => why,
+};
+print(describe(half(8)));                         // large
+print(describe(half(2)));                         // small
+print(describe(half(1)));                         // a number is odd
+
+// The same type from both ways of naming it
+def r: result.Result<number, string> = half(2);
+def s: Result<number, string> = r;
+print(s == r);                                    // True
+def e: Result<number, string> = result.Result.Err("e");
+print(e == Result.Err("e"));                      // True
+print(e);                                         // Result.Err("e")

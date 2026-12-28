@@ -1,0 +1,26 @@
+// std.result: what comes out of something that can go wrong.
+//
+//   use std.result { Result };
+//   def r: Result<number, string> = Result.Ok(2);
+//   match r { Result.Ok(n) => print(n), Result.Err(why) => print(why) }
+
+// Ok with the value, or Err with what went wrong.
+pub enum Result<T, E> { Ok(value: T), Err(error: E) }
+
+// The value, or `default` if there is none.
+pub def or_else<T, E>(r: Result<T, E>, default: T) -> T = match r {
+  Result.Ok(value) => value,
+  Result.Err(_)    => default,
+};
+
+// Changes the value with f, and passes an error on.
+pub def map<T, E, U>(r: Result<T, E>, f: def(T) -> U) -> Result<U, E> = match r {
+  Result.Ok(value)  => Result.Ok(f(value)),
+  Result.Err(error) => Result.Err(error),
+};
+
+// Goes on with f, which can go wrong, too. An error is passed on, and f isn't called.
+pub def then<T, E, U>(r: Result<T, E>, f: def(T) -> Result<U, E>) -> Result<U, E> = match r {
+  Result.Ok(value)  => f(value),
+  Result.Err(error) => Result.Err(error),
+};

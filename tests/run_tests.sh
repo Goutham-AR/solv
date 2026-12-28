@@ -11,6 +11,10 @@
 #                                like those in tests/check, and session.repl is typed into
 #                                a REPL that starts in this folder. One of them is enough.
 #   examples/<name>/main.slv     the same, compared with tests/examples/<name>.expected
+#   tests/library/<name>.slv     the same as in tests/check, but in an empty folder with only
+#                                given/ in it, see make_given. That has to look the same
+#                                afterwards. <name>.args has what comes after the file name,
+#                                and <name>.input is what it reads.
 #   tests/unchecked/<name>.repl  typed into a REPL without the type checker, if there is
 #                                one to test: solv_unchecked < <name>.repl
 #
@@ -68,6 +72,7 @@ type_errors_while_running() {
             -e "^The result of 0 / 0 can't be a map key" \
             -e "^Undefined variable '" \
             -e "^Stack overflow$" \
+            -e "^(lists|maps|strings|system|time)\.[a-z_]+: " \
             -e "$1" > "$tmp/stops"
     # What is left can only be a failed `needs`
     grep -E "^(push needs a list to|len needs a list,|has needs a map to|[^ ]+ needs [0-9]+ values? but got) " "$tmp/stops"
@@ -122,6 +127,43 @@ for input in "$dir"/check/*.slv "$dir"/../examples/*.slv; do
     check_and_run "$file"
     compare "check $file" "$expected"
 done
+
+# The folder that a test of std.files finds: files, a folder with something in it, and
+# a file and a folder that can't be read.
+make_given() {
+    mkdir -p given/inner given/locked
+    printf 'first line\nsecond line\n' > given/a.txt
+    : > given/empty.txt
+    printf 'inside\n' > given/inner/c.txt
+    printf 'secret\n' > given/secret.txt
+    chmod 000 given/secret.txt given/locked
+}
+
+for input in "$dir"/library/*.slv; do
+    name=$(basename "$input" .slv)
+    rm -rf "$tmp/work" && mkdir "$tmp/work" && cd "$tmp/work" || exit 2
+    cp "$input" . && make_given && ls -lR given > "$tmp/given_before" 2>&1
+    args=; [ -f "$dir/library/$name.args" ] && args=$(cat "$dir/library/$name.args")
+    stdin=/dev/null; [ -f "$dir/library/$name.input" ] && stdin=$dir/library/$name.input
+    "$solv" check "$name.slv" > "$tmp/out" 2> "$tmp/err"
+    code=$?
+    show_result $code > "$tmp/actual"
+    # shellcheck disable=SC2086 # the arguments are split at spaces
+    "$solv" "$name.slv" $args < "$stdin" > "$tmp/out" 2> "$tmp/err"
+    show_result $? > "$tmp/run"
+    if [ $code -eq 0 ]; then
+        { echo "=== run"; cat "$tmp/run"; show_type_errors "^$"; } >> "$tmp/actual"
+    elif ! cmp -s "$tmp/actual" "$tmp/run"; then
+        { echo "=== running it gives something else"; cat "$tmp/run"; } >> "$tmp/actual"
+    fi
+    ls -lR given > "$tmp/given_after" 2>&1
+    cmp -s "$tmp/given_before" "$tmp/given_after" || echo "=== given/ has changed" >> "$tmp/actual"
+    left=$(ls -A | grep -v -e "^$name.slv\$" -e '^given$')
+    [ -z "$left" ] || { echo "=== left behind:"; echo "$left"; } >> "$tmp/actual"
+    chmod -R u+rwx given
+    compare "library $name" "$dir/library/$name.expected"
+done
+cd "$dir" || exit 2
 
 for input in "$dir"/modules/*/ "$dir"/../examples/*/; do
     [ -d "$input" ] || continue

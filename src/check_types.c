@@ -44,7 +44,7 @@ void check_default(Checker* c, TypeInfo* info, Field* field) {
     Want  want = {.use = NEEDED, .type = field->type, .what = "%N", .name = &field->name};
     Type* type = expression(c, field->node->as.value, &want);
     if (field->type == NULL) {
-        if (is_kind(type, TYPE_NIL)) type = report_only_nil(c, field->node->as.value, &field->name);
+        if (is_only_nil(type)) type = report_only_nil(c, field->node->as.value, &field->name);
         const Type* leaving = leaves_block(type, info->type->as.declared.level, info->scope, NULL);
         field->type         = leaving == NULL ? kept(type) : report_leaving(c, field->node->as.value, leaving);
     }

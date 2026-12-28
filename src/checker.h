@@ -12,6 +12,7 @@ typedef struct {
     int         module; /* the number of a file that others use, or NO_MODULE */
     const char* name;   /* of the module, as in "games.chess", or NULL */
     const char* path;   /* of its file, or NULL */
+    bool        in_library; /* whether it is a module of the standard library, see library.h */
 } Program;
 
 /* What is known about the types of the programs so far, which are the files and the lines in the REPL. */

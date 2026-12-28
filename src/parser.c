@@ -65,6 +65,7 @@ typedef struct {
     int              pattern_names;  /* how many names patterns have introduced so far */
     bool             has_modules;    /* whether a name can be followed by one in that module, see parse() */
     bool             uses_ended;     /* whether there was other code, so that no `use` can follow */
+    bool             is_library;     /* whether it is a module of the standard library, see parse_library() */
 } Parser;
 
 typedef Node* (*PrefixFn)(Parser* p, bool can_assign);
@@ -372,6 +373,11 @@ static Node* function_type(Parser* p) {
 /* A type without a '?' after it. */
 static Node* single_type(Parser* p) {
     if (parser_match(p, TokenIdentifier))  return name_type(p);
+    if (parser_match(p, TokenNil)) { /* the type whose only value is nil */
+        Node* node    = new_node_here(p, NODE_NAME_TYPE);
+        node->as.name = p->previous;
+        return finish(p, node);
+    }
     if (parser_match(p, TokenLeftBracket)) return list_type(p);
     if (parser_match(p, TokenLeftBrace))   return map_type(p);
     if (parser_match(p, TokenDef))         return function_type(p);
@@ -384,6 +390,10 @@ static Node* single_type(Parser* p) {
     return new_node_here(p, NODE_MISSING);
 }
 
+static bool is_nil_type(const Node* node) {
+    return node->type == NODE_NAME_TYPE && node->as.name.type == TokenNil;
+}
+
 static Node* type(Parser* p) {
     p->type_depth++;
     if (too_deep(p, TYPE_TOO_DEEP)) {
@@ -394,7 +404,7 @@ static Node* type(Parser* p) {
     Token first = p->current;
     Node* node  = single_type(p);
     while (parser_match(p, TokenQuestion)) {
-        if (node->type == NODE_OPTIONAL_TYPE) {
+        if (node->type == NODE_OPTIONAL_TYPE || is_nil_type(node)) {
             error(p, "This type already includes nil");
             break;
         }
@@ -1000,7 +1010,11 @@ static Node* function(Parser* p, const Token* name) {
     if (parser_match(p, TokenNeeds)) /* no assignment: the '=' of a body can follow */
         node->as.function.needs = header_expression(p, PREC_OR);
 
-    if (parser_match(p, TokenEqual)) {
+    if (p->is_library && name != NULL && node->as.function.needs == NULL && p->current.type == TokenSemiColon) {
+        /* written in C, see library.h: the body is an empty block, which the checker doesn't look at */
+        node->as.function.is_native = true;
+        node->as.function.body      = new_node_here(p, NODE_BLOCK);
+    } else if (parser_match(p, TokenEqual)) {
         node->as.function.body = expression(p);
     } else {
         node->as.function.body = required_block(p, "Expect '=' or '{' before function body");
@@ -1488,8 +1502,9 @@ Node* parse_uses(NodeArena* arena, const char* source) {
     return finish(&p, uses);
 }
 
-Node* parse(NodeArena* arena, const char* source, bool has_modules, ErrorList* known, ErrorList* errors) {
-    Parser p = {.arena = arena, .errors = errors, .known = known, .has_modules = has_modules};
+static Node* parse_any(NodeArena* arena, const char* source, bool has_modules, bool is_library, ErrorList* known,
+                       ErrorList* errors) {
+    Parser p = {.arena = arena, .errors = errors, .known = known, .has_modules = has_modules, .is_library = is_library};
     start(&p, source);
 
     Node* program = new_node(&p, NODE_BLOCK, &p.current);
@@ -1503,4 +1518,12 @@ Node* parse(NodeArena* arena, const char* source, bool has_modules, ErrorList* k
         }
     }
     return finish(&p, program);
+}
+
+Node* parse(NodeArena* arena, const char* source, bool has_modules, ErrorList* known, ErrorList* errors) {
+    return parse_any(arena, source, has_modules, false, known, errors);
+}
+
+Node* parse_library(NodeArena* arena, const char* source, ErrorList* known, ErrorList* errors) {
+    return parse_any(arena, source, true, true, known, errors);
 }

@@ -41,6 +41,7 @@ typedef struct {
     const char* path;
     Token       shown; /* the name that it has in the file that is checked now. No text if there is none. */
     bool        is_current; /* it is that file itself */
+    bool        in_library; /* it is a module of Solv, so the path is its name, as in std.math */
 } ModuleName;
 
 /* What messages have to add to the name of a struct or enum. */
@@ -119,6 +120,11 @@ typedef struct {
 } TypeMaker;
 
 Type* simple_type(TypeKind kind); /* one that has no other types in it */
+/*
+ * The type `nil`, as a program writes it, as in Result<nil, string>. Unlike the type of
+ * nil itself, which doesn't tell what else a place could hold, it can settle unknown types.
+ */
+Type* written_nil_type(void);
 Type* list_type(TypeMaker* maker, Type* element);
 Type* map_type(TypeMaker* maker, Type* key, Type* value);
 Type* function_type(TypeMaker* maker, int count); /* its members are still to be set */
@@ -146,6 +152,8 @@ Type* settled(Type* type);
 
 /* The same, but the T of a 'T?'. */
 bool  is_kind(Type* type, TypeKind kind);
+/* Whether it is the type of nil itself, and not `nil` as a program writes it. */
+bool  is_only_nil(Type* type);
 Type* without_nil(Type* type);
 
 typedef enum {

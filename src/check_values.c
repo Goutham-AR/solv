@@ -26,13 +26,13 @@ static void element(Checker* c, const Node* node, Elements* all) {
     Type* found = settled(expression(c, node, &want));
     if (all->is_known) return;
     if (can_be_nil(found)) all->can_be_nil = true;
-    if (want.type == NULL && found->kind != TYPE_NIL) all->type = kept(without_nil(found));
+    if (want.type == NULL && !is_only_nil(found)) all->type = kept(without_nil(found));
 }
 
 /* The type of all of them, for a list or map that isn't empty. */
 static Type* type_of_elements(Checker* c, const Node* node, const Elements* all) {
     Type* type = settled(or_nil(c, all->type != NULL ? all->type : simple_type(TYPE_NEVER), all->can_be_nil));
-    if (type->kind != TYPE_NIL) return type;
+    if (!is_only_nil(type)) return type;
     bool is_list = node->type == NODE_LIST;
     report(c, node, "Nothing tells what this %s can hold besides nil. Write its type, as in %s", is_list ? "list" : "map",
            is_list ? "def names: [string?] = [nil]" : "def ages: {string: number?} = {\"Bo\": nil}");

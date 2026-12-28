@@ -155,6 +155,7 @@ struct Node {
             Node*    result; /* its type, or NULL if there is none */
             Node*    needs;  /* the condition, or NULL if there is none */
             Node*    body;   /* a BLOCK, or the expression after '=' */
+            bool     is_native; /* it is written in C, and the body is an empty BLOCK, see parse_library() */
         } function;
         struct {
             Token type; /* the name of the struct or enum */

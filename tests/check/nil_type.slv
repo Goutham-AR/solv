@@ -1,0 +1,31 @@
+// nil can be written as a type, which has only one value
+def nothing: nil = nil;
+print(nothing);                            // Nil
+def nils: [nil] = [nil, nil];
+print(len(nils));                          // 2
+def done() -> nil {
+  print("done");
+  nil
+}
+print(done());                             // done, then Nil
+def give(f: def() -> nil) = f();
+print(give(done));                         // done, then Nil
+def table: {string: nil} = {"a": nil};
+print(has(table, "a"));                    // True
+struct Box<T> { value: T }
+def box: Box<nil> = Box { value: nil };
+print(box.value == nil);                   // True
+enum Maybe<T> { Some(value: T), None }
+def m: Maybe<nil> = Maybe.Some(nil);
+print(match m { Maybe.Some(x) => x == nil, Maybe.None => false });   // True
+def describe(x: number?) = match x { nil => "none", n => "number" };
+print(describe(nil));                      // none
+def it: nil = match 1 { _ => nil };
+print(it);                                 // Nil
+def anything: any = nothing;
+print(anything);                           // Nil
+def maybe: number? = nothing;
+print(maybe);                              // Nil
+def back(x: nil) -> nil = x;
+print(back(nil));                          // Nil
+print(nothing == nil);                     // True

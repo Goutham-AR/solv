@@ -1,0 +1,27 @@
+--- stdout
+result.slv: no type errors
+--- stderr
+--- exit 0
+=== run
+--- stdout
+2
+0
+x
+Result.Ok("got 3")
+Result.Err("3 is odd")
+1
+Result.Ok(3)
+Result.Err("3 is odd")
+Result.Err("3 is odd")
+Result.Ok(Nil)
+Result.Err(0)
+Nil
+Result.Ok(True)
+large
+small
+a number is odd
+True
+True
+Result.Err("e")
+--- stderr
+--- exit 0

@@ -34,6 +34,14 @@ const Token* shown(Checker* c, const TypeInfo* info) {
     return token;
 }
 
+/* Reports that something of a module is private to it. */
+static void report_private(Checker* c, const Token* name, const ModuleName* module) {
+    if (module->in_library)
+        report_token(c, name, "%N is private to %s, which uses it to do its work", name, module->path);
+    else
+        report_token(c, name, "%N is private to %s. Write pub in front of it there to use it here", name, module->path);
+}
+
 /* Finds what a module defines under a name, or reports that this file can't use it and returns NULL. */
 Variable* find_in_module(Checker* c, const CheckedModule* module, const Token* name) {
     const char* path     = module->name.path;
@@ -43,7 +51,7 @@ Variable* find_in_module(Checker* c, const CheckedModule* module, const Token* n
     else if (variable->use != NULL)
         report_token(c, name, "%s only uses %N and doesn't pass it on, so this file needs a use for it, too", path, name);
     else if (!variable->node->is_pub)
-        report_token(c, name, "%N is private to %s. Write pub in front of it there to use it here", name, path);
+        report_private(c, name, &module->name);
     else
         return variable;
     return NULL;
@@ -53,7 +61,7 @@ Variable* find_in_module(Checker* c, const CheckedModule* module, const Token* n
 bool can_use_method(Checker* c, const Function* method, const Token* name) {
     const CheckedModule* module = method->info->module;
     if (module == c->module || method->declaration->is_pub) return true;
-    report_token(c, name, "%N is private to %s. Write pub in front of it there to use it here", name, module->name.path);
+    report_private(c, name, &module->name);
     return false;
 }
 
@@ -170,7 +178,8 @@ void add_used(Checker* c, const Node* program) {
 void enter_module(Checker* c, const Program* program) {
     CheckedModule* module     = POOL_NEW(&c->pool, CheckedModule);
     module->number            = program->module;
-    module->name              = (ModuleName){.name = program->name, .path = program->path, .is_current = true};
+    module->name              = (ModuleName){.name = program->name, .path = program->path, .is_current = true,
+                                             .in_library = program->in_library};
     module->itself.kind       = TYPE_MODULE_ITSELF;
     module->itself.as.module  = module;
     module->next              = c->modules;

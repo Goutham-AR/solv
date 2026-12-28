@@ -1,3 +1,13 @@
+# The modules of the standard library are made part of solv.
+file(GLOB LIBRARY_MODULES CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/std/*.slv)
+set(LIBRARY_SOURCES ${CMAKE_CURRENT_BINARY_DIR}/library_sources.c)
+add_custom_command(
+    OUTPUT ${LIBRARY_SOURCES}
+    COMMAND ${CMAKE_COMMAND} -DFOLDER=${CMAKE_SOURCE_DIR}/std -DOUT=${LIBRARY_SOURCES}
+            -P ${CMAKE_CURRENT_SOURCE_DIR}/embed_library.cmake
+    DEPENDS ${LIBRARY_MODULES} ${CMAKE_CURRENT_SOURCE_DIR}/embed_library.cmake
+)
+
 set(
     SRC_FILES
         main.c
@@ -37,6 +47,8 @@ set(
         debug.c
         utils.c
         repl.c
+        library.c
+        ${LIBRARY_SOURCES}
 )
 
 set(
@@ -73,6 +85,8 @@ set(
         debug.h
         utils.h
         repl.h
+        library.h
+        library_parts.h
 )
 
 add_executable(

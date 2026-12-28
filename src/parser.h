@@ -28,4 +28,10 @@ Node* parse_uses(NodeArena* arena, const char* source);
  */
 Node* parse(NodeArena* arena, const char* source, bool has_modules, ErrorList* known, ErrorList* errors);
 
+/*
+ * The same for a module of the standard library. There, a named function can end with ';'
+ * in place of a body, as in `pub def sqrt(x: number) -> number;`, and is written in C.
+ */
+Node* parse_library(NodeArena* arena, const char* source, ErrorList* known, ErrorList* errors);
+
 #endif /* SOLV_PARSER_H */

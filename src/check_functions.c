@@ -96,8 +96,8 @@ static Type* found_result(Checker* c, const Function* function, Type* value) {
             return simple_type(TYPE_ERROR);
         }
         if (result->kind == TYPE_NEVER && !can_be_nil) return simple_type(TYPE_NOTHING);
-        if (result->kind == TYPE_NIL) result = simple_type(TYPE_NEVER);
-    } else if (is_lost(result) || result->kind == TYPE_NIL) {
+        if (is_only_nil(result)) result = simple_type(TYPE_NEVER);
+    } else if (is_lost(result) || is_only_nil(result)) {
         result = returned;
     } else if (is_kind(returned, TYPE_NOTHING) != (result->kind == TYPE_NOTHING)) {
         report(c, body, "This function can give back a value or nothing, but not one or the other");
@@ -111,7 +111,7 @@ static Type* found_result(Checker* c, const Function* function, Type* value) {
         result = returned;
     }
     result = settled(or_nil(c, result, can_be_nil));
-    if (result->kind != TYPE_NIL) return result;
+    if (!is_only_nil(result)) return result;
     report(c, body, "This function always gives back nil, which doesn't tell what else it can be. "
                     "Write the type of its result, as in -> number?");
     return simple_type(TYPE_ERROR);
@@ -152,7 +152,9 @@ void check_function(Checker* c, Function* function) {
     }
 
     Want want = result_want(function, result);
-    if (body->type == NODE_BLOCK) {
+    if (node->as.function.is_native) {
+        /* Written in C, which keeps to its types. */
+    } else if (body->type == NODE_BLOCK) {
         bool gives_nothing   = is_kind(result, TYPE_NOTHING);
         Type* value          = statements(c, body, gives_nothing ? &DROP : &want);
         function->last_value = value;

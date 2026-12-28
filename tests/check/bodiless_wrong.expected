@@ -1,0 +1,4 @@
+--- stdout
+--- stderr
+[line 1] Error at ';': Expect '=' or '{' before function body
+--- exit 65

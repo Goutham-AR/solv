@@ -8,7 +8,7 @@ use Games;
 use folder;
 use inside;
 use inside as again;
-use std.math;
+use std.maths;
 use std;
 use standard;
 print(1);

@@ -24,6 +24,7 @@ typedef struct {
     int        module_count;
     int        module_capacity;
     ObjString* path;    /* of the file that is being compiled if it is a module, or NULL */
+    bool       in_library; /* whether that is a module of the standard library */
     RootSource roots;
 } Globals;
 

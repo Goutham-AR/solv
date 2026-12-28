@@ -20,13 +20,23 @@ static void vm_reset_stack(VM* vm) {
 /* Deep recursion would print a line per call, so only the ends of the trace are shown. */
 #define TRACE_EDGE 5
 
+/*
+ * The calls inside the standard library are left out: a mistake there is one in
+ * how it was called, and so the trace starts at that line.
+ */
 static void print_stack_trace(const VM* vm) {
-    int skipped = vm->frame_count - 2 * TRACE_EDGE;
+    int shown[FRAMES_MAX]; /* the frames that the trace has, the innermost first */
+    int count = 0;
     for (int i = vm->frame_count - 1; i >= 0; i--) {
-        if (skipped > 0 && i == vm->frame_count - 1 - TRACE_EDGE) {
+        if (!vm->frames[i].closure->function->in_library) shown[count++] = i;
+    }
+    int skipped = count - 2 * TRACE_EDGE;
+    for (int k = 0; k < count; k++) {
+        if (skipped > 0 && k == TRACE_EDGE) {
             fprintf(stderr, "... %d more calls\n", skipped);
-            i -= skipped;
+            k += skipped;
         }
+        int i = shown[k];
         const CallFrame*   frame       = &vm->frames[i];
         const ObjFunction* function    = frame->closure->function;
         size_t             instruction = (size_t)(frame->ip - function->bytecode.code - 1);
@@ -48,6 +58,16 @@ static void runtime_error(VM* vm, const char* format, ...) {
     print_stack_trace(vm);
 }
 
+bool vm_error(VM* vm, const char* format, ...) {
+    va_list args;
+    va_start(args, format);
+    vfprintf(stderr, format, args);
+    va_end(args);
+    fprintf(stderr, "\n");
+    print_stack_trace(vm);
+    return false;
+}
+
 static Result undefined_variable(VM* vm, const ObjGlobal* global) {
     runtime_error(vm, "Undefined variable '%s'.", global->name->chars);
     return RESULT_RUNTIME_ERROR;
@@ -62,6 +82,9 @@ static bool vm_push(VM* vm, Value value) {
     return true;
 }
 static Value vm_pop(VM* vm)                      { return *--vm->stack_top; }
+
+bool vm_keep(VM* vm, Value value) { return vm_push(vm, value); }
+void vm_let_go(VM* vm, int count) { vm->stack_top -= count; }
 static Value vm_peek(const VM* vm, int distance) { return vm->stack_top[-1 - distance]; }
 
 static bool is_falsey(Value value) {

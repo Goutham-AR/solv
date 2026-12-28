@@ -1,0 +1,10 @@
+def a: nil = 5;                            // wrong
+def c: [nil] = [1];                        // wrong
+def d(x: nil) = x + 1;                     // wrong
+def e: number = nil_value();               // wrong
+def nil_value() -> nil = nil;
+def f() -> nil { return 1; }               // wrong
+def g: nil = nil;
+g = "x";                                   // wrong
+def h: def() -> nil = def() = 5;           // wrong
+def i() -> nil { print(1); }               // wrong: it has to end with nil

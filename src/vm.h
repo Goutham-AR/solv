@@ -35,6 +35,16 @@ void   vm_init(VM* vm, bool is_repl);
 void   vm_free(VM* vm);
 Result interpret(VM* vm, const char* source);
 
+/* For functions in C: prints a runtime error with the stack trace, and returns false. */
+bool vm_error(VM* vm, const char* format, ...);
+
+/*
+ * Keeps a value on the stack, so that a garbage collection sees it, until vm_let_go()
+ * takes the last `count` away. Returns false after an error if the stack is full.
+ */
+bool vm_keep(VM* vm, Value value);
+void vm_let_go(VM* vm, int count);
+
 /* Runs a script whose types nothing has checked. Any mistake in them is a runtime error. */
 Result run_script(VM* vm, ObjFunction* script);
 

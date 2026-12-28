@@ -1,0 +1,2 @@
+def twice(x: number) -> number;   // wrong: only the standard library has functions without a body
+print(1);

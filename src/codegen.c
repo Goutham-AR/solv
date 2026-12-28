@@ -1,4 +1,5 @@
 #include "codegen.h"
+#include "library.h"
 #include "constants.h"
 #include "escapes.h"
 #include <string.h>
@@ -114,6 +115,7 @@ static Local* new_local(Generator* g) {
 static ObjFunction* begin_function(Generator* g) {
     ObjFunction* function = new_function(g->heap);
     function->path        = g->globals->path;
+    function->in_library  = g->globals->in_library;
     Compiler*    compiler = ALLOCATE(g->heap, Compiler, 1);
     *compiler             = (Compiler){.enclosing = g->compiler, .function = function, .stack_height = 1};
     g->compiler           = compiler;
@@ -888,8 +890,27 @@ static void needs_clause(Generator* g, const Node* condition) {
     emit_opcode_and_operand(g, OP_NEEDS, make_constant(g, OBJ_VAL(text)));
 }
 
+/* Pushes a function of the standard library that is written in C. */
+static void native_function(Generator* g, const Node* node) {
+    const Token* name = &node->as.function.name;
+    char         text[64];
+    snprintf(text, sizeof text, "%.*s", name->length, name->start);
+    NativeFn function = library_function(g->globals->path->chars, text);
+    if (function == NULL) {
+        error(g, "There is no function in C with this name");
+        return;
+    }
+    ObjNative* native = new_native(g->heap, NULL, node->as.function.parameters.count, function);
+    emit_constant(g, OBJ_VAL(native));
+    native->name = copy_string(g->heap, name->start, name->length); /* only now, as a constant keeps the function */
+}
+
 /* Compiles the parameters and body of a function, and pushes a closure of it. */
 static void function(Generator* g, const Node* node) {
+    if (node->as.function.is_native) {
+        native_function(g, node);
+        return;
+    }
     const Token* name = &node->as.function.name;
     const Node*  body = node->as.function.body;
     ObjFunction* fn   = begin_function(g);
