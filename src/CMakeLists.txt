@@ -49,6 +49,7 @@ set(
         repl.c
         library.c
         library_math.c
+        library_strings.c
         ${LIBRARY_SOURCES}
 )
 

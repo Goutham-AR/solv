@@ -1,0 +1,13 @@
+// std.strings: text. All positions count characters, as len does, and start at 0.
+// The functions are written in C, because Solv can't take a string apart.
+
+pub def from(value: any) -> string;                     // the text that print shows
+pub def to_number(s: string) -> number?;                // as a number is written in Solv, with an optional '-' and spaces around. nil if it isn't one
+pub def split(s: string, separator: string) -> [string]; // the parts between the separators. The separator can't be empty
+pub def join(parts: [string], separator: string) -> string;
+pub def trim(s: string) -> string;                      // without spaces, tabs and line ends at the start and end
+pub def upper(s: string) -> string;                     // only a to z change
+pub def lower(s: string) -> string;                     // only A to Z change
+pub def find(s: string, part: string) -> number?;       // the first position of part, or nil
+pub def replace(s: string, old: string, new: string) -> string; // in every place, from the start. old can't be empty
+pub def slice(s: string, start: number, end: number) -> string; // from start up to end but without it, clamped to the string

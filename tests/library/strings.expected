@@ -1,0 +1,114 @@
+--- stdout
+strings.slv: no type errors
+--- stderr
+--- exit 0
+=== run
+--- stdout
+12.5!
+1e21
+nan
+True
+Nil
+text
+
+[1, "a", Nil]
+{"k": [True]}
+Point {x: 1, y: 2}
+Shape.Circle(2)
+Shape.Empty
+True
+["a\nb"]
+[[...]]
+<fn>
+<fn trim>
+42
+-3.25
+7
+2.5e-7
+1000
+1000
+-0
+7
+0.1
+1e308
+Nil
+Nil
+inf
+Nil
+Nil
+Nil
+Nil
+Nil
+Nil
+Nil
+Nil
+Nil
+Nil
+Nil
+Nil
+Nil
+Nil
+Nil
+Nil
+["a", "b", "c"]
+["a", "b"]
+["abc"]
+[""]
+["", ""]
+["", "a", "", "b", ""]
+["", "a"]
+["héllo w", "rld"]
+["a", "b"]
+3
+a, b, c
+a
+True
+-
+ab
+1+2+3
+[hi there]
+[]
+[]
+[x]
+[x y]
+[ x ]
+HELLO, WORLD 42
+hello, world 42
+True
+AZ@[`{AZ
+az@[`{az
+STRAßE é
+École
+2
+3
+0
+4
+Nil
+Nil
+0
+0
+Nil
+2
+2
+a+b+c
+ba
+abc
+
+True
+abb
+hee
+el
+hello
+h
+o
+True
+True
+he
+lo
+True
+True
+é
+😀
+h
+--- stderr
+--- exit 0

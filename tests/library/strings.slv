@@ -1,0 +1,135 @@
+use std.strings;
+use std.strings { split, join };
+
+// from: the text that print shows
+print(strings.from(12.5) + "!");            // 12.5!
+print(strings.from(1e21));                  // 1e21
+print(strings.from(0 / 0));                 // nan
+print(strings.from(true));                  // True
+print(strings.from(nil));                   // Nil
+print(strings.from("text"));                // text
+print(strings.from(""));                    //
+def mixed: [any] = [1, "a", nil];
+print(strings.from(mixed));                 // [1, "a", Nil]
+print(strings.from({"k": [true]}));         // {"k": [True]}
+struct Point { x: number, y: number }
+enum Shape { Circle(r: number), Empty }
+print(strings.from(Point { x: 1, y: 2 }));  // Point {x: 1, y: 2}
+print(strings.from(Shape.Circle(2)));       // Shape.Circle(2)
+print(strings.from(Shape.Empty));           // Shape.Empty
+print(strings.from("a\nb") == "a\nb");      // True
+print(strings.from(["a\nb"]));              // ["a\nb"]
+def list: [any] = [];
+push(list, list);
+print(strings.from(list));                  // [[...]]
+print(strings.from(def(x: number) = x));    // <fn>
+print(strings.from(strings.trim));          // <fn trim>
+
+def lists_of(count: number, text: string) -> [string] {
+  def result: [string] = [];
+  for def i = 0; i < count; i = i + 1 { push(result, text); }
+  result
+}
+
+// to_number: as numbers are written, with a '-' and spaces around
+print(strings.to_number("42"));             // 42
+print(strings.to_number("-3.25"));          // -3.25
+print(strings.to_number("  7\t\n"));        // 7
+print(strings.to_number("2.5e-7"));         // 2.5e-7
+print(strings.to_number("1E3"));            // 1000
+print(strings.to_number("1e+3"));           // 1000
+print(strings.to_number("-0"));             // -0
+print(strings.to_number("007"));            // 7
+print(strings.to_number("0.1"));            // 0.1
+print(strings.to_number("1e308"));          // 1e308
+print(strings.to_number("1e999"));          // Nil: too large, as in a program
+print(strings.to_number("1e-400"));         // Nil: too close to 0
+print(strings.to_number("4" + strings.join(lists_of(400, "0"), "")));  // inf, as in a program
+print(strings.to_number(""));               // Nil
+print(strings.to_number("   "));            // Nil
+print(strings.to_number("-"));              // Nil
+print(strings.to_number("+1"));             // Nil
+print(strings.to_number(".5"));             // Nil
+print(strings.to_number("5."));             // Nil
+print(strings.to_number("1e"));             // Nil
+print(strings.to_number("1.e5"));           // Nil
+print(strings.to_number("1 2"));            // Nil
+print(strings.to_number("- 1"));            // Nil
+print(strings.to_number("--1"));            // Nil
+print(strings.to_number("0x10"));           // Nil
+print(strings.to_number("nan"));            // Nil
+print(strings.to_number("inf"));            // Nil
+print(strings.to_number("1_000"));          // Nil
+print(strings.to_number("١"));              // Nil: only 0 to 9
+
+// split
+print(split("a,b,c", ","));                 // ["a", "b", "c"]
+print(split("a, b", ", "));                 // ["a", "b"]
+print(split("abc", ","));                   // ["abc"]
+print(split("", ","));                      // [""]
+print(split(",", ","));                     // ["", ""]
+print(split(",a,,b,", ","));                // ["", "a", "", "b", ""]
+print(split("aaa", "aa"));                  // ["", "a"]
+print(split("héllo wörld", "ö"));           // ["héllo w", "rld"]
+print(split("a\u{0}b", "\u{0}"));           // ["a", "b"]
+print(len(split("one two three", " ")));    // 3
+
+// join
+print(join(["a", "b", "c"], ", "));         // a, b, c
+print(join(["a"], ", "));                   // a
+print(join([], ", ") == "");                // True
+print(join(["", ""], "-"));                 // -
+print(join(["a", "b"], ""));                // ab
+print(join(split("1-2-3", "-"), "+"));      // 1+2+3
+
+// trim, upper and lower
+print("[" + strings.trim("  hi there \n\t") + "]");   // [hi there]
+print("[" + strings.trim("") + "]");                  // []
+print("[" + strings.trim(" \r\n\t ") + "]");          // []
+print("[" + strings.trim("x") + "]");                 // [x]
+print("[" + strings.trim("\u{B}\u{C}x y\u{C}\u{B}") + "]");  // [x y]: also vertical tabs and form feeds
+print("[" + strings.trim("\u{A0}x\u{A0}") + "]");     // [ x ]: only spaces, tabs and line ends
+print(strings.upper("Hello, World 42"));              // HELLO, WORLD 42
+print(strings.lower("Hello, World 42"));              // hello, world 42
+print(strings.upper("") == "");                       // True
+print(strings.upper("az@[`{AZ"));                     // AZ@[`{AZ: the first and last letters, and what is next to them
+print(strings.lower("AZ@[`{az"));                     // az@[`{az
+print(strings.upper("straße é"));                     // STRAßE é: only a to z
+print(strings.lower("ÉCOLE"));                        // École
+
+// find: in characters, as len counts them
+print(strings.find("hello", "l"));          // 2
+print(strings.find("hello", "lo"));         // 3
+print(strings.find("hello", "h"));          // 0
+print(strings.find("hello", "o"));          // 4
+print(strings.find("hello", "x"));          // Nil
+print(strings.find("hello", "hello!"));     // Nil
+print(strings.find("hello", ""));           // 0
+print(strings.find("", ""));                // 0
+print(strings.find("", "a"));               // Nil
+print(strings.find("héllo", "llo"));        // 2
+print(strings.find("😀 smile", "smile"));   // 2
+
+// replace: every place, from the start
+print(strings.replace("a-b-c", "-", "+"));  // a+b+c
+print(strings.replace("aaa", "aa", "b"));   // ba
+print(strings.replace("abc", "x", "y"));    // abc
+print(strings.replace("abc", "abc", ""));   // (empty)
+print(strings.replace("", "a", "b") == ""); // True
+print(strings.replace("ab", "b", "bb"));    // abb
+print(strings.replace("héé", "é", "e"));    // hee
+
+// slice: from start up to end, clamped
+print(strings.slice("hello", 1, 3));        // el
+print(strings.slice("hello", 0, 5));        // hello
+print(strings.slice("hello", 0, 1));        // h
+print(strings.slice("hello", 4, 5));        // o
+print(strings.slice("hello", 2, 2) == "");  // True
+print(strings.slice("hello", 3, 1) == "");  // True
+print(strings.slice("hello", -5, 2));       // he
+print(strings.slice("hello", 3, 100));      // lo
+print(strings.slice("hello", 7, 9) == "");  // True
+print(strings.slice("", 0, 1) == "");       // True
+print(strings.slice("héllo", 1, 2));        // é
+print(strings.slice("😀a😀", 2, 3));       // 😀
+print(strings.slice("hello", -0, 1));       // h
