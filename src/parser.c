@@ -1,6 +1,7 @@
 #include "parser.h"
 #include "escapes.h"
-#include <stdlib.h>
+#include "numbers.h"
+#include <string.h>
 
 typedef enum {
     PREC_NONE,
@@ -489,10 +490,24 @@ static Node* header_expression(Parser* p, Precedence precedence) {
     return node;
 }
 
+/* The value of the last token, which is a number. */
+static double number_value(Parser* p) {
+    const Token*  token = &p->previous;
+    NumberProblem problem;
+    double        number       = read_number(token->start, token->length, &problem);
+    size_t        length       = (size_t)token->length;
+    bool          has_exponent = memchr(token->start, 'e', length) != NULL || memchr(token->start, 'E', length) != NULL;
+    if (has_exponent) { /* it is easy to get wrong */
+        if (problem == NUMBER_TOO_LARGE) error(p, "This number is too large. The largest one is about 1.8e308");
+        if (problem == NUMBER_TOO_SMALL) error(p, "This number is too close to 0. The closest one is about 5e-324");
+    }
+    return number;
+}
+
 static Node* parse_number(Parser* p, bool can_assign) {
     (void)can_assign;
     Node* node      = new_node_here(p, NODE_NUMBER);
-    node->as.number = strtod(p->previous.start, NULL);
+    node->as.number = number_value(p);
     return node;
 }
 
@@ -713,7 +728,7 @@ static Node* number_pattern(Parser* p) {
     Node* node     = new_node(p, NODE_NUMBER, &p->current);
     bool  negative = parser_match(p, TokenMinus);
     parser_consume(p, TokenNumber, "Expect a number");
-    double number   = strtod(p->previous.start, NULL);
+    double number   = number_value(p);
     node->as.number = negative ? 0 - number : number; /* 0 - 0 avoids a negative zero */
     return finish(p, node);
 }

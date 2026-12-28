@@ -1,0 +1,14 @@
+print(1e309);
+print(1e999999999999999999999);
+print(-1e400);
+print(1e-400);
+print(2e-324);
+print(123.456e-99999999999999999999);
+def f(n: number) = match n { 1e999 => 1, _ => 2 };
+print(1e);
+print(1e-);
+print(1e5e5);
+print(1e5.5);
+print(1ee5);
+print(5e-324 + 1.7976931348623157e308 + 0e999);
+print(1 + );

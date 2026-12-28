@@ -4,6 +4,7 @@
 #include "object.h"
 #include "equal.h"
 #include "memory.h"
+#include "numbers.h"
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -215,7 +216,9 @@ static Value* find_element(VM* vm, Value collection, Value index) {
     }
     double position = AS_NUMBER(index);
     if (position < 0 || position >= items->count) {
-        runtime_error(vm, "There is no position %.15g in a list of length %d", position, items->count);
+        char text[NUMBER_TEXT_SIZE];
+        format_number(position, text);
+        runtime_error(vm, "There is no position %s in a list of length %d", text, items->count);
         return NULL;
     }
     return &items->values[(int)position];

@@ -2,7 +2,7 @@
 #include "object.h"
 #include "memory.h"
 #include "escapes.h"
-#include <math.h>
+#include "numbers.h"
 #include <stdio.h>
 
 void value_array_init(ValueArray* array) {
@@ -30,14 +30,7 @@ void value_print(FILE* out, Value value) {
     switch (value.type) {
     case VAL_BOOL:   fprintf(out, "%s", AS_BOOL(value) ? "True" : "False"); break;
     case VAL_NIL:    fprintf(out, "Nil"); break;
-    case VAL_NUMBER: {
-            double d = AS_NUMBER(value);
-            if (d == floor(d) && d >= -1e15 && d <= 1e15)
-                fprintf(out, "%.0f", d);
-            else
-                fprintf(out, "%g", d);
-            break;
-        }
+    case VAL_NUMBER: print_number(out, AS_NUMBER(value));                   break;
     case VAL_OBJ:    obj_print(out, value);                                 break;
     case VAL_UNSET:  fprintf(out, "<unset>");                               break;
     }

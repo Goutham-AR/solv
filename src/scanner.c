@@ -82,6 +82,13 @@ static Token number_token(Scanner* s) {
         advance(s);
         while (is_digit(peek(s))) advance(s);
     }
+    if (peek(s) == 'e' || peek(s) == 'E') {
+        bool has_sign = peek_next(s) == '-' || peek_next(s) == '+';
+        if (is_digit(has_sign ? s->current[2] : peek_next(s))) {
+            s->current += has_sign ? 2 : 1;
+            while (is_digit(peek(s))) advance(s);
+        }
+    }
     return make_token(s, TokenNumber);
 }
 

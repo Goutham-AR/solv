@@ -62,7 +62,15 @@ The types are `number`, `string`, `bool`, `[T]`, `{K: V}`, `def(A, B) -> R`, `T?
 and the structs and enums of the program. There are no conversions between them.
 
 Numbers have `+`, `-`, `*`, `/` and `%`, the remainder of a division. It has the sign of the left
-side, so `-7 % 3` is `-1`.
+side, so `-7 % 3` is `-1`. Very large and very small ones can be written with an exponent, as in
+`1e21` or `2.5e-7`. `print` shows the shortest text that reads back as the same number:
+
+```
+print(1234567.25);     // 1234567.25
+print(0.1 + 0.2);      // 0.30000000000000004
+print(6 / 2);          // 3
+print(1e20 * 10);      // 1e21: with an exponent from here on, and below 1e-6
+```
 
 ### Strings
 

@@ -1,0 +1,16 @@
+--- stdout
+--- stderr
+[line 1] Error at '1e309': This number is too large. The largest one is about 1.8e308
+[line 2] Error at '1e999999999999999999999': This number is too large. The largest one is about 1.8e308
+[line 3] Error at '1e400': This number is too large. The largest one is about 1.8e308
+[line 4] Error at '1e-400': This number is too close to 0. The closest one is about 5e-324
+[line 5] Error at '2e-324': This number is too close to 0. The closest one is about 5e-324
+[line 6] Error at '123.456e-99999999999999999999': This number is too close to 0. The closest one is about 5e-324
+[line 7] Error at '1e999': This number is too large. The largest one is about 1.8e308
+[line 8] Error at 'e': Expect ')' after arguments
+[line 9] Error at 'e': Expect ')' after arguments
+[line 10] Error at 'e5': Expect ')' after arguments
+[line 11] Error at '5': Expect a field or method name after '.'
+[line 12] Error at 'ee5': Expect ')' after arguments
+[line 14] Error at ')': Expect expression
+--- exit 65
