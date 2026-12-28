@@ -189,18 +189,37 @@ static Type* equality(Checker* c, const Node* node, Type* left, const Token* nam
     return simple_type(TYPE_ERROR);
 }
 
+/* `left < right` and the like, where both are numbers or both are strings. */
+static Type* comparison(Checker* c, const Node* node, Type* left, const Token* name) {
+    const Node* other = node->as.value;
+    Want        want  = {.use = NEEDED, .type = simple_type(TYPE_NUMBER), .wording = RULE, .name = name};
+    Type*       right = NULL;
+    if (is_kind(without_nil(left), TYPE_STRING)) {
+        want.type = simple_type(TYPE_STRING);
+        want.what = "'%N' needs two strings";
+    } else if (is_kind(without_nil(left), TYPE_NUMBER)) {
+        want.what = "'%N' needs two numbers";
+    } else { /* only the right side can tell */
+        want.what = "'%N' needs two numbers or two strings";
+        right     = expression(c, other, &ANY_VALUE);
+        if (is_kind(without_nil(right), TYPE_STRING)) want.type = simple_type(TYPE_STRING);
+    }
+    left  = finish(c, node->left, left, &want);
+    right = right != NULL ? finish(c, other, right, &want) : expression(c, other, &want);
+    return is_lost(left) || is_lost(right) ? simple_type(TYPE_ERROR) : simple_type(TYPE_BOOL);
+}
+
 Type* binary_operator(Checker* c, const Node* node, Type* left) {
     TokenType op   = node->as.op;
     Token     name = operator_name(op);
     if (op == TokenPlus) return addition(c, node, left);
     if (op == TokenEqualEqual || op == TokenNotEqual) return equality(c, node, left, &name);
-    bool  compares = op != TokenMinus && op != TokenStar && op != TokenSlash;
-    Want  number   = {.use = NEEDED, .type = simple_type(TYPE_NUMBER), .wording = RULE,
-                      .what = "'%N' needs two numbers", .name = &name};
-    left           = finish(c, node->left, left, &number);
-    Type* right    = expression(c, node->as.value, &number);
-    if (is_lost(left) || is_lost(right)) return simple_type(TYPE_ERROR);
-    return simple_type(compares ? TYPE_BOOL : TYPE_NUMBER);
+    if (op != TokenMinus && op != TokenStar && op != TokenSlash) return comparison(c, node, left, &name);
+    Want  number = {.use = NEEDED, .type = simple_type(TYPE_NUMBER), .wording = RULE,
+                    .what = "'%N' needs two numbers", .name = &name};
+    left         = finish(c, node->left, left, &number);
+    Type* right  = expression(c, node->as.value, &number);
+    return is_lost(left) || is_lost(right) ? simple_type(TYPE_ERROR) : simple_type(TYPE_NUMBER);
 }
 
 Type* negative(Checker* c, const Node* node) {

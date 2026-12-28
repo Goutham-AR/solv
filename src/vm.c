@@ -78,6 +78,16 @@ static void concatenate(VM* vm) {
     vm_push(vm, OBJ_VAL(take_string(&vm->heap, chars, length))); /* fits: two were popped */
 }
 
+/*
+ * Below 0 if `a` comes before `b`, 0 if they are the same and above 0 if it comes after.
+ * In UTF-8, the order of the bytes is that of the code points.
+ */
+static int string_order(const ObjString* a, const ObjString* b) {
+    int shared = a->length < b->length ? a->length : b->length;
+    int order  = memcmp(a->chars, b->chars, (size_t)shared);
+    return order != 0 ? order : a->length - b->length;
+}
+
 /* Returns the upvalue for a stack slot. Closures over the same variable share one. */
 static ObjUpvalue* capture_upvalue(VM* vm, Value* slot) {
     ObjUpvalue** link = &vm->open_upvalues;
@@ -525,6 +535,19 @@ static bool finish_new(VM* vm) {
         vm->stack_top[-1] = value_macro(a op b);                            \
     } while (false)
 
+#define COMPARE_OP(op)                                                                      \
+    do {                                                                                     \
+        if (IS_NUMBER(vm_peek(vm, 0)) && IS_NUMBER(vm_peek(vm, 1))) {                        \
+            BINARY_OP(BOOL_VAL, op);                                                         \
+        } else if (IS_STRING(vm_peek(vm, 0)) && IS_STRING(vm_peek(vm, 1))) {                 \
+            ObjString* b      = AS_STRING(vm_pop(vm));                                       \
+            vm->stack_top[-1] = BOOL_VAL(string_order(AS_STRING(vm_peek(vm, 0)), b) op 0);   \
+        } else {                                                                             \
+            runtime_error(vm, "Operands must be two numbers or two strings");                \
+            return RESULT_RUNTIME_ERROR;                                                     \
+        }                                                                                    \
+    } while (false)
+
 static Result vm_run(VM* vm) {
     CallFrame* frame = &vm->frames[vm->frame_count - 1];
 #ifdef TRACE_VM_EXECUTION
@@ -654,8 +677,8 @@ static Result vm_run(VM* vm) {
             break;
         }
 
-        case OP_GREATER: BINARY_OP(BOOL_VAL, >); break;
-        case OP_LESS:    BINARY_OP(BOOL_VAL, <); break;
+        case OP_GREATER: COMPARE_OP(>); break;
+        case OP_LESS:    COMPARE_OP(<); break;
 
         case OP_POP: vm_pop(vm); break;
         case OP_DUP: PUSH(vm_peek(vm, 0)); break;

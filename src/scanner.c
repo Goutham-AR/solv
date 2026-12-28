@@ -67,6 +67,7 @@ static void skip_whitespace(Scanner* s) {
 
 static Token string_token(Scanner* s) {
     while (peek(s) != '"' && !is_at_end(s)) {
+        if (peek(s) == '\\' && peek_next(s) != '\0') advance(s); /* what follows can be a quote */
         if (peek(s) == '\n') s->line++;
         advance(s);
     }

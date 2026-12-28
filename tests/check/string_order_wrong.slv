@@ -1,0 +1,36 @@
+print("a" < 1);
+print(1 < "a");
+print("a" >= true);
+print(true > "a");
+print(true <= false);
+print([1] < [2]);
+print("a" < nil);
+print(nil < "a");
+
+def name: string? = "a";
+print(name < "b");
+print("b" > name);
+def either(name: string?, age: number?) -> bool = name < "b" and "b" < name and age < 1 and age < "b";
+def age: number? = 1;
+print(age < "b");
+
+def lower<T>(a: T, b: T) -> bool = a < b;
+def before<T>(a: T) -> bool = "b" < a;
+def anything: any = "a";
+print(anything < "b");
+print("b" < anything);
+print(missing < "b");
+print(missing < true);
+
+def words = [];
+print(words[0] < "a");
+push(words, 1);
+
+enum Size { Small, Large }
+print(Size.Small < Size.Large);
+print("b" - "a");
+def order: string = "a" < "b";
+
+// The same text in two patterns, written in another way
+def kind(text: string) -> number = match text { "A" => 1, "\n" => 2, "\u{41}" => 3, "
+" => 4, "\\n" => 5, _ => 6 };

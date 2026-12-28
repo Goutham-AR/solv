@@ -1,0 +1,58 @@
+// =============================================
+//  Strings in solv
+// =============================================
+
+// A string stands between quotes and is put together with `+`
+def name = "Asha";
+print("Hello, " + name);      // Hello, Asha
+
+// What can't be typed directly, or is hard to see, starts with a backslash:
+//   \n  a new line      \r  a carriage return     \"  a quote
+//   \t  a tab           \\  a backslash           \u{1F600}  the character with this number
+print("one\ntwo");            // in two lines
+print("name\tage");
+print("C:\\games\\chess");    // C:\games\chess
+print("She said \"hi\"");     // She said "hi"
+print("\u{1F600} \u{e9}");    // 😀 é
+
+// A string can also go over several lines
+print("Roses are red,
+violets are blue");
+
+// `len` counts characters, and an escape is one of them
+print(len("a\nb"));           // 3
+print(len("\u{1F600}"));      // 1
+
+// Inside a list, map, struct or enum, a string is printed the way a program would write it
+struct Note { text: string, tags: [string] }
+print(["a\nb", "say \"hi\""]);                          // ["a\nb", "say \"hi\""]
+print({"path": "C:\\games"});                           // {"path": "C:\\games"}
+print(Note { text: "milk\neggs", tags: ["\t"] });      // Note {text: "milk\neggs", tags: ["\t"]}
+
+// Two strings can be compared. The first character that differs decides, by its number in
+// Unicode, so all of A to Z comes before a to z, and é after both.
+print("apple" < "banana");    // True
+print("app" < "apple");       // True
+print("Zebra" < "apple");     // True
+print("10" < "9");            // True: these are strings, not numbers
+
+// The first word in that order
+def first(words: [string]) -> string? {
+  def first: string? = nil;
+  for word in words {
+    if first == nil or word < first { first = word; }
+  }
+  first
+}
+print(first(["pear", "apple", "fig"]) or "none");    // apple
+print(first([]) or "none");                          // none
+
+// Escapes also work in patterns
+def describe(character: string) = match character {
+  "\n"       => "a new line",
+  "\t" | " " => "a space",
+  "\""       => "a quote",
+  _          => "something else",
+};
+print(describe("\t"));        // a space
+print(describe("\u{22}"));    // a quote

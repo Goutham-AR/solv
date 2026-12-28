@@ -61,6 +61,21 @@ def ages: {string: number} = {"Bo": 5}; // a map; its keys are strings, numbers 
 The types are `number`, `string`, `bool`, `[T]`, `{K: V}`, `def(A, B) -> R`, `T?`, `any`,
 and the structs and enums of the program. There are no conversions between them.
 
+### Strings
+
+A string can go over several lines. A backslash starts what is hard to type or to see: `\n` for
+a new line, `\t` for a tab, `\r` for a carriage return, `\\`, `\"`, and `\u{1F600}` for the
+character with this number, in hexadecimal. Any other backslash is an error.
+
+```
+print("one\ntwo");              // in two lines
+print(["one\ntwo", "\"hi\""]);  // ["one\ntwo", "\"hi\""]
+print("apple" < "banana");      // True
+```
+
+`<`, `<=`, `>` and `>=` compare two numbers or two strings. Strings are ordered by the code
+points of their characters.
+
 ### Functions
 
 Parameters need a type. After `=` comes an expression, and its type is that of the result.

@@ -1,4 +1,5 @@
 #include "cases.h"
+#include "escapes.h"
 #include "scanner.h"
 #include <math.h>
 #include <string.h>
@@ -104,7 +105,14 @@ bool is_empty_range(const Node* pattern) {
 }
 
 static bool same_text(const Node* a, const Node* b) {
-    return a->length == b->length && memcmp(a->start, b->start, (size_t)a->length) == 0;
+    StringReader left  = read_string(a->start + 1, a->length - 2);
+    StringReader right = read_string(b->start + 1, b->length - 2);
+    while (true) {
+        char one = 0, other = 0;
+        bool goes_on = next_byte(&left, &one);
+        if (goes_on != next_byte(&right, &other) || one != other) return false;
+        if (!goes_on) return true;
+    }
 }
 
 /* Whether a pattern without '|' fits a case. The numbers in one case either all fit or none does. */

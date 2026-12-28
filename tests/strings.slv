@@ -1,0 +1,59 @@
+// The escapes in a string literal
+print("one\ntwo");
+print("a\tb");
+print("over\rwritten");
+print("C:\\new\\table");
+print("she said \"hi\"");
+print("\u{41}\u{e9}\u{20AC}\u{1F600}\u{01f600}\u{10FFFF}" == "Aé€😀😀􏿿");
+print("");
+print("\\n");
+print("\\");
+print("\"");
+print("\"" + "\\" + "\"");
+
+// Each is one character
+print(len("\n\t\r\\\"\u{1F600}"));
+print(len("\u{0}"));
+print(["a\u{0}b" == "a", "a\u{0}b" == "a\u{0}c", "a\u{0}" + "b" == "a\u{0}b"]);
+print("a\u{0}b");
+print(["\n" == "n", "\n" == "
+", "\u{41}" == "A", "\u{0041}" == "A"]);
+
+// A string can go over several lines
+print("first
+second \"quoted\"
+third\n
+fifth");
+
+// Inside a list, map, struct or enum, a string prints the way it is written in a program
+struct Note { text: string, tags: [string] = [] }
+enum Shape { Named(name: string), Empty }
+print(["a\nb", "tab\there", "back\\slash", "\"quoted\"", "return\r", "é😀", ""]);
+print({"key\n\"1\"": "value\\"});
+print(Note { text: "a\nb", tags: ["\t"] });
+print(Shape.Named("\"\n\""));
+print([[Shape.Named("\\")], [Shape.Empty]]);
+print(["\u{0}", "\u{1}\u{1B}[0m\u{7f}", "\u{8}\u{c}", "\u{80}\u{2028}"]);
+print(["over
+lines"]);
+
+// What is printed is what was there
+print(["a\nb", "\u{1B}\u{0}\"\\"] == ["a\nb", "\u{1B}\u{0}\"\\"]);
+
+// Keys, patterns and constants
+def ages = {"a\"b": 1, "\u{41}": 2};
+print([ages["a\"b"], ages["A"]]);
+print(has(ages, "\u{61}"));
+def kind(text: string) -> string = match text {
+    "\n" => "a new line",
+    "\u{41}" | "\"" => "an A or a quote",
+    "\\" => "a backslash",
+    _ => "something else",
+};
+print([kind("
+"), kind("A"), kind("\u{22}"), kind("\\"), kind("n")]);
+
+// `needs` shows the condition the way it is written
+def only_lines(text: string) needs text != "\n" { print("ok " + text); }
+only_lines("\\n");
+only_lines("\n");

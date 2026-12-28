@@ -7,6 +7,7 @@ set(
         compiler.c
         modules.c
         scanner.c
+        escapes.c
         parser.c
         ast.c
         errors.c
@@ -47,6 +48,7 @@ set(
         compiler.h
         modules.h
         scanner.h
+        escapes.h
         parser.h
         ast.h
         errors.h

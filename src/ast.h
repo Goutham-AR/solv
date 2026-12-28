@@ -17,7 +17,7 @@ typedef enum {
 
     /* Expressions. If one starts with another, such as the callee of a call, that is `left`. */
     NODE_NUMBER,       /* number */
-    NODE_STRING,       /* none: the text is that of the node, with quotes */
+    NODE_STRING,       /* none: the text is that of the node, with quotes and escapes, see StringReader */
     NODE_LITERAL,      /* op: 'true', 'false' or 'nil' */
     NODE_GROUPING,     /* value: what is in the brackets */
     NODE_UNARY,        /* op, value */

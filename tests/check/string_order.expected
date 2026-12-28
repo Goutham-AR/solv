@@ -1,0 +1,19 @@
+--- stdout
+string_order.slv: no type errors
+--- stderr
+--- exit 0
+=== run
+--- stdout
+[True, False, False, True, False, False, True, False, True, False]
+[True, False, False, True, True, False, True, True, True]
+[True, True, True, True, True, True]
+[True, True, True]
+[True, False, False, True, False]
+apple
+["", "Apple", "apple", "fig", "figs", "pear", "élan"]
+True
+before c
+True
+False
+--- stderr
+--- exit 0

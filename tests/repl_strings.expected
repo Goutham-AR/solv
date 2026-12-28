@@ -1,0 +1,15 @@
+--- stdout
+>>> a"b\
+>>> >>> >>> >>> ["a\n", "\u{1B}"]
+>>> >>> False
+>>> >>> 
+--- stderr
+[line 1] Error at '\q': The escapes in a string are \n, \t, \r, \\, \" and \u{1F600}
+[line 1] There is nothing called text
+    print(text);
+          ^^^^
+[line 1] Error: Unterminated string
+[line 1] '<' needs two strings, but this is a number
+    print(text < 1);
+                 ^
+--- exit 0

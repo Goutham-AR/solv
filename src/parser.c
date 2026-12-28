@@ -1,4 +1,5 @@
 #include "parser.h"
+#include "escapes.h"
 #include <stdlib.h>
 
 typedef enum {
@@ -516,8 +517,22 @@ static Node* parse_literal(Parser* p, bool can_assign) {
     return node;
 }
 
+/* Reports the first wrong escape in the last token, which is a string. */
+static void check_escapes(Parser* p) {
+    const Token* string       = &p->previous;
+    Token        wrong        = *string;
+    bool         is_character = false;
+    wrong.length = find_wrong_escape(string->start + 1, string->length - 2, &wrong.start, &is_character);
+    if (wrong.length == 0) return;
+    /* The line of a string is the one that it ends in */
+    for (const char* c = wrong.start; c < string->start + string->length; c++) wrong.line -= *c == '\n';
+    error_at(p, &wrong, is_character ? "No character has this number. The escapes in a string are " ESCAPES
+                                     : "The escapes in a string are " ESCAPES);
+}
+
 static Node* parse_string(Parser* p, bool can_assign) {
     (void)can_assign;
+    check_escapes(p);
     return new_node_here(p, NODE_STRING);
 }
 

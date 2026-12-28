@@ -1,5 +1,7 @@
 #include "codegen.h"
 #include "constants.h"
+#include "escapes.h"
+#include <string.h>
 #ifdef DEBUG_PRINT_BYTECODE
 #include "debug.h"
 #endif
@@ -899,6 +901,23 @@ static void function(Generator* g, const Node* node) {
     end_closure(g);
 }
 
+/* ── Strings ── */
+
+/* The string that a STRING stands for. */
+static ObjString* string_value(Heap* heap, const Node* node) {
+    const char* start  = node->start + 1;
+    int         length = node->length - 2;
+    if (memchr(start, '\\', (size_t)length) == NULL) return copy_string(heap, start, length);
+    StringReader counting = read_string(start, length);
+    StringReader reading  = counting;
+    int          count    = 0;
+    for (char byte; next_byte(&counting, &byte);) count++;
+    char* chars = ALLOCATE(heap, char, count + 1);
+    for (int i = 0; i < count; i++) next_byte(&reading, &chars[i]);
+    chars[count] = '\0';
+    return take_string(heap, chars, count);
+}
+
 /* ── All expressions ── */
 
 /* Compiles an expression whose `left`, if it has one, is on the stack already. */
@@ -910,7 +929,7 @@ static void expression_after_left(Generator* g, const Node* node) {
         break;
     case NODE_STRING:
         at(g, node->last);
-        emit_constant(g, OBJ_VAL(copy_string(g->heap, node->start + 1, node->length - 2)));
+        emit_constant(g, OBJ_VAL(string_value(g->heap, node)));
         break;
     case NODE_LITERAL:
         at(g, node->last);

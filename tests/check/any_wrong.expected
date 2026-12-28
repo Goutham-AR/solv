@@ -42,7 +42,7 @@
 [line 18] '+' adds two numbers or two strings. The left side is a string, but this is an any. Take it out with match first, as in match a { n: number => ..., _ => ... }
     print("a" + a); // wrong
                 ^
-[line 19] '<' needs two numbers, but this is an any. Take it out with match first, as in match a { n: number => ..., _ => ... }
+[line 19] '<' needs two numbers or two strings, but this is an any. Take it out with match first, as in match a { n: number => ..., _ => ... }
     print(a < 1); // wrong
           ^
 [line 20] '-' needs a number, but this is an any. Take it out with match first, as in match a { n: number => ..., _ => ... }

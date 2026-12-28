@@ -1,0 +1,38 @@
+// Strings are ordered by the code points of their characters
+print(["a" < "b", "b" < "a", "a" < "a", "a" <= "a", "b" <= "a", "a" > "b", "b" > "a", "a" > "a", "a" >= "a", "a" >= "b"]);
+print(["" < "a", "a" < "", "" < "", "" <= "", "a" < "ab", "ab" < "a", "ab" < "b", "Z" < "a", "10" < "9"]);
+print(["é" > "z", "€" > "é", "\u{FFFF}" < "\u{10000}", "\u{E000}" < "😀", "\u{7F}" < "\u{80}", "\u{7FF}" < "\u{800}"]);
+print(["a\u{0}" > "a", "a\u{0}b" < "a\u{0}c", "a\u{0}z" < "a\u{1}"]);
+
+// Numbers are compared as before
+print([1 < 2, 2 <= 1, 1 > 2, 2 >= 2, 0 / 0 < 1]);
+
+def smaller(a: string, b: string) -> string = if a < b { a } else { b };
+print(smaller("pear", "apple"));
+
+def sorted(words: [string]) -> [string] {
+    def result: [string] = [];
+    for word in words {
+        push(result, word);
+        for def i = len(result) - 1; i > 0 and result[i - 1] > result[i]; i = i - 1 {
+            def other = result[i];
+            result[i] = result[i - 1];
+            result[i - 1] = other;
+        }
+    }
+    return result;
+}
+print(sorted(["pear", "Apple", "fig", "", "apple", "figs", "élan"]));
+
+// A check for nil counts, and the other side can tell what an empty list holds
+def name: string? = "b";
+if name != nil { print(name > "a"); }
+if name != nil and name < "c" { print("before c"); }
+def found = [];
+def before(text: string) -> bool = len(found) > 0 and found[0] < text;
+push(found, "x");
+print(before("y"));
+def numbers = [];
+def low() -> bool = len(numbers) > 0 and numbers[0] < 3;
+push(numbers, 5);
+print(low());

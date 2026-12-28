@@ -267,7 +267,7 @@ static void print_variant(FILE* out, ObjVariant* variant, int depth) {
 void obj_print(FILE* out, Value value) {
     switch (OBJ_TYPE(value)) {
     case OBJ_STRING:
-        fprintf(out, "%s", AS_CSTRING(value));
+        fwrite(AS_CSTRING(value), 1, (size_t)AS_STRING(value)->length, out); /* it can have a \u{0} */
         break;
     case OBJ_FUNCTION:
         print_function(out, AS_FUNCTION(value));

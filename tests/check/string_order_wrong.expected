@@ -1,0 +1,99 @@
+--- stdout
+--- stderr
+[line 1] '<' needs two strings, but this is a number
+    print("a" < 1);
+                ^
+[line 2] '<' needs two numbers, but this is a string
+    print(1 < "a");
+              ^^^
+[line 3] '>=' needs two strings, but this is a bool
+    print("a" >= true);
+                 ^^^^
+[line 4] '>' needs two numbers or two strings, but this is a bool
+    print(true > "a");
+          ^^^^
+[line 5] '<=' needs two numbers or two strings, but this is a bool
+    print(true <= false);
+          ^^^^
+[line 5] '<=' needs two numbers or two strings, but this is a bool
+    print(true <= false);
+                  ^^^^^
+[line 6] '<' needs two numbers or two strings, but this is a list of type [number]
+    print([1] < [2]);
+          ^^^
+[line 6] '<' needs two numbers or two strings, but this is a list of type [number]
+    print([1] < [2]);
+                ^^^
+[line 7] '<' needs two strings, but this is nil
+    print("a" < nil);
+                ^^^
+[line 8] '<' needs two numbers or two strings, but this is nil
+    print(nil < "a");
+          ^^^
+[line 13] This can be nil, so check that before using '<'
+    def either(name: string?, age: number?) -> bool = name < "b" and "b" < name and age < 1 and age < "b";
+                                                      ^^^^
+[line 13] This can be nil, so check that before using '<'
+    def either(name: string?, age: number?) -> bool = name < "b" and "b" < name and age < 1 and age < "b";
+                                                                           ^^^^
+[line 13] This can be nil, so check that before using '<'
+    def either(name: string?, age: number?) -> bool = name < "b" and "b" < name and age < 1 and age < "b";
+                                                                                    ^^^
+[line 13] This can be nil, so check that before using '<'
+    def either(name: string?, age: number?) -> bool = name < "b" and "b" < name and age < 1 and age < "b";
+                                                                                                ^^^
+[line 13] '<' needs two numbers, but this is a string
+    def either(name: string?, age: number?) -> bool = name < "b" and "b" < name and age < 1 and age < "b";
+                                                                                                      ^^^
+[line 15] '<' needs two numbers, but this is a string
+    print(age < "b");
+                ^^^
+[line 17] '<' needs two numbers or two strings, but this is a T. T can be any type here, so take a function as a parameter that does this, as in f: def(T) -> number
+    def lower<T>(a: T, b: T) -> bool = a < b;
+                                       ^
+[line 17] '<' needs two numbers or two strings, but this is a T. T can be any type here, so take a function as a parameter that does this, as in f: def(T) -> number
+    def lower<T>(a: T, b: T) -> bool = a < b;
+                                           ^
+[line 18] '<' needs two strings, but this is a T. T can be any type here, so take a function as a parameter that does this, as in f: def(T) -> number
+    def before<T>(a: T) -> bool = "b" < a;
+                                        ^
+[line 20] '<' needs two numbers or two strings, but this is an any. Take it out with match first, as in match anything { n: number => ..., _ => ... }
+    print(anything < "b");
+          ^^^^^^^^
+[line 21] '<' needs two strings, but this is an any. Take it out with match first, as in match anything { n: number => ..., _ => ... }
+    print("b" < anything);
+                ^^^^^^^^
+[line 22] There is nothing called missing
+    print(missing < "b");
+          ^^^^^^^
+[line 23] There is nothing called missing
+    print(missing < true);
+          ^^^^^^^
+[line 23] '<' needs two numbers or two strings, but this is a bool
+    print(missing < true);
+                    ^^^^
+[line 27] A new element of this list must be a string, but this is a number
+    push(words, 1);
+                ^
+[line 30] '<' needs two numbers or two strings, but this is a Size
+    print(Size.Small < Size.Large);
+          ^^^^^^^^^^
+[line 30] '<' needs two numbers or two strings, but this is a Size
+    print(Size.Small < Size.Large);
+                       ^^^^^^^^^^
+[line 31] '-' needs two numbers, but this is a string
+    print("b" - "a");
+          ^^^
+[line 31] '-' needs two numbers, but this is a string
+    print("b" - "a");
+                ^^^
+[line 32] order must be a string, but this is a bool
+    def order: string = "a" < "b";
+                        ^^^^^^^^^
+[line 35] The arms above already cover this, so this arm is never used
+    def kind(text: string) -> number = match text { "A" => 1, "\n" => 2, "\u{41}" => 3, "
+                                                                         ^^^^^^^^
+[line 35] The arms above already cover this, so this arm is never used
+    def kind(text: string) -> number = match text { "A" => 1, "\n" => 2, "\u{41}" => 3, "
+                                                                                        ^
+--- exit 65

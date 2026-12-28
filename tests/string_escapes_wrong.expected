@@ -1,0 +1,22 @@
+--- stdout
+--- stderr
+[line 1] Error at '\q': The escapes in a string are \n, \t, \r, \\, \" and \u{1F600}
+[line 2] Error at '\é': The escapes in a string are \n, \t, \r, \\, \" and \u{1F600}
+[line 3] Error at '\N': The escapes in a string are \n, \t, \r, \\, \" and \u{1F600}
+[line 4] Error at '\'': The escapes in a string are \n, \t, \r, \\, \" and \u{1F600}
+[line 6] Error at '\x': The escapes in a string are \n, \t, \r, \\, \" and \u{1F600}
+[line 8] Error at '\': The escapes in a string are \n, \t, \r, \\, \" and \u{1F600}
+[line 10] Error at '\u': The escapes in a string are \n, \t, \r, \\, \" and \u{1F600}
+[line 11] Error at '\u': The escapes in a string are \n, \t, \r, \\, \" and \u{1F600}
+[line 12] Error at '\u{}': The escapes in a string are \n, \t, \r, \\, \" and \u{1F600}
+[line 13] Error at '\u{1F60': The escapes in a string are \n, \t, \r, \\, \" and \u{1F600}
+[line 14] Error at '\u{1F600': The escapes in a string are \n, \t, \r, \\, \" and \u{1F600}
+[line 15] Error at '\u{': The escapes in a string are \n, \t, \r, \\, \" and \u{1F600}
+[line 16] Error at '\u{0000041}': The escapes in a string are \n, \t, \r, \\, \" and \u{1F600}
+[line 17] Error at '\u{110000}': No character has this number. The escapes in a string are \n, \t, \r, \\, \" and \u{1F600}
+[line 18] Error at '\u{D800}': No character has this number. The escapes in a string are \n, \t, \r, \\, \" and \u{1F600}
+[line 19] Error at '\u{dfff}': No character has this number. The escapes in a string are \n, \t, \r, \\, \" and \u{1F600}
+[line 21] Error at '\e': The escapes in a string are \n, \t, \r, \\, \" and \u{1F600}
+[line 22] Error at ')': Expect expression
+[line 24] Error: Unterminated string
+--- exit 65

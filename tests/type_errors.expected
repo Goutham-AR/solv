@@ -5,7 +5,7 @@
 [line 1] Stack is the struct itself and not a value. It can only create one, as in Stack { ... }, or call a function, as in Stack.name()
     def s: Stack<number> = Stack<number> {};
                            ^^^^^
-[line 1] '>' needs two numbers, but this is a map
+[line 1] '>' needs two numbers or two strings, but this is a map
     def s: Stack<number> = Stack<number> {};
                                          ^^
 f needs n > 0

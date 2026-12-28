@@ -1,0 +1,8 @@
+print("a\"b\\");
+def text = "a\q";
+print(text);
+def text = "a\n";
+print([text, "\u{1B}"]);
+print("not ended\");
+print(text < "a" or text > "a\n");
+print(text < 1);

@@ -1,0 +1,23 @@
+print("a\qb");
+print("a\n\é");
+print("\N");
+print("\'");
+print("one
+two \x
+three");
+print("the end of a line \
+goes on");
+print("\u");
+print("\u1F600");
+print("\u{}");
+print("\u{1F60G}");
+print("\u{1F600");
+print("\u{ 41}");
+print("\u{0000041}");
+print("\u{110000}");
+print("\u{D800}\q");
+print("\u{dfff}");
+print("fine \u{D7FF}\u{E000}\u{00000A}");
+def pattern(text: string) -> number = match text { "\e" => 1, _ => 2 };
+print(1 + );
+print("a string with an escaped quote at the end\");

@@ -1,6 +1,7 @@
 #include "value.h"
 #include "object.h"
 #include "memory.h"
+#include "escapes.h"
 #include <math.h>
 #include <stdio.h>
 
@@ -43,10 +44,8 @@ void value_print(FILE* out, Value value) {
 }
 
 void value_print_quoted(FILE* out, Value value) {
-    const char* quote = IS_STRING(value) ? "\"" : "";
-    fprintf(out, "%s", quote);
-    value_print(out, value);
-    fprintf(out, "%s", quote);
+    if (IS_STRING(value)) print_with_escapes(out, AS_STRING(value)->chars, AS_STRING(value)->length);
+    else                  value_print(out, value);
 }
 
 bool values_equal(Value a, Value b) {

@@ -1,0 +1,30 @@
+--- stdout
+strings.slv: no type errors
+--- stderr
+--- exit 0
+=== run
+--- stdout
+Hello, Asha
+one
+two
+name	age
+C:\games\chess
+She said "hi"
+😀 é
+Roses are red,
+violets are blue
+3
+1
+["a\nb", "say \"hi\""]
+{"path": "C:\\games"}
+Note {text: "milk\neggs", tags: ["\t"]}
+True
+True
+True
+True
+apple
+none
+a space
+a quote
+--- stderr
+--- exit 0

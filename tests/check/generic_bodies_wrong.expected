@@ -12,10 +12,10 @@
 [line 6] '+' adds two numbers or two strings. The left side is a number, but this is a T. T can be any type here, so take a function as a parameter that does this, as in f: def(T) -> number
     def add_number<T>(x: T) = 1 + x; // wrong
                                   ^
-[line 7] '<' needs two numbers, but this is a T. T can be any type here, so take a function as a parameter that does this, as in f: def(T) -> number
+[line 7] '<' needs two numbers or two strings, but this is a T. T can be any type here, so take a function as a parameter that does this, as in f: def(T) -> number
     def less<T>(x: T, y: T) = x < y; // wrong
                               ^
-[line 7] '<' needs two numbers, but this is a T. T can be any type here, so take a function as a parameter that does this, as in f: def(T) -> number
+[line 7] '<' needs two numbers or two strings, but this is a T. T can be any type here, so take a function as a parameter that does this, as in f: def(T) -> number
     def less<T>(x: T, y: T) = x < y; // wrong
                                   ^
 [line 8] '-' needs a number, but this is a T. T can be any type here, so take a function as a parameter that does this, as in f: def(T) -> number

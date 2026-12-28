@@ -16,7 +16,7 @@ withdraw needs amount > 0 and amount <= balance
 [line 1] in script
 anonymous function needs n > 0
 [line 1] in script
-Operands must be numbers
+Operands must be two numbers or two strings
 [line 1] in bad()
 [line 1] in script
 Operands must be two numbers or two strings

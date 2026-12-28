@@ -18,12 +18,9 @@
 [line 6] '*' needs two numbers, but this is a string
     print(2 * "a"); // wrong
               ^^^
-[line 7] '<' needs two numbers, but this is a string
-    print("a" < "b"); // wrong
-          ^^^
-[line 7] '<' needs two numbers, but this is a string
-    print("a" < "b"); // wrong
-                ^^^
+[line 7] '<' needs two strings, but this is a number
+    print("a" < 1); // wrong
+                ^
 [line 8] '>=' needs two numbers, but this is a bool
     print(1 >= true); // wrong
                ^^^^
