@@ -1326,8 +1326,8 @@ static void write_module_names(JsonWriter* w, const Document* document, const ch
         }
         closedir(dir);
     }
-    qsort(modules.items, (size_t)modules.count, sizeof(char*), compare_strings);
-    qsort(folders.items, (size_t)folders.count, sizeof(char*), compare_strings);
+    if (modules.count > 0) qsort(modules.items, (size_t)modules.count, sizeof(char*), compare_strings);
+    if (folders.count > 0) qsort(folders.items, (size_t)folders.count, sizeof(char*), compare_strings);
     for (int i = 0; i < modules.count; i++) write_item(w, modules.items[i], ITEM_MODULE, "module");
     for (int i = 0; i < folders.count; i++) write_item(w, folders.items[i], ITEM_MODULE, "folder");
     strings_free(&modules);
