@@ -57,6 +57,19 @@ Value* map_find(const Map* map, Value key) {
     return position == -1 ? NULL : &map->entries[position].value;
 }
 
+bool map_remove(Map* map, Value key, Value* value) {
+    if (map->count == 0) return false;
+    int position = *find_slot(map, key);
+    if (position == -1) return false;
+    *value = map->entries[position].value;
+    map->count--;
+    memmove(&map->entries[position], &map->entries[position + 1], sizeof(MapEntry) * (size_t)(map->count - position));
+    /* All later positions have changed, so the slots are made again. */
+    for (int slot = 0; slot < map->capacity * 2; slot++) map->slots[slot] = -1;
+    for (int entry = 0; entry < map->count; entry++) *find_slot(map, map->entries[entry].key) = entry;
+    return true;
+}
+
 void map_set(Heap* heap, Map* map, Value key, Value value) {
     Value* existing = map_find(map, key);
     if (existing != NULL) {

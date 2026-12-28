@@ -1,0 +1,66 @@
+use std.maps;
+use std.maps { keys, values };
+
+def ages = {"Bo": 5, "Asha": 31, "Ravi": 28};
+print(keys(ages));                   // ["Bo", "Asha", "Ravi"]: in the order they were put in
+print(values(ages));                 // [5, 31, 28]
+ages["Ada"] = 36;
+ages["Bo"] = 6;                      // keeps its place
+print(keys(ages));                   // ["Bo", "Asha", "Ravi", "Ada"]
+print(values(ages));                 // [6, 31, 28, 36]
+
+def empty: {string: number} = {};
+print(keys(empty));                  // []
+print(values(empty));                // []
+
+// remove: in place, gives back the value
+print(maps.remove(ages, "Asha"));    // 31
+print(ages);                         // {"Bo": 6, "Ravi": 28, "Ada": 36}
+print(maps.remove(ages, "Asha"));    // Nil: it isn't there any more
+print(maps.remove(ages, "Bo"));      // 6: the first
+print(maps.remove(ages, "Ada"));     // 36: the last
+print(keys(ages));                   // ["Ravi"]
+print(ages["Ravi"]);                 // 28: still found
+print(has(ages, "Bo"));              // False
+print(len(ages));                    // 1
+ages["Bo"] = 1;                      // goes to the end now
+print(ages);                         // {"Ravi": 28, "Bo": 1}
+print(maps.remove(ages, "Ravi"));    // 28
+print(maps.remove(ages, "Bo"));      // 1
+print(maps.remove(ages, "Bo"));      // Nil
+print(ages);                         // {}
+print(maps.remove(empty, "x"));      // Nil
+ages["new"] = 2;
+print(ages);                         // {"new": 2}
+
+// Other keys
+def first(list: [number], count: number) -> [number] {
+  def result: [number] = [];
+  for x in list { if len(result) < count { push(result, x); } }
+  result
+}
+def squares: {number: number} = {};
+for def i = 0; i < 100; i = i + 1 { squares[i] = i * i; }
+for def i = 0; i < 100; i = i + 2 { maps.remove(squares, i); }
+print(len(squares));                 // 50
+print(squares[99]);                  // 9801
+print(has(squares, 98));             // False
+print(first(keys(squares), 5)  );   // [1, 3, 5, 7, 9]
+print(maps.remove(squares, -0 + 1)); // 1
+def flags = {true: "yes", false: "no"};
+print(maps.remove(flags, false));    // no
+print(flags);                        // {True: "yes"}
+def zero = {0: "zero"};
+print(maps.remove(zero, -0));        // zero: -0 is 0
+
+// The values can be anything
+def nested: {string: [number?]} = {"a": [1, nil]};
+print(values(nested));               // [[1, Nil]]
+def maybe: {string: number?} = {"none": nil};
+print(maps.remove(maybe, "none"));   // Nil: the value was nil
+print(len(maybe));                   // 0
+
+// Removing while going through the keys skips none of those after it
+def letters = {"a": 1, "b": 2, "c": 3, "d": 4};
+for key in keys(letters) { if letters[key] % 2 == 0 { maps.remove(letters, key); } }
+print(letters);                      // {"a": 1, "c": 3}

@@ -30,5 +30,7 @@ bool   map_is_key(Value value);
 /* Return NULL if there is no such key. All keys given must pass map_is_key(). */
 Value* map_find(const Map* map, Value key);
 void   map_set(Heap* heap, Map* map, Value key, Value value);
+/* Takes a key out, and keeps the order of the others. Returns whether it was there, and then its value. */
+bool   map_remove(Map* map, Value key, Value* value);
 
 #endif /* SOLV_MAP_H */

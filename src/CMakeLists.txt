@@ -49,6 +49,7 @@ set(
         repl.c
         library.c
         library_lists.c
+        library_maps.c
         library_math.c
         library_strings.c
         ${LIBRARY_SOURCES}

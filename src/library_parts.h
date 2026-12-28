@@ -17,6 +17,7 @@ typedef struct {
 
 /* The C functions of each module, which end with one whose name is NULL. */
 extern const LibraryFunction lists_functions[];
+extern const LibraryFunction maps_functions[];
 extern const LibraryFunction math_functions[];
 extern const LibraryFunction strings_functions[];
 

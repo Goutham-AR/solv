@@ -1,0 +1,15 @@
+// std.maps: maps, whose keys keep the order in which they were put in.
+
+pub def keys<K, V>(map: {K: V}) -> [K] {
+  def result: [K] = [];
+  for key in map { push(result, key); }
+  result
+}
+
+pub def values<K, V>(map: {K: V}) -> [V] {
+  def result: [V] = [];
+  for key in map { push(result, map[key]); }
+  result
+}
+
+pub def remove<K, V>(map: {K: V}, key: K) -> V?;      // takes it out and gives back its value, nil if it wasn't there
