@@ -134,6 +134,10 @@ add_executable(number_test ${CMAKE_SOURCE_DIR}/tests/number_test.c ${C_TEST_FILE
 target_include_directories(number_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(number_test m)
 
+add_executable(native_test ${CMAKE_SOURCE_DIR}/tests/native_test.c ${C_TEST_FILES})
+target_include_directories(native_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+target_link_libraries(native_test m)
+
 # solv without the type checker, see tests/unchecked.c
 add_executable(solv_unchecked ${CMAKE_SOURCE_DIR}/tests/unchecked.c ${C_TEST_FILES})
 target_include_directories(solv_unchecked PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
@@ -142,6 +146,6 @@ target_link_libraries(solv_unchecked m)
 
 # Kept out of bin/, which is for solv itself
 set_target_properties(
-    solv_stress_gc gc_test type_test limit_test position_test number_test solv_unchecked
+    solv_stress_gc gc_test type_test limit_test position_test number_test native_test solv_unchecked
     PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}
 )

@@ -14,7 +14,9 @@
 #   tests/library/<name>.slv     the same as in tests/check, but in an empty folder with only
 #                                given/ in it, see make_given. That has to look the same
 #                                afterwards. <name>.args has what comes after the file name,
-#                                and <name>.input is what it reads.
+#                                and <name>.input is what it reads. With <name>.no_given.expected,
+#                                it also runs in an empty folder without given/. A test can
+#                                have only that one.
 #   tests/unchecked/<name>.repl  typed into a REPL without the type checker, if there is
 #                                one to test: solv_unchecked < <name>.repl
 #
@@ -139,10 +141,14 @@ make_given() {
     chmod 000 given/secret.txt given/locked
 }
 
-for input in "$dir"/library/*.slv; do
-    name=$(basename "$input" .slv)
+# Runs the test `name` of tests/library, with given/ if $2 is "given", and compares
+# the result with `expected`.
+run_library() {
+    name=$1
     rm -rf "$tmp/work" && mkdir "$tmp/work" && cd "$tmp/work" || exit 2
-    cp "$input" . && make_given && ls -lR given > "$tmp/given_before" 2>&1
+    cp "$dir/library/$name.slv" . || exit 2
+    if [ "$2" = given ]; then make_given; fi
+    ls -lR given > "$tmp/given_before" 2>&1
     args=; [ -f "$dir/library/$name.args" ] && args=$(cat "$dir/library/$name.args")
     stdin=/dev/null; [ -f "$dir/library/$name.input" ] && stdin=$dir/library/$name.input
     "$solv" check "$name.slv" > "$tmp/out" 2> "$tmp/err"
@@ -158,10 +164,22 @@ for input in "$dir"/library/*.slv; do
     fi
     ls -lR given > "$tmp/given_after" 2>&1
     cmp -s "$tmp/given_before" "$tmp/given_after" || echo "=== given/ has changed" >> "$tmp/actual"
-    left=$(ls -A | grep -v -e "^$name.slv\$" -e '^given$')
+    if [ "$2" = given ]; then
+        left=$(ls -A | grep -v -e "^$name.slv\$" -e '^given$')
+    else
+        left=$(ls -A | grep -v -e "^$name.slv\$")
+    fi
     [ -z "$left" ] || { echo "=== left behind:"; echo "$left"; } >> "$tmp/actual"
-    chmod -R u+rwx given
-    compare "library $name" "$dir/library/$name.expected"
+    [ -d given ] && chmod -R u+rwx given
+    compare "$3" "$4"
+}
+
+for input in "$dir"/library/*.slv; do
+    name=$(basename "$input" .slv)
+    expected=$dir/library/$name.expected
+    [ -f "$expected" ] || [ ! -f "$dir/library/$name.no_given.expected" ] && run_library "$name" given "library $name" "$expected"
+    expected=$dir/library/$name.no_given.expected
+    [ -f "$expected" ] && run_library "$name" none "library $name without given/" "$expected"
 done
 cd "$dir" || exit 2
 

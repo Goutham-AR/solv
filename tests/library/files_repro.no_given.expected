@@ -1,0 +1,63 @@
+--- stdout
+files_repro.slv: no type errors
+--- stderr
+--- exit 0
+=== run
+--- stdout
+error: There is no file given/a.txt
+Result.Err("There is no file given/empty.txt")
+Result.Err("There is no file ./given/inner/c.txt")
+False
+ok
+True
+Result.Ok("one\n")
+ok
+Result.Ok("two")
+ok
+Result.Ok("")
+ok
+ok
+Result.Ok("ab\n")
+ok
+Result.Ok("made")
+ok
+True
+13
+["error: There is no folder given"]
+["error: There is no folder given/inner"]
+["files_repro.slv", "new.txt", "other.txt"]
+["error: There is no folder given/inner/"]
+False
+False
+False
+False
+False
+ok
+False
+ok
+error: There is no file missing.txt
+error: There is no file given/missing/x.txt
+error: There is no file given/a.txt/x
+error: There is no file given
+error: There is no file given/secret.txt
+error: The path is empty
+error: The path "bad..." has the character \u{0} in it, which no path can have
+ok
+error: A part of the path given/missing/x.txt is a file and not a folder
+error: A part of the path given/secret.txt is a file and not a folder
+error: A part of the path given/locked/x.txt is a file and not a folder
+ok
+error: The path is empty
+error: There is no file or folder missing.txt
+error: A part of the path given/inner is a file and not a folder
+error: A part of the path given/locked/x is a file and not a folder
+error: The path is empty
+["error: There is no folder missing"]
+["error: given/a.txt is a file and not a folder"]
+["error: given/locked is a file and not a folder"]
+["error: The path is empty"]
+--- stderr
+--- exit 0
+=== given/ has changed
+=== left behind:
+given

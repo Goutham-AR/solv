@@ -1,0 +1,84 @@
+// The first 80 lines of files.slv, run in an empty folder without given/, so the comments
+// that tell what each line prints don't hold here. With an uninitialized result in the
+// C functions of std.files, ASan saw them read freed memory: the text of a module.
+
+use std.files;
+use std.result { Result, or_else };
+
+// Runs in an empty folder with given/ in it, which has a.txt, empty.txt, inner/c.txt,
+// and secret.txt and locked/, which can't be read. All it makes, it deletes again.
+
+def show(r: Result<nil, string>) = match r { Result.Ok(_) => "ok", Result.Err(why) => "error: " + why };
+def text(r: Result<string, string>) = match r { Result.Ok(t) => t, Result.Err(why) => "error: " + why };
+def names(r: Result<[string], string>) = match r { Result.Ok(n) => n, Result.Err(why) => ["error: " + why] };
+
+// read
+print(text(files.read("given/a.txt")));     // first line, second line
+print(files.read("given/empty.txt"));       // Result.Ok("")
+print(files.read("./given/inner/c.txt"));   // Result.Ok("inside\n")
+
+// write, read and exists
+print(files.exists("new.txt"));             // False
+print(show(files.write("new.txt", "one\n")));   // ok
+print(files.exists("new.txt"));             // True
+print(files.read("new.txt"));               // Result.Ok("one\n")
+print(show(files.write("new.txt", "two")));     // ok: in place of what was there
+print(files.read("new.txt"));               // Result.Ok("two")
+print(show(files.write("new.txt", "")));    // ok
+print(files.read("new.txt"));               // Result.Ok("")
+
+// append
+print(show(files.append("new.txt", "a")));  // ok
+print(show(files.append("new.txt", "b\n"))); // ok
+print(files.read("new.txt"));               // Result.Ok("ab\n")
+print(show(files.append("other.txt", "made"))); // ok: it makes the file
+print(files.read("other.txt"));             // Result.Ok("made")
+
+// What a string can hold comes back the same
+def all = "héllo 😀\u{0}\r\n\t\\\"";
+print(show(files.write("new.txt", all)));   // ok
+print(or_else(files.read("new.txt"), "") == all);   // True
+print(len(or_else(files.read("new.txt"), "")));     // 13
+
+// list: names only, sorted, without . and ..
+print(names(files.list("given")));          // ["a.txt", "empty.txt", "inner", "locked", "secret.txt"]
+print(names(files.list("given/inner")));    // ["c.txt"]
+print(names(files.list(".")));              // ["files.slv", "given", "new.txt", "other.txt"]
+print(names(files.list("given/inner/")));   // ["c.txt"]
+
+// exists
+print(files.exists("given"));               // True: a folder, too
+print(files.exists("given/inner/c.txt"));   // True
+print(files.exists("given/nothing"));       // False
+print(files.exists(""));                    // False
+print(files.exists("a\u{0}b"));             // False
+
+// delete
+print(show(files.delete("new.txt")));       // ok
+print(files.exists("new.txt"));             // False
+print(show(files.delete("other.txt")));     // ok
+
+// What goes wrong, in plain words, with the path
+print(text(files.read("missing.txt")));
+print(text(files.read("given/missing/x.txt")));
+print(text(files.read("given/a.txt/x")));
+print(text(files.read("given")));
+print(text(files.read("given/secret.txt")));
+print(text(files.read("")));
+print(text(files.read("bad\u{0}name")));
+print(show(files.write("given", "x")));
+print(show(files.write("given/missing/x.txt", "x")));
+print(show(files.write("given/secret.txt", "x")));
+print(show(files.write("given/locked/x.txt", "x")));
+print(show(files.append("given", "x")));
+print(show(files.append("", "x")));
+print(show(files.delete("missing.txt")));
+print(show(files.delete("given/inner")));
+print(show(files.delete("given/locked/x")));
+print(show(files.delete("")));
+print(names(files.list("missing")));
+print(names(files.list("given/a.txt")));
+print(names(files.list("given/locked")));
+print(names(files.list("")));
+def long = "a";
+for def i = 0; i < 13; i = i + 1 { long = long + long; }

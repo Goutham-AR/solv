@@ -15,10 +15,15 @@ static Value problem(VM* vm, const char* format, const char* path) {
     return string_value(vm, text, (int)strlen(text));
 }
 
-/* Whether a path can be given to the system, which ends it at the first \u{0}. */
+/*
+ * Whether a path can be given to the system, which ends it at the first \u{0}. After
+ * true, `result` is what is wrong with it, or nil. It is set either way: call_value()
+ * passes one that isn't initialized, and the functions below look at it next.
+ */
 static bool usable_path(VM* vm, const char* function, Value value, Value* result) {
     if (!need_string(vm, function, value)) return false;
     const ObjString* path = AS_STRING(value);
+    *result               = NIL_VAL;
     if (strlen(path->chars) != (size_t)path->length) {
         *result = problem(vm, "The path \"%s...\" has the character \\u{0} in it, which no path can have", path->chars);
     } else if (path->length > 4096) {
