@@ -16,6 +16,7 @@ typedef struct {
 #define STRING_LENGTH_MAX (INT32_MAX - 1)
 
 /* The C functions of each module, which end with one whose name is NULL. */
+extern const LibraryFunction files_functions[];
 extern const LibraryFunction lists_functions[];
 extern const LibraryFunction maps_functions[];
 extern const LibraryFunction math_functions[];

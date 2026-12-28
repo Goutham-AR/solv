@@ -1,0 +1,64 @@
+--- stdout
+files.slv: no type errors
+--- stderr
+--- exit 0
+=== run
+--- stdout
+first line
+second line
+
+Result.Ok("")
+Result.Ok("inside\n")
+False
+ok
+True
+Result.Ok("one\n")
+ok
+Result.Ok("two")
+ok
+Result.Ok("")
+ok
+ok
+Result.Ok("ab\n")
+ok
+Result.Ok("made")
+ok
+True
+13
+["a.txt", "empty.txt", "inner", "locked", "secret.txt"]
+["c.txt"]
+["files.slv", "given", "new.txt", "other.txt"]
+["c.txt"]
+True
+True
+False
+False
+False
+ok
+False
+ok
+error: There is no file missing.txt
+error: There is no file given/missing/x.txt
+error: A part of the path given/a.txt/x is a file and not a folder
+error: given is a folder and not a file
+error: There is no permission to read given/secret.txt
+error: The path is empty
+error: The path "bad..." has the character \u{0} in it, which no path can have
+error: given is a folder and not a file
+error: There is no folder to put given/missing/x.txt in
+error: There is no permission to write given/secret.txt
+error: There is no permission to write given/locked/x.txt
+error: given is a folder and not a file
+error: The path is empty
+error: There is no file or folder missing.txt
+error: The folder given/inner isn't empty
+error: There is no permission to delete given/locked/x
+error: The path is empty
+["error: There is no folder missing"]
+["error: given/a.txt is a file and not a folder"]
+["error: There is no permission to read given/locked"]
+["error: The path is empty"]
+error: The path aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa... is longer than 4096 bytes, which is too long
+["files.slv", "given"]
+--- stderr
+--- exit 0

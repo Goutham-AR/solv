@@ -1,0 +1,40 @@
+// std.files: files and folders. Paths start at the folder where solv was started.
+// An error tells what went wrong, with the path.
+
+use std.result { Result };
+
+// In C: each gives back what went wrong, or nil.
+def read_file(path: string, into: [string]) -> string?;
+def write_file(path: string, text: string, at_end: bool) -> string?;
+def delete_file(path: string) -> string?;
+def list_folder(path: string, into: [string]) -> string?;
+
+def done(problem: string?) -> Result<nil, string> = if problem == nil { Result.Ok(nil) } else { Result.Err(problem) };
+
+// The whole text of a file.
+pub def read(path: string) -> Result<string, string> {
+  def text: [string] = [];
+  def problem = read_file(path, text);
+  if problem != nil { return Result.Err(problem); }
+  Result.Ok(text[0])
+}
+
+// Makes the file, or puts the text in place of what was in it.
+pub def write(path: string, text: string) -> Result<nil, string> = done(write_file(path, text, false));
+
+// Adds the text at the end of the file, which it makes if there is none.
+pub def append(path: string, text: string) -> Result<nil, string> = done(write_file(path, text, true));
+
+// Whether there is a file or folder.
+pub def exists(path: string) -> bool;
+
+// Deletes a file, or a folder that is empty.
+pub def delete(path: string) -> Result<nil, string> = done(delete_file(path));
+
+// The names of what is in a folder, sorted.
+pub def list(folder: string) -> Result<[string], string> {
+  def names: [string] = [];
+  def problem = list_folder(folder, names);
+  if problem != nil { return Result.Err(problem); }
+  Result.Ok(names)
+}

@@ -48,6 +48,7 @@ set(
         utils.c
         repl.c
         library.c
+        library_files.c
         library_lists.c
         library_maps.c
         library_math.c
