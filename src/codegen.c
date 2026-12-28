@@ -24,6 +24,28 @@ typedef struct {
     int  index;    /* a stack slot or an upvalue index of that function */
 } UpvalueSource;
 
+/* A jump whose target isn't known yet. */
+typedef struct {
+    int offset;
+    int height; /* of the stack when it jumps */
+} Jump;
+
+typedef struct {
+    Jump* jumps;
+    int   count;
+    int   capacity;
+} JumpList;
+
+/* A loop whose block is being compiled. */
+typedef struct Loop {
+    struct Loop* outer;
+    int          height;      /* of the stack where `break` and `continue` jump to */
+    int          local_count; /* the locals from there on are those of one pass */
+    int          start;       /* where the next pass starts, or -1 if that comes after the block */
+    JumpList     breaks;
+    JumpList     continues;   /* only if `start` is -1 */
+} Loop;
+
 /* State of one function being compiled. Nested functions link to the one around them. */
 typedef struct Compiler {
     struct Compiler* enclosing;
@@ -41,6 +63,7 @@ typedef struct Compiler {
      * are still waiting, so its slot comes from here and not from local_count.
      */
     int              stack_height;
+    Loop*            loop; /* the innermost one, or NULL */
 } Compiler;
 
 typedef struct {
@@ -447,18 +470,6 @@ static void end_scope(Generator* g, bool keep_top) {
 }
 
 /* ── Jumps ── */
-
-/* A jump whose target isn't known yet. */
-typedef struct {
-    int offset;
-    int height; /* of the stack when it jumps */
-} Jump;
-
-typedef struct {
-    Jump* jumps;
-    int   count;
-    int   capacity;
-} JumpList;
 
 /* Emits a jump and adds it to the list. */
 static void jump_list_emit(Generator* g, JumpList* list, OpCode opcode) {
@@ -1062,19 +1073,43 @@ static void return_statement(Generator* g, const Node* node) {
     emit_opcode(g, OP_RETURN);
 }
 
+/* `break` or `continue`: removes the locals of this pass, and what waits on the stack above them. */
+static void leave_pass(Generator* g, const Node* node) {
+    Loop* loop   = g->compiler->loop;
+    int   height = g->compiler->stack_height;
+    at(g, node->last);
+    if (loop == NULL) return; /* the parser has reported that */
+    close_captured(g, loop->local_count);
+    drop_to(g, loop->height);
+    if      (node->type == NODE_BREAK) jump_list_emit(g, &loop->breaks, OP_JMP);
+    else if (loop->start == -1)        jump_list_emit(g, &loop->continues, OP_JMP);
+    else                               emit_loop(g, loop->start);
+    g->compiler->stack_height = height; /* for the code after it, which never runs */
+}
+
+static void loop_body(Generator* g, const Node* body, Loop* loop) {
+    loop->outer       = g->compiler->loop;
+    g->compiler->loop = loop;
+    block(g, body, false);
+    g->compiler->loop = loop->outer;
+    jump_list_patch(g, &loop->continues);
+}
+
 static void while_statement(Generator* g, const Node* node) {
-    int loop_start = current_bytecode(g)->count;
+    int  loop_start = current_bytecode(g)->count;
+    Loop loop       = {.height = g->compiler->stack_height, .local_count = g->compiler->local_count, .start = loop_start};
     expression(g, node->as.loop.condition);
     int exit_jump = emit_jump(g, OP_JMP_IF_FALSE);
     int height    = g->compiler->stack_height; /* with the condition on top */
     emit_opcode(g, OP_POP);
 
-    block(g, node->as.loop.body, false);
+    loop_body(g, node->as.loop.body, &loop);
     emit_loop(g, loop_start);
 
     patch_jump(g, exit_jump);
     g->compiler->stack_height = height;
     emit_opcode(g, OP_POP);
+    jump_list_patch(g, &loop.breaks);
 }
 
 static void variable_declaration(Generator* g, const Node* node) {
@@ -1174,16 +1209,18 @@ static void for_in_statement(Generator* g, const Node* node) {
 
     int loop_start = current_bytecode(g)->count;
     int height     = g->compiler->stack_height;
+    Loop loop      = {.height = height, .local_count = g->compiler->local_count, .start = loop_start};
     begin_scope(g); /* for each pass, so that each has its own variable */
     at(g, node->as.loop.at);
     add_local(g, node->as.loop.name);
     int exit_jump = emit_jump(g, OP_FOR_NEXT);
     mark_initialized(g);
-    block(g, node->as.loop.body, false);
+    loop_body(g, node->as.loop.body, &loop);
     end_scope(g, false);
     emit_loop(g, loop_start);
 
     patch_jump(g, exit_jump);
+    jump_list_patch(g, &loop.breaks);
     g->compiler->stack_height = height;
     end_scope(g, false);
 }
@@ -1221,7 +1258,8 @@ static void for_statement(Generator* g, const Node* node) {
         patch_jump(g, body_jump);
     }
 
-    block(g, node->as.loop.body, false);
+    Loop loop = {.height = height, .local_count = g->compiler->local_count, .start = -1};
+    loop_body(g, node->as.loop.body, &loop);
     /*
      * Functions keep this pass's loop variable. The slot still has its value, so
      * from here on it serves as a new variable for the step and the next pass.
@@ -1234,6 +1272,7 @@ static void for_statement(Generator* g, const Node* node) {
         g->compiler->stack_height = height + 1; /* with the condition on top */
         emit_opcode(g, OP_POP);
     }
+    jump_list_patch(g, &loop.breaks);
     end_scope(g, false);
 }
 
@@ -1252,6 +1291,8 @@ static bool statement(Generator* g, const Node* node) {
         else                                    expression(g, node->as.value);
         break;
     case NODE_RETURN:       return_statement(g, node);     break;
+    case NODE_BREAK:
+    case NODE_CONTINUE:     leave_pass(g, node);           break;
     case NODE_WHILE:        while_statement(g, node);      break;
     case NODE_FOR:          for_statement(g, node);        break;
     case NODE_FOR_IN:       for_in_statement(g, node);     break;

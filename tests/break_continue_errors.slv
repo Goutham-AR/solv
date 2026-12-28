@@ -1,0 +1,22 @@
+break;
+continue;
+if true { break; }
+def f() { continue; }
+while true { def g() { break; } g(); }
+for x in [1] { push([def() { continue; }], def() { while true { break; } }); }
+for x in [1] { struct S { a: number = if true { break; } else { 1 } } }
+while if true { break; } else { true } { }
+while true { while if true { continue; } else { true } { } }
+while true { for ; if true { break; } else { true }; { } }
+while true { for ; ; if true { continue; } { } }
+for x in if true { break; } else { [1] } { }
+while true { break 1; }
+while true { continue
+print(1); }
+while true { break(); }
+def break = 1;
+def continue() { }
+print(break);
+def x = break;
+while true { { break; } if true { break } }
+print(1 + );

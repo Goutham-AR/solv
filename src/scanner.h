@@ -23,7 +23,7 @@ typedef enum {
     /* literals */
     TokenIdentifier, TokenString, TokenNumber,
     /* keywords */
-    TokenAnd, TokenAs, TokenElse, TokenEnum, TokenFalse,
+    TokenAnd, TokenAs, TokenBreak, TokenContinue, TokenElse, TokenEnum, TokenFalse,
     TokenFor, TokenIf, TokenIn, TokenMatch, TokenNeeds, TokenNil,
     TokenOr, TokenPub, TokenReturn,
     TokenStruct, TokenTrue,

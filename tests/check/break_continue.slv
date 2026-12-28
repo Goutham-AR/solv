@@ -1,0 +1,152 @@
+// `break` and `continue` in each kind of loop
+def i = 0;
+while true {
+    i = i + 1;
+    if i == 2 { continue; }
+    if i == 5 { break; }
+    print(i);
+}
+print("after " + if i == 5 { "five" } else { "?" });
+while i > 0 { i = i - 1; if i == 3 { continue } if i < 2 { break } print(i); }
+
+for def n = 0; n < 6; n = n + 1 {
+    if n == 1 { continue; } // the step still runs
+    if n == 4 { break; }
+    print(n);
+}
+for ; ; { break; }
+for def n = 0; ; n = n + 1 { if n < 3 { continue; } print(n); break; }
+
+for word in ["a", "b", "c", "d"] {
+    if word == "b" { continue; }
+    if word == "d" { break; }
+    print(word);
+}
+for key in {"one": 1, "two": 2} { if key == "one" { continue; } print(key); }
+for x in [1, 2, 3] { break; }
+for x in [1, 2, 3] { continue; }
+
+// They mean the innermost loop
+for a in [1, 2, 3] {
+    for b in [1, 2, 3] {
+        if b == 2 { continue; }
+        if a == 2 { break; }
+        print([a, b]);
+    }
+    if a == 1 { continue; }
+    while true { for ; ; { break; } break; }
+    print(a);
+}
+
+// One side of an `if` or `match` that gives a value
+def total = 0;
+for n in [1, 2, nil, 3, 0, 4] {
+    def known: number = match n { nil => { continue; }, m: number => m };
+    def value = if known > 0 { known } else { break; };
+    total = total + value;
+}
+print(total);
+
+// Values that wait on the stack are removed: arguments, operands, elements, fields
+struct Pair { left: any, right: any }
+def three(a: number, b: number, c: number) = [a, b, c];
+def seen: [any] = [];
+for n in [0, 1, 2, 3, 4, 5, 6, 7] {
+    push(seen, three(n, 1 + 2 * if n == 1 { continue; } else { n }, 3));
+    push(seen, [n, n, n + if n == 2 { continue } else { 1 }]);
+    push(seen, {"a": n, "b": if n == 3 { def deep = "gone"; continue; } else { n }});
+    push(seen, Pair { left: n, right: if n == 4 { continue; } else { nil } });
+    push(seen, "text" + "s" + match n { 5 => { def a = 1; def b = 2; continue; }, _ => "!" });
+    if n == 6 and (if n > 0 { break; } else { true }) { print("never"); }
+}
+print(len(seen));
+print(seen[len(seen) - 1]);
+
+// A loop inside an unfinished expression
+def inside = 1 + 10 * if true {
+    def found = 0;
+    for n in [1, 2, 3, 4] {
+        def twice = n * 2;
+        if twice == 2 { continue; }
+        found = found + twice;
+        if n == 3 { break; }
+    }
+    found
+} else { 0 };
+print(inside);
+print([1, 2, if true { def k = 0; while true { def z = k; k = k + 1; if z > 2 { break; } } k } else { 0 }, 5]);
+
+// Closures keep the variables of the blocks that are left
+def functions: [def() -> number] = [];
+for def n = 0; n < 5; n = n + 1 {
+    def square = n * n;
+    push(functions, def() = square * 100 + n);
+    if n == 1 { def extra = 7; push(functions, def() = extra); continue; }
+    if n == 3 { def other = square + 1; push(functions, def() -> number { other = other + 1; other }); break; }
+}
+for n in [10, 20, 30] {
+    def add = n + 1;
+    push(functions, def() = n + add);
+    if n == 10 { continue; }
+    break;
+}
+while true {
+    def a = 1;
+    if true { def b = 2; push(functions, def() = a + b); break; }
+}
+def before = "not overwritten";
+def results = [];
+for f in functions { push(results, f()); }
+print(results);
+print([functions[5](), functions[5]()]);
+print(before);
+
+// The variable of a `for` that is captured in a pass that `continue` ends
+def readers: [def() -> number] = [];
+for def n = 0; n < 3; n = n + 1 {
+    push(readers, def() = n);
+    if true { continue; }
+}
+print([readers[0](), readers[1](), readers[2]()]);
+
+// In a function, which can return a value from a loop, too
+def find(list: [number], wanted: number) -> number? {
+    def at = 0;
+    for x in list {
+        if x == wanted { break; }
+        at = at + 1;
+    }
+    if at == len(list) { return nil; }
+    at
+}
+print([find([5, 6, 7], 6), find([5], 6)]);
+def first_over(list: [number], limit: number) -> number {
+    for x in list {
+        if x <= limit { continue; }
+        return x;
+    }
+    0
+}
+print(first_over([1, 5, 9], 4));
+
+// A function inside a loop can have loops of its own
+for x in [1, 2] {
+    def count() -> number { def n = 0; while true { n = n + 1; if n == x * 3 { break; } } n }
+    if count() == 3 { continue; }
+    print(count());
+}
+
+// The list of a loop and the start of a `for` belong to the loop around them
+for x in [nil, [1, 2], [3]] {
+    for y in match x { nil => { continue; }, list => list } { print(y); }
+    for def z = if x == nil { 0 } else { break; }; z < 1; z = z + 1 { print("never"); }
+}
+
+// Structs, enums and functions of a block are left, too
+for x in [1, 2] {
+    struct Point { x: number }
+    enum Way { Up, Down }
+    def show(p: Point) = p.x;
+    if x == 1 { print(Way.Up); continue; }
+    print(show(Point { x: x }));
+}

@@ -1,0 +1,13 @@
+--- stdout
+>>> >>> >>> 1
+3
+>>> >>> two
+>>> >>> >>> >>> after
+>>> 
+--- stderr
+[line 1] Error at 'break': Can't break outside of a loop
+[line 1] Error at 'break': Can't break outside of a loop
+[line 1] This can be nil, so check that before using '+'
+    print(n + 1);
+          ^
+--- exit 0

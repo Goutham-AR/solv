@@ -166,6 +166,12 @@ struct CheckedModule {
     CheckedModule* next;
 };
 
+/* A loop whose block is being checked. */
+typedef struct {
+    int     mark;   /* where the flow was when the condition was checked */
+    Outcome breaks; /* what all of its breaks so far have in common. Not reached if there is none. */
+} Loop;
+
 struct Checker {
     Heap*         heap;
     Pool          pool;
@@ -180,6 +186,7 @@ struct Checker {
     Scope*        scope;
     Context*      context;
     Flow          flow;
+    Loop*         loop;      /* the innermost one whose block is checked now, or NULL */
     const Token*  jumped_to; /* the top-level variable whose value is checked before its line, or NULL */
     const Node*   statement; /* the top-level one */
     int           depth;     /* how many expressions are around this one */

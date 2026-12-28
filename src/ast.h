@@ -56,6 +56,8 @@ typedef enum {
     /* Statements. At the top level, a definition also has is_pub. */
     NODE_EXPRESSION_STATEMENT, /* value, has_semicolon */
     NODE_RETURN,               /* value: NULL if there is none */
+    NODE_BREAK,                /* none */
+    NODE_CONTINUE,             /* none */
     NODE_WHILE,                /* loop: condition, body */
     NODE_FOR,                  /* loop: start, condition and step, which can be NULL, body */
     NODE_FOR_IN,               /* loop: name, in, list, body */

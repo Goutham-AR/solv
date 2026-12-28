@@ -163,21 +163,51 @@ static void forget_changes(Checker* c, const char* start, const Node* node) {
     flow_forget(&c->flow, start, node->start + node->length, node);
 }
 
-/* The code of a loop. Nothing that it finds out counts after it. */
-static void loop_body(Checker* c, const Node* body) {
-    int mark = flow_mark(&c->flow);
-    block(c, body, &DROP);
-    flow_undo(&c->flow, mark);
+/*
+ * The code of a loop, from the point where its condition is checked, or for a for-in
+ * where the next element is taken. Nothing that it finds out counts after the loop,
+ * except what is known at a `break`. A `continue` doesn't have to add anything, because
+ * the condition and the step already know nothing about what the code changes.
+ *
+ * `yes` is what the condition knows if it is true, and `no` if it is false, which stays
+ * the case after the loop. Returns whether the loop never ends.
+ */
+static bool loop_body(Checker* c, const Node* node, Ways* ways) {
+    const Node* condition = node->as.loop.condition;
+    bool        only_by_break = node->type != NODE_FOR_IN && (condition == NULL || is_true(condition));
+    Loop*       outer         = c->loop;
+    Loop        loop          = {.mark = flow_mark(&c->flow)};
+    flow_apply(&c->flow, &ways->yes);
+    if (node->type == NODE_FOR && node->as.loop.step != NULL) { /* it runs after the body */
+        int before = flow_mark(&c->flow);
+        flow_forget(&c->flow, node->as.loop.body->start, node->start + node->length, NULL);
+        expression(c, node->as.loop.step, &DROP);
+        flow_undo(&c->flow, before);
+    }
+    c->loop = &loop;
+    block(c, node->as.loop.body, &DROP);
+    c->loop = outer;
+    flow_undo(&c->flow, loop.mark);
+
+    bool has_break = loop.breaks.reached;
+    if (has_break) {
+        if (only_by_break) ways->no.reached = false;
+        ways->no = flow_join(&c->flow, &ways->no, &loop.breaks);
+    }
+    flow_apply(&c->flow, &ways->no);
+    return only_by_break && !has_break;
 }
 
-static void while_statement(Checker* c, const Node* node) {
+static void break_statement(Checker* c) {
+    Outcome here    = flow_since(&c->flow, c->loop->mark);
+    c->loop->breaks = flow_join(&c->flow, &c->loop->breaks, &here);
+}
+
+/* The loops return whether they never end, except by a `return`. */
+static bool while_statement(Checker* c, const Node* node) {
     forget_changes(c, node->start, node);
     Ways ways = condition(c, node->as.loop.condition, "The condition of a while", "while ", " { }");
-    int  mark = flow_mark(&c->flow);
-    flow_apply(&c->flow, &ways.yes);
-    loop_body(c, node->as.loop.body);
-    flow_undo(&c->flow, mark);
-    flow_apply(&c->flow, &ways.no);
+    return loop_body(c, node, &ways);
 }
 
 static void for_in_statement(Checker* c, const Node* node) {
@@ -192,34 +222,25 @@ static void for_in_statement(Checker* c, const Node* node) {
     Scope* outer = c->scope;
     c->scope     = new_scope(c, outer);
     add_variable(c, c->scope, &node->as.loop.name, item);
+    Ways ways = {.yes.reached = true, .no.reached = true};
     forget_changes(c, node->as.loop.body->start, node);
-    loop_body(c, node->as.loop.body);
+    loop_body(c, node, &ways);
     c->scope = outer;
 }
 
-static void for_statement(Checker* c, const Node* node) {
+static bool for_statement(Checker* c, const Node* node) {
     const Node* start = node->as.loop.start;
     Scope*      outer = c->scope;
     c->scope          = new_scope(c, outer);
     if (start != NULL && start->type == NODE_DEF_VARIABLE) variable_declaration(c, start);
     else if (start != NULL)                                expression(c, start->as.value, &DROP);
 
-    Flow* flow = &c->flow;
-    Ways  ways = {.yes.reached = true};
+    Ways ways = {.yes.reached = true};
     forget_changes(c, start != NULL ? start->start + start->length : node->start, node);
     if (node->as.loop.condition != NULL) ways = condition(c, node->as.loop.condition, "The condition of a for", "", "");
-    int mark = flow_mark(flow);
-    flow_apply(flow, &ways.yes);
-    if (node->as.loop.step != NULL) { /* it runs after the body */
-        int before = flow_mark(flow);
-        flow_forget(flow, node->as.loop.body->start, node->start + node->length, NULL);
-        expression(c, node->as.loop.step, &DROP);
-        flow_undo(flow, before);
-    }
-    loop_body(c, node->as.loop.body);
-    flow_undo(flow, mark);
-    flow_apply(flow, &ways.no);
-    c->scope = outer;
+    bool never_ends = loop_body(c, node, &ways);
+    c->scope        = outer;
+    return never_ends;
 }
 
 /* Checks a statement that isn't an expression. Returns whether the code after it can't be reached. */
@@ -228,12 +249,15 @@ static bool statement(Checker* c, const Node* node) {
     case NODE_RETURN:
         return_statement(c, node);
         return true;
+    case NODE_BREAK:
+        break_statement(c);
+        return true;
+    case NODE_CONTINUE:
+        return true;
     case NODE_WHILE:
-        while_statement(c, node);
-        return is_true(node->as.loop.condition); /* only a return ends it */
+        return while_statement(c, node);
     case NODE_FOR:
-        for_statement(c, node);
-        return node->as.loop.condition == NULL || is_true(node->as.loop.condition);
+        return for_statement(c, node);
     case NODE_FOR_IN:       for_in_statement(c, node);     break;
     case NODE_DEF_VARIABLE: variable_declaration(c, node); break;
     case NODE_DEF_FUNCTION: function_declaration(c, node); break;

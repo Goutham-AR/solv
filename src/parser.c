@@ -28,6 +28,13 @@ typedef enum {
     IN_TYPE,
 } ErrorPlace;
 
+/* Where `break` and `continue` can stand. */
+typedef enum {
+    NO_LOOP, /* in no loop of this function */
+    IN_HEAD, /* in a condition or step, which run again on each pass */
+    IN_BODY,
+} LoopPlace;
+
 typedef struct {
     Scanner          scanner;
     NodeArena*       arena;
@@ -53,6 +60,7 @@ typedef struct {
     bool             in_signature;   /* see ErrorPlace */
     int              block_depth;    /* how many blocks */
     int              function_depth; /* how many functions, or structs with their defaults */
+    LoopPlace        loop_place;     /* in the innermost loop of this function */
     int              pattern_names;  /* how many names patterns have introduced so far */
     bool             has_modules;    /* whether a name can be followed by one in that module, see parse() */
     bool             uses_ended;     /* whether there was other code, so that no `use` can follow */
@@ -126,6 +134,8 @@ static const ParseRule rules[] = {
     [TokenNumber]       = {parse_number,   NULL,         PREC_NONE},
     [TokenAnd]          = {NULL,           parse_and,    PREC_AND},
     [TokenAs]           = {NULL,           NULL,         PREC_NONE},
+    [TokenBreak]        = {NULL,           NULL,         PREC_NONE},
+    [TokenContinue]     = {NULL,           NULL,         PREC_NONE},
     [TokenElse]         = {NULL,           NULL,         PREC_NONE},
     [TokenEnum]         = {NULL,           NULL,         PREC_NONE},
     [TokenFalse]        = {parse_literal,  NULL,         PREC_NONE},
@@ -958,6 +968,8 @@ static NodeList parameters(Parser* p) {
  */
 static Node* function(Parser* p, const Token* name) {
     Node* node = new_node(p, NODE_FUNCTION, name != NULL ? name : &p->previous);
+    LoopPlace outer = p->loop_place;
+    p->loop_place   = NO_LOOP;
     p->function_depth++;
 
     p->in_signature = true;
@@ -979,6 +991,7 @@ static Node* function(Parser* p, const Token* name) {
     }
 
     p->function_depth--;
+    p->loop_place = outer;
     return finish(p, node);
 }
 
@@ -1018,10 +1031,37 @@ static Node* return_statement(Parser* p) {
     return finish(p, node);
 }
 
+static Node* break_statement(Parser* p) {
+    Node* node = new_node_here(p, NODE_BREAK);
+    if (p->loop_place == NO_LOOP) error(p, "Can't break outside of a loop");
+    if (p->loop_place == IN_HEAD) error(p, "Can't break in the condition or step of a loop, only in its block");
+    end_statement(p, "Expect ';' after 'break'");
+    return finish(p, node);
+}
+
+static Node* continue_statement(Parser* p) {
+    Node* node = new_node_here(p, NODE_CONTINUE);
+    if (p->loop_place == NO_LOOP) error(p, "Can't continue outside of a loop");
+    if (p->loop_place == IN_HEAD) error(p, "Can't continue in the condition or step of a loop, only in its block");
+    end_statement(p, "Expect ';' after 'continue'");
+    return finish(p, node);
+}
+
+static Node* loop_body(Parser* p, const char* error_msg) {
+    LoopPlace outer = p->loop_place;
+    p->loop_place   = IN_BODY;
+    Node* body      = required_block(p, error_msg);
+    p->loop_place   = outer;
+    return body;
+}
+
 static Node* while_statement(Parser* p) {
-    Node* node              = new_node_here(p, NODE_WHILE);
+    Node*     node          = new_node_here(p, NODE_WHILE);
+    LoopPlace outer         = p->loop_place;
+    p->loop_place           = IN_HEAD;
     node->as.loop.condition = header_expression(p, PREC_ASSIGNMENT);
-    node->as.loop.body      = required_block(p, "Expect '{' after condition");
+    p->loop_place           = outer;
+    node->as.loop.body      = loop_body(p, "Expect '{' after condition");
     return finish(p, node);
 }
 
@@ -1081,6 +1121,8 @@ static Node* struct_declaration(Parser* p) {
     Node* node               = new_node_here(p, NODE_STRUCT);
     node->as.name            = consume_name(p, "Expect struct name");
     node->as.type_parameters = type_parameters(p);
+    LoopPlace outer          = p->loop_place;
+    p->loop_place            = NO_LOOP;
     p->function_depth++; /* the defaults are code of a function that sets them */
 
     NodeList* fields = &node->as.parts;
@@ -1104,6 +1146,7 @@ static Node* struct_declaration(Parser* p) {
     }
     parser_consume(p, TokenRightBrace, "Expect ',' or '}' after field");
     p->function_depth--;
+    p->loop_place = outer;
     return finish(p, node);
 }
 
@@ -1157,7 +1200,7 @@ static Node* for_in_loop(Parser* p, Node* node, bool brackets) {
     node->as.loop.list = expression(p);
     if (brackets) parser_consume(p, TokenRightParen, "Expect ')' after for clauses.");
     node->as.loop.at   = last_token(p);
-    node->as.loop.body = required_block(p, "Expect '{' after for clauses");
+    node->as.loop.body = loop_body(p, "Expect '{' after for clauses");
     return finish(p, node);
 }
 
@@ -1188,6 +1231,8 @@ static Node* for_loop(Parser* p) {
         node->as.loop.start = finish(p, start);
     }
 
+    LoopPlace outer = p->loop_place; /* what comes before runs only once, as a part of the code around the loop */
+    p->loop_place   = IN_HEAD;
     if (!parser_match(p, TokenSemiColon)) {
         node->as.loop.condition = expression(p);
         parser_consume(p, TokenSemiColon, "Expect ';' after loop condition");
@@ -1196,8 +1241,9 @@ static Node* for_loop(Parser* p) {
 
     if (p->current.type != (brackets ? TokenRightParen : TokenLeftBrace)) node->as.loop.step = expression(p);
     if (brackets) parser_consume(p, TokenRightParen, "Expect ')' after for clauses.");
+    p->loop_place = outer;
 
-    node->as.loop.body = required_block(p, "Expect '{' after for clauses");
+    node->as.loop.body = loop_body(p, "Expect '{' after for clauses");
     return finish(p, node);
 }
 
@@ -1213,6 +1259,7 @@ static bool starts_statement(TokenType type) {
     switch (type) {
     case TokenStruct: case TokenEnum: case TokenDef: case TokenFor: case TokenIf:
     case TokenMatch: case TokenWhile: case TokenReturn: case TokenPub: case TokenUse:
+    case TokenBreak: case TokenContinue:
         return true;
     default:
         return false;
@@ -1240,9 +1287,9 @@ static void synchronize(Parser* p, int depth) {
     bool       closed = false; /* whether a '}' that may end the statement was just skipped */
     ErrorPlace place  = p->error_place;
     /* In the middle of something, these are meant to be names, and the message about that is enough. */
-    if ((p->current.type == TokenUse || p->current.type == TokenPub) && p->previous.type != TokenSemiColon &&
-        p->previous.type != TokenRightBrace)
-        parser_advance(p);
+    bool is_word = p->current.type == TokenUse || p->current.type == TokenPub || p->current.type == TokenBreak ||
+                   p->current.type == TokenContinue;
+    if (is_word && p->previous.type != TokenSemiColon && p->previous.type != TokenRightBrace) parser_advance(p);
     while (p->current.type != TokenEof) {
         if (p->previous.type == TokenColon && place == IN_SIGNATURE) place = IN_TYPE;
         if (p->previous.type == TokenEqual || p->previous.type == TokenNeeds) place = IN_CODE;
@@ -1345,7 +1392,9 @@ static Node* any_statement(Parser* p) {
         parser_match(p, TokenSemiColon);
         return node;
     }
-    if (parser_match(p, TokenReturn)) return return_statement(p);
+    if (parser_match(p, TokenReturn))   return return_statement(p);
+    if (parser_match(p, TokenBreak))    return break_statement(p);
+    if (parser_match(p, TokenContinue)) return continue_statement(p);
     if (parser_match(p, TokenWhile)) {
         Node* node = while_statement(p);
         parser_match(p, TokenSemiColon);

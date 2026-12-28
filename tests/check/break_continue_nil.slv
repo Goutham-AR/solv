@@ -1,0 +1,72 @@
+// What is known about nil in loops that end with a `break`
+def next_of(lines: [string]) -> def() -> string? {
+    def at = 0;
+    def() -> string? { if at == len(lines) { return nil; } at = at + 1; lines[at - 1] }
+}
+def next = next_of(["one", "", "two"]);
+while true {
+    def line = next();
+    if line == nil { break; }
+    if line == "" { continue; }
+    print(line + "!");
+}
+
+// After the loop, only what all ways out of it know
+def wait(next: def() -> string?) -> string {
+    def text: string? = nil;
+    while true {
+        text = next();
+        if text != nil { break; }
+    }
+    text
+}
+print(wait(def() = "found"));
+def either(next: def() -> string?) -> string {
+    def text: string? = nil;
+    while text == nil {
+        text = next();
+        if text != nil and text == "stop" { break; }
+    }
+    text
+}
+print(either(def() = "stop"));
+def for_loop(next: def() -> string?) -> string {
+    def text: string? = nil;
+    for ; ; {
+        text = next();
+        if text == nil { continue; }
+        break;
+    }
+    text
+}
+print(for_loop(def() = "x"));
+
+// After a `continue`, too
+def total(list: [number?]) -> number {
+    def sum = 0;
+    for x in list {
+        if x == nil { continue; }
+        sum = sum + x;
+    }
+    sum
+}
+print(total([1, nil, 2]));
+def same(name: string?) -> string {
+    if name == nil { return "nobody"; }
+    while true { if len(name) > 2 { break; } return name; }
+    name + "!"
+}
+print([same("Bo"), same("Asha"), same(nil)]);
+
+// `while true` without a `break` never ends, also with one in a loop inside it
+def forever(list: [number]) -> number {
+    while true {
+        for x in list { if x > 1 { break; } }
+        while true { break; }
+        def f() { while true { break; } }
+        return len(list);
+    }
+}
+print(forever([1, 2]));
+def forever_for() -> number { for ; ; { return 1; } }
+print(forever_for());

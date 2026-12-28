@@ -1,0 +1,39 @@
+--- stdout
+--- stderr
+[line 2] The result of no_value must be a number, but the block ends here without one
+    def no_value() -> number { while true { break; } }
+                                                     ^
+[line 3] The result of no_value_for must be a number, but the block ends here without one
+    def no_value_for(a: bool) -> number { for ; ; { if a { break; } } }
+                                                                      ^
+[line 4] The result of no_value_nested must be a number, but the block ends here without one
+    def no_value_nested() -> number { while true { while true { return 1; } break; } }
+                                                                                     ^
+[line 6] Each side of an if must be a number, like the first one, but the block ends here without one
+    def maybe(a: bool) -> number { def x = if a { 1 } else { while true { break; } }; x }
+                                                                                   ^
+[line 15] The result of condition must be a string, but this can be nil, so check that first
+        text
+        ^^^^
+[line 22] The result of one_of_two must be a string, but this can be nil, so check that first
+        text
+        ^^^^
+[line 30] The result of lost must be a string, but this can be nil, so check that first
+        text
+        ^^^^
+[line 39] The result of lost_in_for_in must be a string, but this can be nil, so check that first
+        text
+        ^^^^
+[line 46] This can be nil, so check that before using '+'. A check before the loop doesn't count, because the loop gives text a new value
+            print(text + "a");
+                  ^^^^
+[line 55] This can be nil, so check that before using '+'. A check before the loop doesn't count, because the loop gives text a new value
+        for ; ; text = text + "a" {
+                       ^^^^
+[line 63] wrong_type must be a string, but this is a number
+    def wrong_type: string = if true { 1 } else { "a" };
+                                       ^
+[line 64] y must be a string, but this is a number
+    for x in [1] { def y: string = if x == 1 { 1 } else { break; }; }
+                                               ^
+--- exit 65

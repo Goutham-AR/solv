@@ -104,6 +104,8 @@ static TokenType identifier_type(Scanner* s) {
             }
         }
         break;
+    case 'b': return check_keyword(s, 1, 4, "reak",  TokenBreak);
+    case 'c': return check_keyword(s, 1, 7, "ontinue", TokenContinue);
     case 'd': return check_keyword(s, 1, 2, "ef",    TokenDef);
     case 'e':
         if (s->current - s->start > 1) {

@@ -1,0 +1,17 @@
+--- stdout
+break_continue_nil.slv: no type errors
+--- stderr
+--- exit 0
+=== run
+--- stdout
+one!
+two!
+found
+stop
+x
+3
+["Bo", "Asha!", "nobody"]
+2
+1
+--- stderr
+--- exit 0

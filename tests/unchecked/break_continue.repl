@@ -1,0 +1,4 @@
+for x in [1, 2, 3] { if x == 2 { continue; } print(x); }
+def n = 0; while true { n = n + 1; print([n, if n > 2 { break; } else { n }]); }
+for def i = 0; i < 9; i = i + 1 { def f = def() = i; if i < 7 { continue; } print(f() + if i == 7 { 1 } else { nil }); }
+print("after");

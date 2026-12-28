@@ -1,0 +1,23 @@
+--- stdout
+--- stderr
+[line 1] Error at 'break': Can't break outside of a loop
+[line 2] Error at 'continue': Can't continue outside of a loop
+[line 3] Error at 'break': Can't break outside of a loop
+[line 4] Error at 'continue': Can't continue outside of a loop
+[line 5] Error at 'break': Can't break outside of a loop
+[line 6] Error at 'continue': Can't continue outside of a loop
+[line 7] Error at 'break': Can't break outside of a loop
+[line 8] Error at 'break': Can't break in the condition or step of a loop, only in its block
+[line 9] Error at 'continue': Can't continue in the condition or step of a loop, only in its block
+[line 10] Error at 'break': Can't break in the condition or step of a loop, only in its block
+[line 11] Error at 'continue': Can't continue in the condition or step of a loop, only in its block
+[line 12] Error at 'break': Can't break outside of a loop
+[line 13] Error at '1': Expect ';' after 'break'
+[line 15] Error at 'print': Expect ';' after 'continue'
+[line 16] Error at '(': Expect ';' after 'break'
+[line 17] Error at 'break': Expect variable name.
+[line 18] Error at 'continue': Expect variable name.
+[line 19] Error at 'break': Expect expression
+[line 20] Error at 'break': Expect expression
+[line 22] Error at ')': Expect expression
+--- exit 65

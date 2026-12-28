@@ -266,6 +266,14 @@ static void check_captured(void) {
     check_runs("captured variables that change after a block far above them", &source);
     finish(&source);
 
+    /* `break` and `continue` drop them all, and only those of the pass. */
+    add(&source, "def f() -> number { def all: [def() -> number] = []; def before = 5;\nfor i in [1, 2, 3] {\n");
+    add_each(&source, "def v%d = %d; ", 0, 700);
+    add(&source, "push(all, def() = v600 + i); if i == 1 { continue; } if i == 2 { break; } }\n"
+                 "def after = 6; before + after + all[0]() + all[1]() }\n" EXPECT("f() == 1214"));
+    check_runs("a break and a continue with 700 variables", &source);
+    finish(&source);
+
     /* A block that gives a value drops them all at once. */
     add(&source, "def f() -> number { def before = 5; def block = if true {\n");
     add_each(&source, "def v%d = %d; ", 0, 700);
@@ -379,6 +387,16 @@ int main(int argc, char** argv) {
     check_jump("a long while",    "while yes and n < 25000 {", "}", "f(true) == 30000 and f(false) == 0");
     check_jump("a long for",      "for (def i = 0; i < 3; i = i + 1) {", "}", "f(true) == 30000");
     check_jump("a long for in",   "for i in [1, 2] {", "}", "f(true) == 20000");
+    check_jump("a long way to the end from a break in a while", "while yes { if n > 0 { break; }", "}", "f(true) == 10000 and f(false) == 0");
+    check_jump("a long way to the end from a break in a for",
+               "for (def i = 0; ; i = i + 1) { if i == 2 { break; }", "}", "f(true) == 20000");
+    check_jump("a long way to the end from a break in a for in", "for i in [1, 2, 3] { if i == 3 { break; }", "}", "f(true) == 20000");
+    check_jump("a long way back from a continue in a while",
+               "while n < 25000 {", "if yes { continue; } n = n + 90000; }", "f(true) == 30000 and f(false) == 100000");
+    check_jump("a long way to the step from a continue",
+               "for (def i = 0; i < 3; i = i + 1) { if i == 1 { continue; }", "}", "f(true) == 20000");
+    check_jump("a long way back from a continue in a for in",
+               "for i in [1, 2] {", "if i == 1 { continue; } n = n + 1; }", "f(true) == 20001");
     check_jump("a long arm",      "match yes { true => {", "}, false => { n = 7; } }", "f(true) == 10000 and f(false) == 7");
     check_jump("a long last arm", "match yes { true => { n = 7; }, false => {", "} }", "f(true) == 7 and f(false) == 10000");
     check_jump("a long and",      "def b = yes and match 1 { _ => {", "n > 0 } }; if b { n = n + 1; }", "f(true) == 10001 and f(false) == 0");

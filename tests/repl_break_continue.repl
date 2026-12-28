@@ -1,0 +1,9 @@
+while true { break; }
+break;
+for x in [1, 2, 3] { if x == 2 { continue; } print(x); }
+def f() { break; }
+for x in [1, 2, 3] { if x == 2 { print("two"); break } }
+def n: number? = nil;
+while true { if n != nil { break; } n = 5; }
+print(n + 1);
+for x in [1] { continue } print("after");

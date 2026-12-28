@@ -110,6 +110,24 @@ def twice(f: def(number) -> number, n: number) = f(f(n));
 print(twice(def(n) = n * n, 3));    // 81
 ```
 
+### Loops
+
+```
+while count > 0 { count = count - 1; }
+for def i = 0; i < 3; i = i + 1 { print(i); }
+for name in ["Asha", "Ravi"] { print(name); }   // over a list, or the keys of a map
+
+while true {
+  def line = next();
+  if line == nil { break; }       // ends the loop
+  if line == "" { continue; }     // goes on with the next pass, in a `for` with its step
+  print(line);
+}
+```
+
+`break` and `continue` mean the innermost loop, and stand in its block, not in its condition
+or step. They can also be one side of an `if` or `match` that gives a value.
+
 ### nil
 
 Only a type with a `?` can hold `nil`, and has to be checked before it is used as anything

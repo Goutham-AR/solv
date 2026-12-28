@@ -1,0 +1,65 @@
+// A loop with a `break` can end
+def no_value() -> number { while true { break; } }
+def no_value_for(a: bool) -> number { for ; ; { if a { break; } } }
+def no_value_nested() -> number { while true { while true { return 1; } break; } }
+def only_continue() -> number { while true { continue; } }
+def maybe(a: bool) -> number { def x = if a { 1 } else { while true { break; } }; x }
+
+// What is known in the condition isn't known after a `break`
+def next() -> string? = nil;
+def condition(text: string?) -> string {
+    while text == nil {
+        if len("a") == 1 { break; }
+        text = next();
+    }
+    text
+}
+def one_of_two(text: string?, a: bool) -> string {
+    while true {
+        if text != nil { break; }
+        if a { break; }
+    }
+    text
+}
+def lost(text: string?) -> string {
+    if text == nil { return ""; }
+    while true {
+        text = next();
+        break;
+    }
+    text
+}
+def lost_in_for_in(text: string?) -> string {
+    if text == nil { return ""; }
+    for x in [1] {
+        text = nil;
+        if x == 1 { break; }
+        text = "a";
+    }
+    text
+}
+
+// After a `continue`, the loop starts again, and a `for` runs its step
+def again(text: string?) -> string {
+    if text == nil { return ""; }
+    for x in [1, 2] {
+        print(text + "a");
+        text = nil;
+        if x == 1 { continue; }
+        text = "a";
+    }
+    ""
+}
+def step(text: string?) {
+    if text == nil { return; }
+    for ; ; text = text + "a" {
+        text = nil;
+        if len("a") == 1 { continue; }
+        text = "a";
+    }
+}
+
+// The values of the sides
+def wrong_type: string = if true { 1 } else { "a" };
+for x in [1] { def y: string = if x == 1 { 1 } else { break; }; }
+for x in [1] { def y = if x == 1 { break; } else { continue; }; }

@@ -1,0 +1,75 @@
+// =============================================
+//  Loops in solv
+// =============================================
+
+// `while` goes on as long as its condition is true
+def count = 3;
+while count > 0 {
+  print(count);
+  count = count - 1;
+}
+
+// `for start; condition; step` counts, and `for name in ...` goes over a list or the keys of a map
+for def i = 1; i <= 3; i = i + 1 { print(i * i); }    // 1, 4, 9
+for name in ["Asha", "Ravi"] { print("Hello, " + name); }
+def ages = {"Asha": 30, "Ravi": 28};
+for name in ages { print(ages[name]); }               // 30, 28
+
+// `break` ends the loop. `continue` ends only this pass, and goes on with the next one.
+def lines = ["milk", "", "bread", "eggs"];
+def at = 0;
+def next() -> string? {
+  if at == len(lines) { return nil; }
+  at = at + 1;
+  lines[at - 1]
+}
+while true {
+  def line = next();
+  if line == nil { break; }       // from here on, line is a string
+  if line == "" { continue; }
+  print(line);                    // milk, bread, eggs
+}
+
+// In a `for` with a step, `continue` still runs the step
+for def i = 0; i < 5; i = i + 1 {
+  if i == 2 { continue; }
+  print(i);                       // 0, 1, 3, 4
+}
+
+// Both mean the innermost loop
+for row in [[1, 2, -1, 3], [4, 5]] {
+  for x in row {
+    if x < 0 { break; }           // ends this row and not the loop over the rows
+    print(x);                     // 1, 2, 4, 5
+  }
+}
+
+// They can take the place of a value, because nothing after them runs
+def total(texts: [string], values: {string: number}) -> number {
+  def total = 0;
+  for text in texts {
+    def value = if has(values, text) { values[text] } else { continue; };
+    total = total + value;
+  }
+  total
+}
+print(total(["one", "?", "two"], {"one": 1, "two": 2}));    // 3
+
+// Each pass has its own variables, so a function keeps those of the pass that made it
+def functions: [def() -> number] = [];
+for def i = 0; ; i = i + 1 {
+  def square = i * i;
+  push(functions, def() = square);
+  if i == 3 { break; }
+}
+for f in functions { print(f()); }                    // 0, 1, 4, 9
+
+// A `while true` without a `break` can only end with a `return`, so nothing has to follow it
+def first_square_over(limit: number) -> number {
+  def n = 0;
+  while true {
+    if n * n > limit { return n * n; }
+    n = n + 1;
+  }
+}
+print(first_square_over(50));                         // 64
