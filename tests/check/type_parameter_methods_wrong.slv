@@ -1,0 +1,16 @@
+def show<T>(x: T) { def T.show(self) { print("hi"); } } // wrong
+struct S<T> { v: T } def S.m<U>(self, u: U) { def U.x(self) = 1; } // wrong
+def hide<T>(x: T) { def T = 1; def T.x(self) = 1; } // wrong
+// The same from further inside, and for the type parameter of a struct or enum
+def inner<T>(x: T) { if true { def T.x(self) = 1; } } // wrong
+def S.n(self) { def T.x(self) = 1; } // wrong
+enum E<T> { A(v: T) }
+def E.n(self) { def T.x(self) = 1; } // wrong
+// A mistake in the code of such a method is still found
+def body<T>(x: T) {
+  def T.x(self) { // wrong
+    def n: number = "one"; // wrong
+  }
+}
+// A type parameter can't be used where it isn't known
+def T.x(self) = 1; // wrong

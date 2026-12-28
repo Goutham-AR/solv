@@ -1,0 +1,12 @@
+def f<T>(x: T) { def T.show(self) { print("hi"); } }
+f(1);
+def f<T>(x: T) { print(x); }
+f(1);
+struct S<T> { v: T } def S.m<U>(self, u: U) { def U.x(self) = 1; }
+S { v: 1 };
+struct S<T> { v: T } def S.m<U>(self, u: U) { print(u); }
+S { v: 1 }.m("two");
+def f<T>(x: T) { def T = 1; def T.x(self) = 1; }
+f(3);
+for ) > [] { def r = 1; print(r); }
+for def i = 0; i < 2; i = i + 1 { def r = i; print(r); }

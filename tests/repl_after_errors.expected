@@ -1,0 +1,25 @@
+--- stdout
+>>> >>> >>> >>> 1
+>>> >>> >>> >>> two
+>>> >>> 3
+>>> >>> 0
+1
+>>> 
+--- stderr
+[line 1] T is a type parameter, so it can't have methods
+    def f<T>(x: T) { def T.show(self) { print("hi"); } }
+                         ^
+[line 1] There is nothing called f
+    f(1);
+    ^
+[line 1] U is a type parameter, so it can't have methods
+    struct S<T> { v: T } def S.m<U>(self, u: U) { def U.x(self) = 1; }
+                                                      ^
+[line 1] There is nothing called S
+    S { v: 1 };
+    ^
+[line 1] T is a type parameter, so it can't have methods
+    def f<T>(x: T) { def T = 1; def T.x(self) = 1; }
+                                    ^
+[line 1] Error at ')': Expect expression
+--- exit 0

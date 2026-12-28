@@ -335,7 +335,12 @@ static void collect_fields(Checker* c, const TypeName* type_name) {
 /* Finds the struct or enum that a method belongs to, or reports a mistake and returns NULL. */
 static TypeName* type_of_method(Checker* c, const Node* node) {
     const Token* name      = &node->as.method.type;
-    TypeName*    type_name = find_type_name_in(c->scope, name);
+    TypeName*    type_name = find_type_name(c, name);
+    if (type_name != NULL && type_name->info == NULL) {
+        report_token(c, name, "%N is a type parameter, so it can't have methods", name);
+        return NULL;
+    }
+    type_name = find_type_name_in(c->scope, name);
     if (type_name != NULL && (!in_this_program(c, type_name->node->start) || type_name->node->start < node->start)) return type_name;
     if (type_name != NULL) {
         report_token(c, name, "%N is only defined on line %d, and its methods have to come after that",
@@ -343,9 +348,9 @@ static TypeName* type_of_method(Checker* c, const Node* node) {
         return NULL;
     }
     type_name = find_type_name(c, name);
-    if (type_name == NULL || type_name->node == NULL)
+    if (type_name == NULL)
         report_token(c, name, "There is no struct called %N", name);
-    else if (type_name->info != NULL)
+    else
         report_token(c, name, is_enum(type_name->info)
                                   ? "Methods of %N have to be in the same block as the enum, which is %s"
                                   : "Methods of %N have to be in the same block as the struct, which is %s",

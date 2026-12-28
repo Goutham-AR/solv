@@ -1,0 +1,10 @@
+for ) > [] { def r = 1; print(r); }
+// The code generator still goes through what is left of a statement with an error. Each
+// part that is missing has to count like one that is there, or the slots below are wrong.
+[*, *, *, if true { def a = 1; print(a); }];
+-* + -* + -* + -* + if true { def a = 1; print(a); };
+[if * {}, if * {}, if * {}, if true { def a = 1; print(a); }];
+[if true {} else, if true {} else, if true {} else, if true { def a = 1; print(a); }];
+[match * {}, match * {}, match * {}, if true { def a = 1; print(a); }];
+[*, *, *, match 1 { => { def a = 1; print(a); } }];
+[*, *, *, match 1 { 1 | => { def a = 1; print(a); } }];

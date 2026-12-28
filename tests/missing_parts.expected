@@ -1,0 +1,13 @@
+--- stdout
+--- stderr
+[line 1] Error at ')': Expect expression
+[line 4] Error at '*': Expect expression
+[line 5] Error at '*': Expect expression
+[line 6] Error at '*': Expect expression
+[line 7] Error at ',': Expect '{' after else
+[line 8] Error at '*': Expect expression
+[line 9] Error at '*': Expect expression
+[line 9] Error at ']': Expect expression
+[line 10] Error at '*': Expect expression
+[line 10] Error at ']': Expect expression
+--- exit 65

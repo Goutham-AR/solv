@@ -111,9 +111,10 @@ typedef struct Variable {
 /* A name that can stand in a type. */
 typedef struct TypeName {
     Token            name;
-    const Node*      node;
     Type*            type;
-    TypeInfo*        info;  /* NULL if it is a type parameter */
+    /* These are NULL if it is a type parameter. */
+    const Node*      node;
+    TypeInfo*        info;
     Scope*           scope; /* has only its type parameters */
     struct TypeName* next;
 } TypeName;

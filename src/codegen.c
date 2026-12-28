@@ -498,7 +498,12 @@ static void expression(Generator* g, const Node* node);
 static void block_body(Generator* g, const Node* node, bool want_value);
 static void block(Generator* g, const Node* node, bool want_value);
 
-/* ── Expressions ── */
+/*
+ * ── Expressions ──
+ *
+ * Each leaves one value on the stack, also where the parser found an error and a part is
+ * missing. No such code ever runs, but the slots of the locals after it depend on the count.
+ */
 
 static void binary_operator(Generator* g, TokenType op) {
     switch (op) {
@@ -716,6 +721,7 @@ static void single_pattern(Generator* g, const Node* node, JumpList* fails) {
         type_pattern(g, node);
         break;
     default: /* missing */
+        emit_opcode(g, OP_TRUE);
         break;
     }
     at(g, node->last);
@@ -956,7 +962,8 @@ static void expression_after_left(Generator* g, const Node* node) {
     case NODE_IF:           if_expression(g, node);    break;
     case NODE_MATCH:        match_expression(g, node); break;
     case NODE_FUNCTION:     function(g, node);         break;
-    default: /* missing */
+    default: /* missing, but around an assignment target its `left` is there */
+        if (node->left == NULL) emit_opcode(g, OP_NIL);
         break;
     }
     at(g, node->last);
@@ -1214,6 +1221,7 @@ static void block_body(Generator* g, const Node* node, bool want_value) {
 static void block(Generator* g, const Node* node, bool want_value) {
     if (node->type == NODE_MISSING) {
         at(g, node->last);
+        if (want_value) emit_opcode(g, OP_NIL);
         return;
     }
     begin_scope(g);

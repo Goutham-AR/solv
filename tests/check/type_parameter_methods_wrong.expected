@@ -1,0 +1,30 @@
+--- stdout
+--- stderr
+[line 1] T is a type parameter, so it can't have methods
+    def show<T>(x: T) { def T.show(self) { print("hi"); } } // wrong
+                            ^
+[line 2] U is a type parameter, so it can't have methods
+    struct S<T> { v: T } def S.m<U>(self, u: U) { def U.x(self) = 1; } // wrong
+                                                      ^
+[line 3] T is a type parameter, so it can't have methods
+    def hide<T>(x: T) { def T = 1; def T.x(self) = 1; } // wrong
+                                       ^
+[line 5] T is a type parameter, so it can't have methods
+    def inner<T>(x: T) { if true { def T.x(self) = 1; } } // wrong
+                                       ^
+[line 6] T is a type parameter, so it can't have methods
+    def S.n(self) { def T.x(self) = 1; } // wrong
+                        ^
+[line 8] T is a type parameter, so it can't have methods
+    def E.n(self) { def T.x(self) = 1; } // wrong
+                        ^
+[line 11] T is a type parameter, so it can't have methods
+      def T.x(self) { // wrong
+          ^
+[line 12] n must be a number, but this is a string
+        def n: number = "one"; // wrong
+                        ^^^^^
+[line 16] There is no struct called T
+    def T.x(self) = 1; // wrong
+        ^
+--- exit 65
