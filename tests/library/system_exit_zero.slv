@@ -1,0 +1,4 @@
+use std.system { exit };
+print("done");
+exit(0);
+print("never");

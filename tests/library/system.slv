@@ -1,0 +1,23 @@
+use std.system;
+use std.system { ask };
+
+// Started as: solv system.slv one two 3, with system.input as what it reads
+print(system.args());                // ["one", "two", "3"]
+print(len(system.args()));           // 3
+
+def name = ask("Name? ");            // the prompt, then the line without its end
+print(name);                         // Asha
+print(ask(""));                      // an empty line
+print(ask("> "));                    //   spaces stay  
+print(ask(">> "));                   // a line that ended with \r\n
+def last = ask("last: ");
+print(last);                         // without a line end at the end of the input
+print(ask("more? "));                // Nil: the end of the input
+print(ask("still? "));               // Nil
+def count = 0;
+while true {
+  def line = ask("");
+  if line == nil { break; }
+  count = count + 1;
+}
+print(count);                        // 0

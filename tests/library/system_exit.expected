@@ -1,0 +1,11 @@
+--- stdout
+system_exit.slv: no type errors
+--- stderr
+--- exit 0
+=== run
+--- stdout
+[]
+before
+1
+--- stderr
+--- exit 3

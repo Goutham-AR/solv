@@ -53,6 +53,7 @@ set(
         library_maps.c
         library_math.c
         library_strings.c
+        library_system.c
         ${LIBRARY_SOURCES}
 )
 

@@ -1,0 +1,9 @@
+--- stdout
+system_exit_zero.slv: no type errors
+--- stderr
+--- exit 0
+=== run
+--- stdout
+done
+--- stderr
+--- exit 0

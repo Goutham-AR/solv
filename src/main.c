@@ -1,5 +1,6 @@
 #include "vm.h"
 #include "compiler.h"
+#include "library.h"
 #include "repl.h"
 #include "utils.h"
 #include <stdio.h>
@@ -34,10 +35,11 @@ static int check_file(const char* filename) {
 
 int main(int argc, char** argv) {
     if (argc == 3 && strcmp(argv[1], "check") == 0) return check_file(argv[2]);
-    if (argc > 2) {
-        printf("Usage: solv [path]\n       solv check path\n");
+    if (argc > 2 && strcmp(argv[1], "check") == 0) {
+        printf("Usage: solv [path [arguments]]\n       solv check path\n");
         return 64;
     }
+    if (argc > 2) library_set_arguments(argc - 2, argv + 2); /* for std.system.args() */
 
     int exit_code = 0;
     VM  vm;

@@ -1,0 +1,18 @@
+--- stdout
+system.slv: no type errors
+--- stderr
+--- exit 0
+=== run
+--- stdout
+["one", "two", "3"]
+3
+Name? Asha
+
+>   spaces stay  
+>> windows
+last: no end
+more? Nil
+still? Nil
+0
+--- stderr
+--- exit 0

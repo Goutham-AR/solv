@@ -1,0 +1,5 @@
+// std.system: the program and what it runs in. Written in C.
+
+pub def ask(prompt: string) -> string?;                 // prints the prompt, then reads a line without its end. nil at the end of the input
+pub def args() -> [string];                             // what came after the name of the file, as in solv main.slv a b
+pub def exit(code: number);                             // ends the program at once, with a code from 0 to 255

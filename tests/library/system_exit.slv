@@ -1,0 +1,14 @@
+use std.system;
+
+// Ends at once with the code, after what was printed before.
+print(system.args());                // []: nothing after the file name
+print("before");
+def stop(code: number) {
+  system.exit(code);
+  print("never");
+}
+for i in [1, 2] {
+  if i == 2 { stop(3); }
+  print(i);
+}
+print("never either");
