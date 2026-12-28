@@ -1151,6 +1151,11 @@ static Node* struct_declaration(Parser* p) {
     Node* node               = new_node_here(p, NODE_STRUCT);
     node->as.name            = consume_name(p, "Expect struct name");
     node->as.type_parameters = type_parameters(p);
+    if (p->is_library && parser_match(p, TokenSemiColon)) {
+        /* made in C, as Task in std.tasks: it has no fields, and only C makes its values */
+        node->as.has_semicolon = true;
+        return finish(p, node);
+    }
     LoopPlace outer          = p->loop_place;
     p->loop_place            = NO_LOOP;
     p->function_depth++; /* the defaults are code of a function that sets them */

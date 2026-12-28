@@ -1,5 +1,6 @@
 #define _POSIX_C_SOURCE 200809L /* for clock_gettime() and nanosleep() */
 #include "library_parts.h"
+#include "tasks.h"
 #include <errno.h>
 #include <math.h>
 #include <time.h>
@@ -25,9 +26,10 @@ static bool time_sleep(VM* vm, const Value* args, Value* result) {
     }
     fflush(stdout); /* what was printed before shows while it waits */
     if (seconds > 1e12) seconds = 1e12; /* more than 30,000 years, and a time_t can hold it */
+    *result = NIL_VAL;
+    if (vm->tasks != NULL) return tasks_sleep(vm, seconds); /* the other tasks run meanwhile */
     struct timespec wait = {.tv_sec = (time_t)seconds, .tv_nsec = (long)((seconds - floor(seconds)) * 1e9)};
     while (nanosleep(&wait, &wait) != 0 && errno == EINTR) {} /* goes on after a signal */
-    *result = NIL_VAL;
     return true;
 }
 

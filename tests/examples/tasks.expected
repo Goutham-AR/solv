@@ -1,0 +1,14 @@
+--- stdout
+tasks.slv: no type errors
+--- stderr
+--- exit 0
+=== run
+--- stdout
+mail: 400
+photos: 600
+reports: 700
+1700
+True
+Result.Err("There is no position 10 in a list of length 3")
+--- stderr
+--- exit 0

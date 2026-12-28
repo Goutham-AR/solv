@@ -5,6 +5,7 @@
 #include "equal.h"
 #include "memory.h"
 #include "numbers.h"
+#include "tasks.h"
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -17,6 +18,8 @@ static void vm_reset_stack(VM* vm) {
     vm->open_upvalues = NULL;
 }
 
+FILE* vm_error_file(VM* vm) { return vm->tasks == NULL ? stderr : tasks_error_file(vm); }
+
 /* Deep recursion would print a line per call, so only the ends of the trace are shown. */
 #define TRACE_EDGE 5
 
@@ -24,8 +27,9 @@ static void vm_reset_stack(VM* vm) {
  * The calls inside the standard library are left out: a mistake there is one in
  * how it was called, and so the trace starts at that line.
  */
-static void print_stack_trace(const VM* vm) {
-    int shown[FRAMES_MAX]; /* the frames that the trace has, the innermost first */
+static void print_stack_trace(VM* vm) {
+    FILE* out = vm_error_file(vm);
+    int   shown[FRAMES_MAX]; /* the frames that the trace has, the innermost first */
     int count = 0;
     for (int i = vm->frame_count - 1; i >= 0; i--) {
         if (!vm->frames[i].closure->function->in_library) shown[count++] = i;
@@ -33,37 +37,39 @@ static void print_stack_trace(const VM* vm) {
     int skipped = count - 2 * TRACE_EDGE;
     for (int k = 0; k < count; k++) {
         if (skipped > 0 && k == TRACE_EDGE) {
-            fprintf(stderr, "... %d more calls\n", skipped);
+            fprintf(out, "... %d more calls\n", skipped);
             k += skipped;
         }
         int i = shown[k];
         const CallFrame*   frame       = &vm->frames[i];
         const ObjFunction* function    = frame->closure->function;
         size_t             instruction = (size_t)(frame->ip - function->bytecode.code - 1);
-        fprintf(stderr, "[line %d", function->bytecode.lines[instruction]);
-        if (function->path != NULL) fprintf(stderr, " of %s", function->path->chars);
-        fprintf(stderr, "] in ");
-        if (i == 0)                      fprintf(stderr, "script\n");
-        else if (function->name == NULL) fprintf(stderr, "anonymous function\n");
-        else                             fprintf(stderr, "%s()\n", function->name->chars);
+        fprintf(out, "[line %d", function->bytecode.lines[instruction]);
+        if (function->path != NULL) fprintf(out, " of %s", function->path->chars);
+        fprintf(out, "] in ");
+        if (i == 0)                      fprintf(out, "script\n");
+        else if (function->name == NULL) fprintf(out, "anonymous function\n");
+        else                             fprintf(out, "%s()\n", function->name->chars);
     }
 }
 
 static void runtime_error(VM* vm, const char* format, ...) {
+    FILE*   out = vm_error_file(vm);
     va_list args;
     va_start(args, format);
-    vfprintf(stderr, format, args);
+    vfprintf(out, format, args);
     va_end(args);
-    fprintf(stderr, "\n");
+    fprintf(out, "\n");
     print_stack_trace(vm);
 }
 
 bool vm_error(VM* vm, const char* format, ...) {
+    FILE*   out = vm_error_file(vm);
     va_list args;
     va_start(args, format);
-    vfprintf(stderr, format, args);
+    vfprintf(out, format, args);
     va_end(args);
-    fprintf(stderr, "\n");
+    fprintf(out, "\n");
     print_stack_trace(vm);
     return false;
 }
@@ -91,7 +97,7 @@ static bool is_falsey(Value value) {
     return IS_NIL(value) || (IS_BOOL(value) && !AS_BOOL(value));
 }
 
-static void concatenate(VM* vm) {
+static COPY_INTO_CALLER void concatenate(VM* vm) {
     ObjString* b      = AS_STRING(vm_pop(vm));
     ObjString* a      = AS_STRING(vm_pop(vm));
     int        length = a->length + b->length;
@@ -160,7 +166,11 @@ static bool call_value(VM* vm, Value callee, int arg_count) {
         ObjNative* native = AS_NATIVE(callee);
         if (!check_arity(vm, native->arity, arg_count)) return false;
         Value result;
-        if (!native->function(vm, vm->stack_top - arg_count, &result)) return false;
+        if (!native->function(vm, vm->stack_top - arg_count, &result)) {
+            /* It waits, and its result comes when the task goes on, see tasks.h. */
+            if (vm->switching) vm->stack_top -= arg_count + 1;
+            return false;
+        }
         vm->stack_top -= arg_count + 1;
         return vm_push(vm, result);
     }
@@ -193,9 +203,10 @@ static bool call_value(VM* vm, Value callee, int arg_count) {
 }
 
 static void no_match_error(VM* vm, Value value) {
-    fprintf(stderr, "nothing in this match fits ");
-    value_print_quoted(stderr, value); /* a likely reason is "9" instead of 9 */
-    fprintf(stderr, "\n");
+    FILE* out = vm_error_file(vm);
+    fprintf(out, "nothing in this match fits ");
+    value_print_quoted(out, value); /* a likely reason is "9" instead of 9 */
+    fprintf(out, "\n");
     print_stack_trace(vm);
 }
 
@@ -231,9 +242,10 @@ static Value* find_element(VM* vm, Value collection, Value index) {
         if (!check_key(vm, index)) return NULL;
         Value* value = map_find(&AS_MAP(collection)->map, index);
         if (value == NULL) {
-            fprintf(stderr, "This map has no key ");
-            value_print_quoted(stderr, index);
-            fprintf(stderr, "\n");
+            FILE* out = vm_error_file(vm);
+            fprintf(out, "This map has no key ");
+            value_print_quoted(out, index);
+            fprintf(out, "\n");
             print_stack_trace(vm);
         }
         return value;
@@ -392,7 +404,7 @@ static Value* field_at(VM* vm, Value value, int position) {
 }
 
 /* Calls the method `callee` of the value that is below the arguments. */
-static bool call_method(VM* vm, Value* receiver, Value callee, int arg_count) {
+static COPY_INTO_CALLER bool call_method(VM* vm, Value* receiver, Value callee, int arg_count) {
     /* Before counting `self`, which isn't written as an argument. */
     if (!check_arity(vm, AS_CLOSURE(callee)->function->arity - 1, arg_count)) return false;
     /* The function goes below its arguments, the first of which is the value. */
@@ -432,7 +444,7 @@ static ValueArray* methods_of(Value value) {
 }
 
 /* The same as invoke(), for the method that the checker gave this position. */
-static bool invoke_at(VM* vm, ObjString* name, int position, int arg_count) {
+static COPY_INTO_CALLER bool invoke_at(VM* vm, ObjString* name, int position, int arg_count) {
     Value*            receiver = vm->stack_top - arg_count - 1;
     const ValueArray* methods  = methods_of(*receiver);
     /* This tells what is wrong: the line that defines the method didn't run. */
@@ -480,7 +492,7 @@ static bool add_method(VM* vm, Value value, ObjString* name, Value closure) {
  * Whether `value` is the variant of `type` called `name`, which the pattern says holds
  * `value_count` values. Returns false after reporting an error if there is no such variant.
  */
-static bool is_variant(VM* vm, Value value, Value type, ObjString* name, int value_count, bool* result) {
+static COPY_INTO_CALLER bool is_variant(VM* vm, Value value, Value type, ObjString* name, int value_count, bool* result) {
     if (!IS_ENUM(type)) {
         runtime_error(vm, "Only enums have variants to match");
         return false;
@@ -520,6 +532,32 @@ static bool is_of_type(VM* vm, Value value, Value type, bool* result) {
         return false;
     }
     return true;
+}
+
+/*
+ * OP_FOR_NEXT over what isn't a list or map: a channel, see tasks_next(). Returns false
+ * if the loop of the VM has to return `stop`.
+ */
+KEEP_APART static bool next_of_channel(VM* vm, CallFrame* frame, Value collection, int offset, Result* stop) {
+    if (!IS_CHANNEL(collection)) {
+        runtime_error(vm, "Can only loop over lists and maps");
+        *stop = RESULT_RUNTIME_ERROR;
+        return false;
+    }
+    Value value;
+    switch (tasks_next(vm, AS_CHANNEL(collection), &value)) {
+    case NEXT_VALUE:
+        *stop = RESULT_RUNTIME_ERROR;
+        return vm_push(vm, value);
+    case NEXT_END:
+        frame->ip += offset;
+        return true;
+    case NEXT_WAITS:
+        break;
+    }
+    frame->ip -= 3; /* OP_FOR_NEXT runs again, and then finds the value, see tasks_next() */
+    *stop = vm->switching ? RESULT_OK : RESULT_RUNTIME_ERROR;
+    return false;
 }
 
 /*
@@ -582,8 +620,22 @@ static bool finish_new(VM* vm) {
         }                                                                   \
     } while (false)
 
-static Result vm_run(VM* vm) {
+/*
+ * With tasks, every jump back in a loop and every call counts down `turn`. At 0,
+ * tasks_turn_over() says whether another task gets the turn. A program without tasks
+ * runs a copy of the loop that has none of this, see vm_run().
+ */
+#define TAKE_TURN()                                                     \
+    do {                                                                \
+        if (takes_turns && --turn == 0) {                               \
+            turn = TURN_LENGTH;                                         \
+            if (tasks_turn_over(vm)) return RESULT_OK;                  \
+        }                                                               \
+    } while (false)
+
+static COPY_INTO_CALLER Result run(VM* vm, const bool takes_turns) {
     CallFrame* frame = &vm->frames[vm->frame_count - 1];
+    int        turn  = TURN_LENGTH;
 #ifdef TRACE_VM_EXECUTION
     printf("==== Tracing execution ====\n");
 #endif
@@ -609,6 +661,7 @@ static Result vm_run(VM* vm) {
             int arg_count = READ_BYTE();
             if (!call_value(vm, vm_peek(vm, arg_count), arg_count)) return RESULT_RUNTIME_ERROR;
             frame = &vm->frames[vm->frame_count - 1];
+            TAKE_TURN();
             break;
         }
 
@@ -668,7 +721,10 @@ static Result vm_run(VM* vm) {
             /* Drop the function, its arguments and its locals. */
             vm->stack_top = frame->slots;
             vm->frame_count--;
-            if (vm->frame_count == 0) return RESULT_OK;
+            if (vm->frame_count == 0) {
+                vm->returned = result; /* for a task, see tasks.c */
+                return RESULT_OK;
+            }
             frame = &vm->frames[vm->frame_count - 1];
             PUSH(result);
             break;
@@ -811,8 +867,9 @@ static Result vm_run(VM* vm) {
             Value collection = vm_peek(vm, 1);
             int   position   = (int)AS_NUMBER(vm_peek(vm, 0));
             if (!IS_LIST(collection) && !IS_MAP(collection)) {
-                runtime_error(vm, "Can only loop over lists and maps");
-                return RESULT_RUNTIME_ERROR;
+                Result stop;
+                if (!next_of_channel(vm, frame, collection, offset, &stop)) return stop;
+                break;
             }
             /* Read again for each pass, because the body can add elements. */
             int count = IS_LIST(collection) ? AS_LIST(collection)->items.count : AS_MAP(collection)->map.count;
@@ -972,14 +1029,14 @@ static Result vm_run(VM* vm) {
             if (is_falsey(vm_peek(vm, 0))) frame->ip += offset;
             break;
         case OP_JMP:  offset = READ_SHORT(); frame->ip += offset; break;
-        case OP_LOOP: offset = READ_SHORT(); frame->ip -= offset; break;
+        case OP_LOOP: offset = READ_SHORT(); frame->ip -= offset; TAKE_TURN(); break;
 
         case OP_JMP_IF_FALSE_FAR:
             offset = FAR_OFFSET();
             if (is_falsey(vm_peek(vm, 0))) frame->ip += offset;
             break;
         case OP_JMP_FAR:  offset = FAR_OFFSET(); frame->ip += offset; break;
-        case OP_LOOP_FAR: offset = FAR_OFFSET(); frame->ip -= offset; break;
+        case OP_LOOP_FAR: offset = FAR_OFFSET(); frame->ip -= offset; TAKE_TURN(); break;
         }
     }
 }
@@ -993,6 +1050,14 @@ static Result vm_run(VM* vm) {
 #undef CONSTANT
 #undef FAR_OFFSET
 #undef BINARY_OP
+#undef TAKE_TURN
+
+/*
+ * A program starts without tasks, in the copy of the loop in run_script(). The first call
+ * of std.tasks that starts them stops that, and the program goes on in this one, see
+ * tasks_go_on().
+ */
+KEEP_APART Result vm_run(VM* vm) { return run(vm, true); }
 
 static bool native_print(VM* vm, const Value* args, Value* result) {
     (void)vm;
@@ -1052,10 +1117,15 @@ static void mark_vm_roots(Heap* heap, void* owner) {
     for (const Value* slot = vm->stack; slot < vm->stack_top; slot++) heap_mark_value(heap, *slot);
     for (ObjUpvalue* upvalue = vm->open_upvalues; upvalue != NULL; upvalue = upvalue->next_open)
         heap_mark_object(heap, (Obj*)upvalue);
+    heap_mark_value(heap, vm->returned);
+    if (vm->tasks != NULL) tasks_mark(heap, vm->tasks);
 }
 
 void vm_init(VM* vm, bool is_repl) {
     vm_reset_stack(vm);
+    vm->tasks     = NULL;
+    vm->switching = false;
+    vm->returned  = NIL_VAL;
     heap_init(&vm->heap);
     vm->roots = (RootSource){.mark = mark_vm_roots, .owner = vm};
     heap_add_roots(&vm->heap, &vm->roots);
@@ -1068,6 +1138,7 @@ void vm_init(VM* vm, bool is_repl) {
 }
 
 void vm_free(VM* vm) {
+    tasks_free(vm);
     session_free(&vm->session);
     heap_free(&vm->heap);
 }
@@ -1078,12 +1149,16 @@ Result run_script(VM* vm, ObjFunction* script) {
     vm_pop(vm);
     vm_push(vm, closure);
     call_value(vm, closure, 0);
-    Result result = vm_run(vm);
+    Result result = vm->tasks == NULL ? run(vm, false) : vm_run(vm);
+    if (vm->tasks != NULL) result = tasks_run_main(vm, result);
+    vm_clear_stack(vm);
+    return result;
+}
 
+void vm_clear_stack(VM* vm) {
     /* After an error, a global can hold a closure whose variables are still on the stack. */
     close_upvalues(vm, vm->stack);
     vm_reset_stack(vm); /* an error leaves values there */
-    return result;
 }
 
 Result interpret(VM* vm, const char* source) {

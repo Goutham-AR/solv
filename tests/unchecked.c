@@ -6,6 +6,7 @@
 #include "codegen.h"
 #include "parser.h"
 #include "vm.h"
+#include "tasks.h"
 #include <stdio.h>
 
 static void run(VM* vm, const char* line) {
@@ -37,6 +38,7 @@ int main(void) {
         run(&vm, line);
     }
     printf("\n");
+    tasks_end(&vm, RESULT_OK);
     vm_free(&vm);
     return 0;
 }

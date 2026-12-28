@@ -1,0 +1,19 @@
+--- stdout
+tasks_errors.slv: no type errors
+--- stderr
+--- exit 0
+=== run
+--- stdout
+tasks.send: the channel is closed, so nothing can be sent on it
+tasks.close: the channel is closed already
+tasks.channel: the capacity -1 isn't 0 or more
+tasks.channel: the capacity 1.5 isn't a whole number
+tasks.channel: the capacity nan isn't a whole number
+tasks.send: the channel was closed while this waited to send
+tasks.wait: a task can't wait for itself
+There is no position 5 in a list of length 1
+time.sleep: -1 seconds can't be waited, only 0 or more
+7
+done
+--- stderr
+--- exit 0

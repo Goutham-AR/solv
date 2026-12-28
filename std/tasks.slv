@@ -1,0 +1,42 @@
+// std.tasks: functions that run next to each other, taking turns on one thread.
+//
+//   use std.tasks { Task, Channel };
+//   use std.tasks;
+//   def t: Task<number> = tasks.spawn(def() = 6 * 7);
+//   print(tasks.wait(t));                  // Result.Ok(42)
+//
+// A task gives the others a turn only where it waits: in wait, send, receive, time.sleep
+// and system.ask, and now and then in a long loop. Written in C, but for wait.
+
+use std.result { Result };
+
+// A function that runs as a task, from tasks.spawn. Two are equal only if they are the same.
+pub struct Task<T>;
+
+// Takes values from tasks to others, in order. `for x in c` receives until it is closed and empty.
+pub struct Channel<T>;
+
+// Starts f as a new task, and goes on at once. It runs when this one waits.
+pub def spawn<T>(f: def() -> T) -> Task<T>;
+
+def finished<T>(task: Task<T>) -> string?;
+def value<T>(task: Task<T>) -> T;
+
+// Waits until the task has ended: Ok with what f gave, or Err with its runtime error.
+pub def wait<T>(task: Task<T>) -> Result<T, string> {
+  def error = finished(task);
+  if error != nil { return Result.Err(error); }
+  Result.Ok(value(task))
+}
+
+// A channel that holds `capacity` values before send waits. With 0, send waits until a task receives.
+pub def channel<T>(capacity: number) -> Channel<T>;
+
+// Waits while the channel is full. A runtime error if it is closed.
+pub def send<T>(c: Channel<T>, value: T);
+
+// Waits while the channel is empty. nil once it is closed and empty.
+pub def receive<T>(c: Channel<T>) -> T?;
+
+// Nothing more can be sent. What is in it can still be received. Closing it twice is a runtime error.
+pub def close<T>(c: Channel<T>);

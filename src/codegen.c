@@ -1191,9 +1191,22 @@ static void struct_defaults(Generator* g, const Node* node) {
     end_closure(g);
 }
 
+/* A struct of the standard library whose values C makes, such as Task, see struct_declaration() in parser.c. */
+static void struct_made_in_c(Generator* g, const Node* node, int global) {
+    const Token* name = &node->as.name;
+    ObjStruct*   type = new_struct(g->heap, NULL, NULL);
+    emit_constant(g, OBJ_VAL(type));
+    type->name      = copy_string(g->heap, name->start, name->length); /* only now, as a constant keeps it */
+    define_variable(g, global);
+}
+
 static void struct_declaration(Generator* g, const Node* node) {
     at(g, node->as.name);
     int global = declared_name(g);
+    if (node->as.has_semicolon) {
+        struct_made_in_c(g, node, global);
+        return;
+    }
     /* As in a function, the defaults and methods can use the name. */
     if (g->compiler->scope_depth > 0) mark_initialized(g);
 

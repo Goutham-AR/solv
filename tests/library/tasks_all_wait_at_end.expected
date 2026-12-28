@@ -1,0 +1,12 @@
+--- stdout
+tasks_all_wait_at_end.slv: no type errors
+--- stderr
+--- exit 0
+=== run
+--- stdout
+1
+the end of the main task
+--- stderr
+Every task waits, and nothing can wake them:
+  task 1 (started at line 6) waits at line 6 to receive from a channel
+--- exit 70

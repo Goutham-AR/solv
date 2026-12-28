@@ -1,0 +1,13 @@
+use std.tasks;
+use std.system;
+use std.time;
+use std.strings;
+
+// system.ask lets the other tasks run while it waits for a line.
+def ticker = tasks.spawn(def() { for i in [1, 2, 3] { print("tick " + strings.from(i)); time.sleep(0); } });
+print(system.ask("first? "));
+def asker = tasks.spawn(def() -> string? = system.ask("in a task? "));
+print(tasks.wait(asker));
+print(system.ask("last? "));
+print(system.ask("after the end? "));
+tasks.wait(ticker);

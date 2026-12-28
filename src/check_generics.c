@@ -88,6 +88,7 @@ void check_used_in_function(Checker* c, const Function* function) {
 
 /* The same for a struct or enum, after everything that belongs to it. */
 void check_used_in_type(Checker* c, const TypeInfo* info) {
+    if (info->node->as.has_semicolon) return; /* it has no fields that could use them, see struct_declaration() in parser.c */
     for (int i = 0; i < info->scope->parameter_count; i++) {
         const Type*  parameter = info->scope->parameters[i];
         const Token* name      = &parameter->as.parameter.name;

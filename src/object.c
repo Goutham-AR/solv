@@ -303,5 +303,11 @@ void obj_print(FILE* out, Value value) {
     case OBJ_VARIANT:
         print_variant(out, AS_VARIANT(value), 0);
         break;
+    case OBJ_TASK:
+        fprintf(out, "<task>");
+        break;
+    case OBJ_CHANNEL:
+        fprintf(out, "<channel>");
+        break;
     }
 }

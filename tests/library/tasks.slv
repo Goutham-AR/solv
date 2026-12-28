@@ -1,0 +1,184 @@
+use std.tasks { Task, Channel };
+use std.tasks;
+use std.time;
+use std.lists;
+use std.result { Result };
+
+// ── spawn and wait ──
+
+def slow(n: number) -> number { time.sleep(0.1); n * 2 }
+
+def start = time.now();
+def a: Task<number> = tasks.spawn(def() = slow(1));
+def b = tasks.spawn(def() = slow(2));
+print(tasks.wait(a));                       // Result.Ok(2)
+print(tasks.wait(b));                       // Result.Ok(4)
+def took = time.now() - start;
+print(took >= 0.1 and took < 0.19);         // True: both slept at the same time
+
+// The caller goes on at once, and a task runs when it waits.
+def order: [string] = [];
+def first = tasks.spawn(def() { push(order, "task"); });
+push(order, "caller");
+tasks.wait(first);
+print(order);                               // ["caller", "task"]
+
+// Waiting again, and by two tasks, gives the same.
+print(tasks.wait(first));                   // Result.Ok(nil)
+def shared = tasks.spawn(def() -> string { time.sleep(0.01); "shared" });
+def w1 = tasks.spawn(def() = tasks.wait(shared));
+def w2 = tasks.spawn(def() = tasks.wait(shared));
+print(tasks.wait(w1));
+print(tasks.wait(w2));
+
+// Tasks take turns in the order they are ready.
+def turns: [number] = [];
+def runners: [Task<nil>] = [];
+for i in lists.range(0, 3) {
+  push(runners, tasks.spawn(def() { push(turns, i); time.sleep(0); push(turns, i + 10); }));
+}
+for r in runners { tasks.wait(r); }
+print(turns);                               // [0, 1, 2, 10, 11, 12]
+
+// Those that sleep wake in the order of their times.
+def woke: [string] = [];
+def late = tasks.spawn(def() { time.sleep(0.03); push(woke, "late"); });
+def early = tasks.spawn(def() { time.sleep(0.01); push(woke, "early"); });
+def also = tasks.spawn(def() { time.sleep(0.01); push(woke, "also early"); });
+tasks.wait(late);
+print(woke);                                // ["early", "also early", "late"]
+
+// ── Errors inside tasks ──
+
+def fails = tasks.spawn(def() -> number { def list = [1]; list[3] });
+match tasks.wait(fails) {
+  Result.Ok(n)    => print(n),
+  Result.Err(why) => print("failed: " + why),
+}
+def deep = tasks.spawn(def() -> number = slow(1) + [0][-1]);
+print(tasks.wait(deep));
+def ok_after = tasks.spawn(def() = "the others go on");
+print(tasks.wait(ok_after));
+
+// ── Tasks that start tasks ──
+
+def outer = tasks.spawn(def() -> number {
+  def inner = tasks.spawn(def() = 41);
+  match tasks.wait(inner) { Result.Ok(v) => v + 1, Result.Err(_) => 0 }
+});
+print(tasks.wait(outer));                   // Result.Ok(42)
+
+def nested = tasks.spawn(def() -> Task<string> = tasks.spawn(def() = "from a task that has ended"));
+match tasks.wait(nested) {
+  Result.Ok(t)  => print(tasks.wait(t)),
+  Result.Err(e) => print(e),
+}
+
+// ── Channels with room ──
+
+def c: Channel<number> = tasks.channel(10);
+tasks.spawn(def() { for i in lists.range(0, 3) { tasks.send(c, i); } tasks.close(c); });
+for n in c { print(n); }                    // 0, 1, 2, then the loop ends
+print(tasks.receive(c));                    // nil: closed and empty
+
+// send waits while it is full.
+def full: Channel<string> = tasks.channel(2);
+def sent: [string] = [];
+def filler = tasks.spawn(def() {
+  for s in ["a", "b", "c", "d"] { tasks.send(full, s); push(sent, s); }
+});
+time.sleep(0.01);
+print(sent);                                // ["a", "b"]: it waits to send "c"
+print(tasks.receive(full));                 // a
+time.sleep(0.01);
+print(sent);                                // ["a", "b", "c"]
+print(tasks.receive(full));                 // b
+print(tasks.receive(full));                 // c
+print(tasks.receive(full));                 // d
+tasks.wait(filler);
+
+// What is in it can still be received after it is closed.
+def kept: Channel<number> = tasks.channel(3);
+tasks.send(kept, 1);
+tasks.send(kept, 2);
+tasks.close(kept);
+print(tasks.receive(kept));                 // 1
+print(tasks.receive(kept));                 // 2
+print(tasks.receive(kept));                 // nil
+
+// ── Channels without room ──
+
+def direct: Channel<string> = tasks.channel(0);
+def steps: [string] = [];
+def sender = tasks.spawn(def() { push(steps, "sends"); tasks.send(direct, "hi"); push(steps, "was received"); });
+time.sleep(0.01);
+push(steps, "receives");
+print(tasks.receive(direct));               // hi
+tasks.wait(sender);
+print(steps);                               // ["sends", "receives", "was received"]
+
+// A receiver that waits gets it at once.
+def receiver = tasks.spawn(def() -> string? = tasks.receive(direct));
+time.sleep(0.01);
+tasks.send(direct, "straight across");
+print(tasks.wait(receiver));
+
+// Closing wakes those that wait to receive, with nil.
+def nothing: Channel<number> = tasks.channel(0);
+def waiting = tasks.spawn(def() -> number? = tasks.receive(nothing));
+def looping = tasks.spawn(def() -> number { def count = 0; for x in nothing { count = count + x; } count });
+time.sleep(0.01);
+tasks.close(nothing);
+print(tasks.wait(waiting));                 // Result.Ok(nil)
+print(tasks.wait(looping));                 // Result.Ok(0)
+
+// ── Identity ──
+
+def other: Channel<number> = tasks.channel(0);
+print(c == c);                              // True
+print(c == other);                          // False
+print(a == a);                              // True
+print(a == b);                              // False
+print(a);
+print(c);
+def tasks_in_a_list = [a, b, a];
+print(tasks_in_a_list[0] == tasks_in_a_list[2]); // True
+
+// ── A thousand tasks at once ──
+
+def results: Channel<number> = tasks.channel(0);
+def many: [Task<nil>] = [];
+for i in lists.range(0, 1000) {
+  push(many, tasks.spawn(def() { time.sleep(0.01); tasks.send(results, i); }));
+}
+def sum = 0;
+for i in lists.range(0, 1000) { sum = sum + (tasks.receive(results) or 0); }
+print(sum);                                 // 499500
+for t in many { tasks.wait(t); }
+
+// ── A busy loop next to a task that sleeps ──
+
+def begin = time.now();
+def sleeper = tasks.spawn(def() -> number { time.sleep(0.05); time.now() - begin });
+def spins = 0;
+while time.now() - begin < 0.3 { spins = spins + 1; }
+match tasks.wait(sleeper) {
+  Result.Ok(at)  => print(at < 0.2),        // True: it woke while the loop ran
+  Result.Err(e)  => print(e),
+}
+
+// The same with calls and no loop.
+def count_down(n: number) -> number = if n == 0 { 0 } else { count_down(n - 1) };
+def ticks: [number] = [];
+def ticker = tasks.spawn(def() { for i in lists.range(0, 3) { push(ticks, i); time.sleep(0); } });
+count_down(900);
+count_down(900);
+count_down(900);
+print(len(ticks) > 0);                      // True: the calls gave it turns
+tasks.wait(ticker);
+
+// ── time.sleep gives the others a turn, and nil ──
+
+def napper = tasks.spawn(def() = time.sleep(0.01));
+print(tasks.wait(napper));                  // Result.Ok(nil)
+print("done");

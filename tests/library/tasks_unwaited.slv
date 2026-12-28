@@ -1,0 +1,10 @@
+use std.tasks;
+use std.time;
+
+// Errors of tasks that nothing waits for are printed when the program ends, in the order they failed.
+def first = tasks.spawn(def() -> number { time.sleep(0.02); [1][2] });
+def second = tasks.spawn(def() -> number = [1][-1]);
+def waited = tasks.spawn(def() -> number = [1][9]);
+print(tasks.wait(waited));
+def fine = tasks.spawn(def() = print("a task without an error"));
+print("the end of the main task");

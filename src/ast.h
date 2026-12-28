@@ -64,7 +64,7 @@ typedef enum {
     NODE_DEF_VARIABLE,         /* name, annotation, value: NULL if there is none */
     NODE_DEF_FUNCTION,         /* name, value: a FUNCTION */
     NODE_DEF_METHOD,           /* method */
-    NODE_STRUCT,               /* name, type_parameters, parts: FIELD */
+    NODE_STRUCT,               /* name, type_parameters, parts: FIELD. has_semicolon: made in C, see struct_declaration() */
     NODE_FIELD,                /* name, annotation, at: the '=', value: the default, or NULL if there is none */
     NODE_ENUM,                 /* name, type_parameters, parts: VARIANT */
     NODE_VARIANT,              /* name, parts: a NAME for each value it holds */

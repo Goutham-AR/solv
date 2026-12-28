@@ -1,0 +1,60 @@
+use std.tasks { Task, Channel };
+use std.tasks;
+use std.time;
+use std.strings;
+use std.lists;
+
+// Values that only a task or a channel keeps, while garbage is collected. Each is made while
+// it runs, so that nothing else has it, and objects are made after it to take its memory.
+def churn() {
+  def junk: [string] = [];
+  for i in lists.range(0, 50) { push(junk, strings.from(i) + "!"); }
+}
+def fresh(n: number) -> string = "value " + strings.from(n);
+
+// What waits in a channel
+def kept: Channel<string> = tasks.channel(3);
+tasks.send(kept, fresh(1));
+tasks.send(kept, fresh(2));
+churn();
+print(tasks.receive(kept));
+print(tasks.receive(kept));
+
+// What a task waits to send
+def full: Channel<string> = tasks.channel(0);
+def sender = tasks.spawn(def() { tasks.send(full, fresh(3)); });
+time.sleep(0);
+churn();
+print(tasks.receive(full));
+
+// What a task gets while it waits, before it runs again
+def given: Channel<string> = tasks.channel(0);
+def receiver = tasks.spawn(def() -> string? = tasks.receive(given));
+time.sleep(0);
+tasks.send(given, fresh(4));
+churn();
+print(tasks.wait(receiver));
+
+// What a task gave back when it ended
+def gives = tasks.spawn(def() -> string = fresh(5));
+time.sleep(0);
+churn();
+print(tasks.wait(gives));
+
+// A variable of a task that waits, which only a closure that is gone had captured
+def keeps_its_own = tasks.spawn(def() -> string {
+  def mine = fresh(6);
+  def show = def() = mine;
+  show = def() = "other";
+  time.sleep(0);
+  mine
+});
+time.sleep(0);
+churn();
+print(tasks.wait(keeps_its_own));
+
+// The channel that a task waits on, which nothing else has
+def lonely = tasks.spawn(def() -> string? = tasks.receive(tasks.channel(0)));
+time.sleep(0);
+churn();
+print("the end");

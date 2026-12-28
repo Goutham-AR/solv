@@ -34,4 +34,11 @@ typedef enum {
 #define KEEP_APART
 #endif
 
+/* For a function that is copied into each place that calls it, so that each copy can be made for its own arguments. */
+#if defined(__GNUC__) || defined(__clang__)
+#define COPY_INTO_CALLER inline __attribute__((always_inline))
+#else
+#define COPY_INTO_CALLER inline
+#endif
+
 #endif /* SOLV_COMMON_H */

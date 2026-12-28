@@ -1,0 +1,30 @@
+use std.tasks;
+use std.time;
+
+// A long loop gives the other tasks a turn now and then, also before the main task has waited
+// for anything, and also when nothing in it calls a function.
+def ticks: [number] = [];
+tasks.spawn(def() { for i in [1, 2, 3] { push(ticks, i); time.sleep(0); } });
+def spins = 0;
+while spins < 100000 { spins = spins + 1; }
+print(ticks);                               // [1, 2, 3]
+
+// The same with calls, and no loop.
+def more: [number] = [];
+tasks.spawn(def() { for i in [4, 5, 6] { push(more, i); time.sleep(0); } });
+def count_down(n: number) -> number = if n == 0 { 0 } else { count_down(n - 1) };
+count_down(900);
+count_down(900);
+count_down(900);
+count_down(900);
+count_down(900);
+print(more);                                // [4, 5, 6]
+
+// A short loop doesn't.
+def few: [number] = [];
+tasks.spawn(def() { push(few, 7); });
+def short = 0;
+while short < 10 { short = short + 1; }
+print(few);                                 // []
+time.sleep(0);
+print(few);                                 // [7]

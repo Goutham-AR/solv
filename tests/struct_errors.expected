@@ -122,7 +122,7 @@ Stack overflow
 [line 1] A map key must be a string, a number or a bool, but this is a Dog
     ({rex: 1});
       ^^^
-[line 1] A for goes over a list or a map, but this is a Dog
+[line 1] A for goes over a list, a map or a channel, but this is a Dog
     for x in rex { x }
              ^^^
 [line 1] len takes a string, a list or a map, but this is a Dog

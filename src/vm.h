@@ -25,6 +25,10 @@ typedef struct VM {
     Heap        heap;
     Session     session;
     RootSource  roots;
+    /* See tasks.h. NULL until a program uses std.tasks, and then nothing else here changes. */
+    struct Tasks* tasks;
+    bool          switching; /* the task that ran has stopped for now, and vm_run() returned */
+    Value         returned;  /* what the function of a task gave back, when vm_run() has returned at its end */
 } VM;
 
 /*
@@ -47,5 +51,16 @@ void vm_let_go(VM* vm, int count);
 
 /* Runs a script whose types nothing has checked. Any mistake in them is a runtime error. */
 Result run_script(VM* vm, ObjFunction* script);
+
+/* ── For tasks.c ── */
+
+/* Runs the code of the frames on the stack, until the first one returns or something stops it. */
+Result vm_run(VM* vm);
+
+/* Lets go of everything on the stack, after captured variables have got their own storage. */
+void vm_clear_stack(VM* vm);
+
+/* Where runtime errors go: stderr, but see tasks_error_file(). */
+FILE* vm_error_file(VM* vm);
 
 #endif /* SOLV_VM_H */

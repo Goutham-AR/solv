@@ -1,9 +1,9 @@
 --- stdout
 --- stderr
-[line 1] A for goes over a list or a map, but this is a number
+[line 1] A for goes over a list, a map or a channel, but this is a number
     for x in 5 {} // wrong
              ^
-[line 2] A for goes over a list or a map, but this is a string
+[line 2] A for goes over a list, a map or a channel, but this is a string
     for x in "text" {} // wrong
              ^^^^^^
 [line 3] '+' adds two numbers or two strings. The left side is a string, but this is a number

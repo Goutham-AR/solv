@@ -61,7 +61,7 @@
 [line 1] Only lists and maps have elements, but this is a Shape
     s[0];
     ^
-[line 1] A for goes over a list or a map, but this is a Shape
+[line 1] A for goes over a list, a map or a channel, but this is a Shape
     for x in s { x }
              ^
 [line 1] len takes a string, a list or a map, but this is a Shape

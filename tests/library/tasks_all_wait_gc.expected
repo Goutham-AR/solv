@@ -1,0 +1,10 @@
+--- stdout
+tasks_all_wait_gc.slv: no type errors
+--- stderr
+--- exit 0
+=== run
+--- stdout
+--- stderr
+Every task waits, and nothing can wake them:
+  the main task waits at line 12 to receive from a channel
+--- exit 70

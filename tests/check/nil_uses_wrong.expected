@@ -84,7 +84,7 @@
 [line 33] Only functions can be called, but this is nil
     nil(); // wrong
     ^^^
-[line 34] A for goes over a list or a map, but this is nil
+[line 34] A for goes over a list, a map or a channel, but this is nil
     for x in nil {} // wrong
              ^^^
 [line 35] This can be nil, so check that before using '.name'. A check only counts for a variable, so copy this to one first, or use match

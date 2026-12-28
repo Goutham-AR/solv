@@ -1,0 +1,8 @@
+use std.tasks;
+use std.time;
+
+// A runtime error of the main task shows at once, and the other tasks still end.
+tasks.spawn(def() { time.sleep(0.02); print("the task ends after the error"); });
+def list = [1];
+print(list[5]);
+print("never printed");

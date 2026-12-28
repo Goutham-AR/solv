@@ -1,0 +1,5 @@
+use std.tasks;
+
+def c: tasks.Channel<number> = tasks.channel(1);
+def t = tasks.spawn(def() -> number = 1);
+tasks.send(c, "text");

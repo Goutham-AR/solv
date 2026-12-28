@@ -1,5 +1,6 @@
-#define _POSIX_C_SOURCE 200809L /* for getline() */
 #include "library_parts.h"
+#include "input.h"
+#include "tasks.h"
 #include <stdlib.h>
 #include <string.h>
 
@@ -13,26 +14,30 @@ void library_set_arguments(int count, char** given) {
     arguments      = given;
 }
 
+/* The next line of standard input, which is there, or nil at its end. */
+static bool take_answer(VM* vm, Value* result) {
+    const char* line;
+    size_t      length;
+    if (!input_take_line(&line, &length)) {
+        *result = NIL_VAL;
+        return true;
+    }
+    if (length > 0 && line[length - 1] == '\n') length--;
+    if (length > 0 && line[length - 1] == '\r') length--; /* of a line that ends as on Windows */
+    if (length > STRING_LENGTH_MAX)
+        return vm_error(vm, "system.ask: the line is too long, a string can hold less than 2 GB");
+    *result = string_value(vm, line, (int)length);
+    return true;
+}
+
 static bool system_ask(VM* vm, const Value* args, Value* result) {
     if (!need_string(vm, "system.ask", args[0])) return false;
     const ObjString* prompt = AS_STRING(args[0]);
     fwrite(prompt->chars, 1, (size_t)prompt->length, stdout);
     fflush(stdout);
-    char*   line     = NULL;
-    size_t  capacity = 0;
-    ssize_t length   = getline(&line, &capacity, stdin);
-    if (length < 0) {
-        *result = NIL_VAL; /* the end of the input */
-    } else if (length > STRING_LENGTH_MAX) {
-        free(line);
-        return vm_error(vm, "system.ask: the line is too long, a string can hold less than 2 GB");
-    } else {
-        if (length > 0 && line[length - 1] == '\n') length--;
-        if (length > 0 && line[length - 1] == '\r') length--; /* of a line that ends as on Windows */
-        *result = string_value(vm, line, (int)length);
-    }
-    free(line);
-    return true;
+    if (vm->tasks != NULL) return tasks_ask(vm, take_answer, result); /* the other tasks run meanwhile */
+    while (!input_has_line()) input_read();
+    return take_answer(vm, result);
 }
 
 static bool system_args(VM* vm, const Value* args, Value* result) {

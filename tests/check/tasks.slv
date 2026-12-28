@@ -1,0 +1,40 @@
+use std.tasks { Task, Channel };
+use std.tasks;
+use std.result { Result };
+
+// Every way to use std.tasks that the checker accepts.
+def c: Channel<number> = tasks.channel(1);
+def maybe: Channel<string?> = tasks.channel(0);
+def nested: Channel<Channel<number>> = tasks.channel(1);
+def t: Task<number> = tasks.spawn(def() = 1);
+def inferred = tasks.spawn(def() -> string = "a");
+def block = tasks.spawn(def() { tasks.send(c, 2); });
+def block_nil: Task<nil> = tasks.spawn(def() { print("x"); });
+def list_of_tasks: [Task<nil>] = [block, block_nil];
+list_of_tasks = [tasks.spawn(def() { print("y"); })];
+def named() { print("named"); }
+def from_a_name: Task<nil> = tasks.spawn(named);
+def held: def() = named;
+list_of_tasks = [tasks.spawn(held), from_a_name];
+def r: Result<number, string> = tasks.wait(t);
+def s: Result<string, string> = tasks.wait(inferred);
+def got: number? = tasks.receive(c);
+tasks.send(c, 3);
+def got_or = (tasks.receive(c) or 0) + 1;
+tasks.send(nested, c);
+tasks.close(nested);
+tasks.send(c, 4);
+tasks.close(c);
+for x in c { def y: number = x + 1; print(y); }
+for inner in nested { print(tasks.receive(inner)); }
+def same: bool = c == c;
+def same_task = t == t;
+def map_of_channels: {string: Channel<number>} = {"a": c};
+def returns_a_channel() -> Channel<string> = tasks.channel(0);
+def takes_a_task(task: Task<number>) -> Result<number, string> = tasks.wait(task);
+def generic<T>(ch: Channel<T>, value: T) { tasks.send(ch, value); }
+def any_value: any = c;
+match any_value {
+  _ => print("any"),
+}
+print(got_or);

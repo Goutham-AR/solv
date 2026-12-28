@@ -237,6 +237,11 @@ typedef struct {
     const char*  before;
     const char*  after;
     bool         is_negated; /* it comes after a '!' */
+    /*
+     * A function that gives nothing back will do where one that gives back a T is needed, which
+     * T then is nil. Only for the arguments of functions in C, see std.tasks.
+     */
+    bool         nothing_as_nil;
 } Want;
 
 static const Want DROP       = {.use = DROPPED};
@@ -352,6 +357,8 @@ Function* prepare_function(Checker* c, const Node* node, const Token* name, Scop
 void check_function(Checker* c, Function* function);
 Type* type_of_function(Checker* c, Function* function);
 Type* function_value(Checker* c, const Node* node, const Want* want);
+/* `type`, of a function that gives nothing back, as one that gives nil, where `want` allows that. */
+Type* nothing_as_nil(Checker* c, Type* type, const Want* want);
 void return_statement(Checker* c, const Node* node);
 Type* call_value(Checker* c, const Node* node, Type* left, const Want* want);
 Type* invoke_method(Checker* c, const Node* node, Type* left, const Want* want);

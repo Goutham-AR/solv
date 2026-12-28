@@ -45,7 +45,7 @@
 [line 16] has looks for a key in a map, but this is a T. T can be any type here, so take a function as a parameter that does this, as in f: def(T) -> number
     def has_key<T>(x: T) = has(x, 1); // wrong
                                ^
-[line 17] A for goes over a list or a map, but this is a T. T can be any type here, so take a function as a parameter that does this, as in f: def(T) -> number
+[line 17] A for goes over a list, a map or a channel, but this is a T. T can be any type here, so take a function as a parameter that does this, as in f: def(T) -> number
     def over<T>(x: T) { for y in x { print(y); } } // wrong
                                  ^
 [line 18] The condition of an if must be a bool, but this is a T. T can be any type here, so take a function as a parameter that does this, as in f: def(T) -> number

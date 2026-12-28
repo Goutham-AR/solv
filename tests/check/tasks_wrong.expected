@@ -1,0 +1,63 @@
+--- stdout
+--- stderr
+[line 5] value must be a number, but this is a string
+    tasks.send(c, "text"); // wrong
+                  ^^^^^^
+[line 6] s must be a string or nil, but this is a number or nil
+    def s: string? = tasks.receive(c); // wrong
+                     ^^^^^^^^^^^^^^^^
+[line 7] The result of this function must be a number, but this is a string
+    def t: Task<number> = tasks.spawn(def() = "text"); // wrong
+                                              ^^^^^^
+[line 8] A Task can't be made with { }, only by the functions of std.tasks
+    def made = Task {}; // wrong
+               ^^^^
+[line 9] Nothing tells what T of channel stands for here. Write its type, as in def c: Channel<number> = tasks.channel(1)
+    def unknown = tasks.channel(1); // wrong
+                  ^^^^^^^^^^^^^^^^
+[line 10] f must be a function of type def() -> ..., but this is a number
+    tasks.spawn(5); // wrong
+                ^
+[line 11] The function needed here takes no arguments, but this one takes 1 argument
+    tasks.spawn(def(n: number) = n); // wrong
+                ^^^^^^^^^^^^^^^^^^
+[line 12] task must be a Task, but this is a Channel<number>
+    tasks.wait(c); // wrong
+               ^
+[line 13] c must be a Channel, but this is a Task<number>
+    tasks.send(t, 1); // wrong
+               ^
+[line 14] Nothing tells what T of channel stands for here. Write its type, as in def c: Channel<number> = tasks.channel("1")
+    tasks.channel("1"); // wrong
+    ^^^^^^^^^^^^^^^^^^
+[line 14] capacity must be a number, but this is a string
+    tasks.channel("1"); // wrong
+                  ^^^
+[line 15] r must be a number, but this is a std.result.Result<number, string>
+    def r: number = tasks.wait(t); // wrong
+                    ^^^^^^^^^^^^^
+[line 16] y must be a string, but this is a number
+    for x in c { def y: string = x; } // wrong
+                                 ^
+[line 17] A for goes over a list, a map or a channel, but this is a Task<number>
+    for x in t {} // wrong
+             ^
+[line 18] close takes 1 argument (c: Channel<T>), but gets 2 here
+    tasks.close(c, c); // wrong
+                   ^
+[line 19] '==' compares two values of the same type. The left side is a Channel<number>, but this is a Task<number>
+    def compared = c == t; // wrong
+                        ^
+[line 20] n must be a number, but this can be nil, so check that first. A check only counts for a variable, so copy this to one first, or use match
+    def n: number = tasks.receive(c); // wrong
+                    ^^^^^^^^^^^^^^^^
+[line 22] f must be a function of type def() -> ..., but this is a function of type def(number)
+    tasks.spawn(takes); // wrong
+                ^^^^^
+[line 24] The result of this function must be a string, but this is a number
+    def wrong_result: Task<string> = tasks.spawn(def() = gives(1)); // wrong
+                                                         ^^^^^^^^
+[line 26] f must be a function of type def() -> number, but this is a function of type def()
+    def not_nil: Task<number> = tasks.spawn(nothing_back); // wrong
+                                            ^^^^^^^^^^^^
+--- exit 65

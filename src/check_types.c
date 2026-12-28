@@ -247,6 +247,12 @@ Type* struct_value(Checker* c, const Node* node, Type* left, const Want* needed)
     u8          given[(UINT8_MAX + 1) / 8] = {0};
     if (info == NULL && !is_lost(left))
         report(c, node->left, "%N isn't a struct, so it can't create a value with { }", &node->left->as.name);
+    if (info != NULL && info->node->as.has_semicolon) {
+        report(c, node->left, "A %N can't be made with { }, only by the functions of %s", &info->name,
+               info->naming.module != NULL ? info->naming.module->path : "its module");
+        info = NULL;
+        left = simple_type(TYPE_ERROR);
+    }
 
     Made      made  = {0};
     Argument* list  = POOL_ARRAY(&c->pool, Argument, node->as.parts.count);

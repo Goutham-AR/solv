@@ -1,5 +1,6 @@
 #include "heap.h"
 #include "object.h"
+#include "tasks.h"
 
 /* A collection starts when memory use has doubled since the last one, but not below this. */
 #define HEAP_GROW_FACTOR 2
@@ -71,6 +72,10 @@ static void free_object(Heap* heap, Obj* object) {
     }
     case OBJ_VARIANT: /* by its own count, so that no other object is needed to free it */
         reallocate(heap, object, variant_size(((ObjVariant*)object)->count), 0);
+        break;
+    case OBJ_TASK:
+    case OBJ_CHANNEL:
+        tasks_free_object(heap, object);
         break;
     }
 }
@@ -195,6 +200,10 @@ static void mark_references(Heap* heap, Obj* object) {
         for (int i = 0; i < variant->count; i++) heap_mark_value(heap, variant->values[i]);
         break;
     }
+    case OBJ_TASK:
+    case OBJ_CHANNEL:
+        tasks_mark_object(heap, object);
+        break;
     }
 }
 

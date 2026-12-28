@@ -57,7 +57,11 @@ set(
         library_math.c
         library_strings.c
         library_system.c
+        library_tasks.c
         library_time.c
+        tasks.c
+        events.c
+        input.c
         ${LIBRARY_SOURCES}
 )
 
@@ -100,6 +104,9 @@ set(
         lsp.h
         library.h
         library_parts.h
+        tasks.h
+        events.h
+        input.h
 )
 
 add_executable(

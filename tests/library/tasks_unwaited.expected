@@ -1,0 +1,15 @@
+--- stdout
+tasks_unwaited.slv: no type errors
+--- stderr
+--- exit 0
+=== run
+--- stdout
+Result.Err("There is no position 9 in a list of length 1")
+the end of the main task
+a task without an error
+--- stderr
+There is no position -1 in a list of length 1
+[line 6] in anonymous function
+There is no position 2 in a list of length 1
+[line 5] in anonymous function
+--- exit 70

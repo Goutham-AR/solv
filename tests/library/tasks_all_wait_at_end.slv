@@ -1,0 +1,8 @@
+use std.tasks { Channel };
+use std.tasks;
+
+// The program ends, but a task it started waits forever.
+def c: Channel<number> = tasks.channel(0);
+tasks.spawn(def() { for n in c { print(n); } });
+tasks.send(c, 1);
+print("the end of the main task");

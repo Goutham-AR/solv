@@ -1,0 +1,26 @@
+use std.tasks { Task, Channel };
+use std.tasks;
+
+def c: Channel<number> = tasks.channel(1);
+tasks.send(c, "text"); // wrong
+def s: string? = tasks.receive(c); // wrong
+def t: Task<number> = tasks.spawn(def() = "text"); // wrong
+def made = Task {}; // wrong
+def unknown = tasks.channel(1); // wrong
+tasks.spawn(5); // wrong
+tasks.spawn(def(n: number) = n); // wrong
+tasks.wait(c); // wrong
+tasks.send(t, 1); // wrong
+tasks.channel("1"); // wrong
+def r: number = tasks.wait(t); // wrong
+for x in c { def y: string = x; } // wrong
+for x in t {} // wrong
+tasks.close(c, c); // wrong
+def compared = c == t; // wrong
+def n: number = tasks.receive(c); // wrong
+def takes(n: number) { print(n); }
+tasks.spawn(takes); // wrong
+def gives(n: number) -> number = n;
+def wrong_result: Task<string> = tasks.spawn(def() = gives(1)); // wrong
+def nothing_back() { print(1); }
+def not_nil: Task<number> = tasks.spawn(nothing_back); // wrong

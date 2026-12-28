@@ -248,7 +248,7 @@ Errors in other files than the main one tell which file they are in:
 
 ## The standard library
 
-Its eight modules are used as any other, and all of it is functions:
+Its nine modules are used as any other, and all of it is functions:
 
 ```
 use std.strings;
@@ -283,8 +283,39 @@ value. Positions count characters, as `len` does, and have to be whole numbers.
 - **std.system**: `ask(prompt) -> string?`, a line of the input, nil at its end; `args()`, what
   comes after the file name; `exit(code)`.
 - **std.time**: `now()`, seconds since 1970; `sleep(seconds)`.
+- **std.tasks**: lightweight tasks on one thread, see below.
 
 [examples/library](examples/library) reads names from a file, and sorts and counts them.
+
+### Tasks
+
+A task is a function that runs next to the others. They take turns on one thread: one goes
+on while another waits, in `time.sleep`, `system.ask`, or for a task or a channel. A long loop
+gives the others a turn now and then, too.
+
+```
+use std.tasks { Task, Channel };
+use std.tasks;
+
+def a: Task<number> = tasks.spawn(def() = slow(1));   // starts at once, and the caller goes on
+print(tasks.wait(a));                                  // Result.Ok(...), or Err with the error
+
+def c: Channel<number> = tasks.channel(10);           // room for 10; 0 means send waits for a receive
+tasks.spawn(def() { tasks.send(c, 1); tasks.close(c); });
+for n in c { print(n); }                               // until it is closed and empty
+```
+
+- `spawn(f) -> Task<T>`; `wait(task) -> Result<T, string>`, with the message of the error
+  that ended it.
+- `channel(capacity) -> Channel<T>`; `send(c, value)` waits while it is full;
+  `receive(c) -> T?` waits while it is empty, and gives nil once it is closed and empty;
+  `close(c)`. Sending on a closed channel, or closing it twice, is an error.
+- An error ends only its own task. If nothing waits for that task, the error is shown when the
+  program ends. The program ends once every task has, and stops with an error if every task
+  waits and nothing can wake them.
+- Reading and writing files still stops every task while it lasts.
+
+[examples/tasks.slv](examples/tasks.slv) runs three slow jobs at the same time.
 
 ## The REPL
 
@@ -294,6 +325,8 @@ struct or enum, and functions from before that keep using the old one.
 
 `use` works there, too, and its paths start at the current folder. If a module has an error,
 the line changes nothing.
+
+A line can start tasks, and they go on while the REPL waits for the next one.
 
 ## Editors
 

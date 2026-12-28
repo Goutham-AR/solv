@@ -25,3 +25,4 @@ F = 5 { };
 def g(a, self) = 1; struct G { a = return }
 }
 def fine = F { };
+struct Nothing; // only the standard library can have a struct without { }

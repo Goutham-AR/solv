@@ -1,0 +1,11 @@
+{"jsonrpc":"2.0","id":1,"result":{"capabilities":{"positionEncoding":"utf-16","textDocumentSync":{"openClose":true,"change":1,"save":{"includeText":false}},"completionProvider":{"triggerCharacters":["."]},"hoverProvider":true,"definitionProvider":true},"serverInfo":{"name":"solv"}}}
+{"jsonrpc":"2.0","method":"textDocument/publishDiagnostics","params":{"uri":"file://$DIR/tasks.slv","diagnostics":[{"range":{"start":{"line":4,"character":14},"end":{"line":4,"character":20}},"severity":1,"source":"solv","message":"value must be a number, but this is a string"}]}}
+{"jsonrpc":"2.0","id":1001,"result":{"isIncomplete":false,"items":[{"label":"close","kind":3,"detail":"def(tasks.Channel<T>)"},{"label":"receive","kind":3,"detail":"def(tasks.Channel<T>) -> T?"},{"label":"send","kind":3,"detail":"def(tasks.Channel<T>, T)"},{"label":"channel","kind":3,"detail":"def(number) -> tasks.Channel<T>"},{"label":"wait","kind":3,"detail":"def(tasks.Task<T>) -> std.result.Result<T, string>"},{"label":"spawn","kind":3,"detail":"def(def() -> T) -> tasks.Task<T>"},{"label":"Channel","kind":22,"detail":"struct"},{"label":"Task","kind":22,"detail":"struct"}]}}
+{"jsonrpc":"2.0","id":1002,"result":{"contents":{"kind":"markdown","value":"```solv\nspawn: def(def() -> T) -> tasks.Task<T>\n```\n\nStarts f as a new task, and goes on at once. It runs when this one waits."}}}
+{"jsonrpc":"2.0","id":1003,"result":{"contents":{"kind":"markdown","value":"```solv\nstruct tasks.Channel<T>\n```\n\nTakes values from tasks to others, in order. `for x in c` receives until it is closed and empty."}}}
+{"jsonrpc":"2.0","id":1004,"result":{"contents":{"kind":"markdown","value":"```solv\nt: tasks.Task<number>\n```"}}}
+{"jsonrpc":"2.0","id":1005,"result":{"contents":{"kind":"markdown","value":"```solv\nc: tasks.Channel<number>\n```"}}}
+{"jsonrpc":"2.0","id":1006,"result":{"uri":"file://$CACHE/std/tasks.slv","range":{"start":{"line":19,"character":8},"end":{"line":19,"character":13}}}}
+{"jsonrpc":"2.0","id":2,"result":null}
+--- stderr
+--- exit 0

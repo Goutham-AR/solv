@@ -3,6 +3,7 @@
 #include "library.h"
 #include "lsp.h"
 #include "repl.h"
+#include "tasks.h"
 #include "utils.h"
 #include <stdio.h>
 #include <stdlib.h>
@@ -13,6 +14,7 @@ static int run_file(VM* vm, const char* filename) {
     session_open(&vm->session, filename);
     Result      result = interpret(vm, source);
     free((void*)source);
+    result = tasks_end(vm, result); /* the tasks that are left run to their end */
     if (result == RESULT_COMPILE_ERROR) return 65;
     if (result == RESULT_RUNTIME_ERROR) return 70;
     return 0;

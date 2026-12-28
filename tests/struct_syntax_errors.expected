@@ -26,4 +26,5 @@
 [line 23] Error at 'F': Already variable with this name in this scope
 [line 24] Error at '{': Expect ';' after expression
 [line 25] Error at 'return': Expect expression
+[line 28] Error at ';': Expect '{' after struct name
 --- exit 65

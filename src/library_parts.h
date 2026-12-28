@@ -22,6 +22,7 @@ extern const LibraryFunction maps_functions[];
 extern const LibraryFunction math_functions[];
 extern const LibraryFunction strings_functions[];
 extern const LibraryFunction system_functions[];
+extern const LibraryFunction tasks_functions[];
 extern const LibraryFunction time_functions[];
 
 /*
@@ -33,6 +34,8 @@ bool need_number(VM* vm, const char* function, Value value);
 bool need_string(VM* vm, const char* function, Value value);
 bool need_list(VM* vm, const char* function, Value value);
 bool need_map(VM* vm, const char* function, Value value);
+bool need_task(VM* vm, const char* function, Value value);
+bool need_channel(VM* vm, const char* function, Value value);
 
 /* Whether a number is whole, and if not, stops with an error that calls it `what`, as in "the position". */
 bool need_whole(VM* vm, const char* function, const char* what, double number);

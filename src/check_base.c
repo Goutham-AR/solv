@@ -314,6 +314,7 @@ Type* finish(Checker* c, const Node* node, Type* type, const Want* want) {
     }
     if (want->type == NULL || want->is_hint) return type;
     if (want->or_any && type->kind == TYPE_ANY) return type;
+    type = nothing_as_nil(c, type, want);
     if (want->is_left_of_or && (type->kind == TYPE_OPTIONAL || declared_optional(c, node) != NULL)) return type;
 
     switch (want->exact ? fit(&c->types, want->type, type) : fit_value(&c->types, want->type, type, want->or_nil)) {

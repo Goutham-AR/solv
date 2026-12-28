@@ -201,6 +201,32 @@ Type* type_of_function(Checker* c, Function* function) {
 }
 
 /*
+ * The type of a function that gives nothing back as one that gives nil, as the VM sees it, in
+ * a place that needs one that gives back what `known` doesn't tell yet. That is then nil, too.
+ */
+static bool may_give_nil(const Want* want, Type* needed) {
+    return want->nothing_as_nil && (is_kind(needed, TYPE_UNKNOWN) || is_kind(needed, TYPE_NIL));
+}
+
+static Type* gives_nil(Checker* c, Type* known, const Type* type) {
+    fit(&c->types, known->as.function.result, written_nil_type());
+    Type* nil_giving = function_type(&c->types, type->as.function.count);
+    for (int i = 0; i < type->as.function.count; i++) nil_giving->as.function.parameters[i] = type->as.function.parameters[i];
+    nil_giving->as.function.about  = type->as.function.about;
+    nil_giving->as.function.result = written_nil_type();
+    return nil_giving;
+}
+
+Type* nothing_as_nil(Checker* c, Type* type, const Want* want) {
+    if (!want->nothing_as_nil || want->type == NULL || type->kind != TYPE_FUNCTION || !is_kind(type->as.function.result, TYPE_NOTHING))
+        return type;
+    Type* known = settled(without_nil(want->type));
+    if (known->kind != TYPE_FUNCTION || known->as.function.count != type->as.function.count || !may_give_nil(want, known->as.function.result))
+        return type;
+    return gives_nil(c, known, type);
+}
+
+/*
  * A function without a name. It takes what isn't written of its type from `want`.
  */
 Type* function_value(Checker* c, const Node* node, const Want* want) {
@@ -231,6 +257,8 @@ Type* function_value(Checker* c, const Node* node, const Want* want) {
             if (!is_kind(needed, TYPE_ERROR) && !is_kind(needed, TYPE_UNKNOWN)) type->as.function.result = needed;
         } else if (is_kind(needed, TYPE_NOTHING)) {
             function->must_give_nothing = true;
+        } else if (may_give_nil(want, needed)) {
+            /* see gives_nil() */
         } else if (is_value_type(needed)) {
             if (has_gaps(needed)) report(c, node, "The function needed here gives back a value, so add '->' and its type after the parameters");
             else report(c, node, "The function needed here gives back %T, so add '-> %Y' after the parameters", needed, needed);
@@ -239,6 +267,9 @@ Type* function_value(Checker* c, const Node* node, const Want* want) {
     }
     bool wrong = c->errors.count > mistakes;
     check_function(c, function);
+    if (!wrong && known != NULL && known->kind == TYPE_FUNCTION && may_give_nil(want, known->as.function.result) &&
+        is_kind(type->as.function.result, TYPE_NOTHING))
+        return gives_nil(c, known, type);
     if (!wrong && known != NULL && known->kind == TYPE_FUNCTION && is_kind(known->as.function.result, TYPE_UNKNOWN) &&
         is_kind(type->as.function.result, TYPE_NOTHING)) {
         report(c, node, "The function needed here gives back a value, but this one gives nothing back");
@@ -356,8 +387,9 @@ static Type* call_function(Checker* c, const Node* node, const Made* made, const
         list[given].want = (Want){.use = NEEDED, .type = type->as.function.parameters[skip + given],
                                   .what = "Argument %d", .position = given + 1};
         if (function != NULL) {
-            list[given].want.what = "%N";
-            list[given].want.name = &parameter_of(function, skip + given)->as.name;
+            list[given].want.what           = "%N";
+            list[given].want.name           = &parameter_of(function, skip + given)->as.name;
+            list[given].want.nothing_as_nil = function->node->as.function.is_native;
         }
     }
     const Node* extra = argument;

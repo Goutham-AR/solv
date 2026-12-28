@@ -1,0 +1,52 @@
+--- stdout
+tasks.slv: no type errors
+--- stderr
+--- exit 0
+=== run
+--- stdout
+Result.Ok(2)
+Result.Ok(4)
+True
+["caller", "task"]
+Result.Ok(Nil)
+Result.Ok(Result.Ok("shared"))
+Result.Ok(Result.Ok("shared"))
+[0, 1, 2, 10, 11, 12]
+["early", "also early", "late"]
+failed: There is no position 3 in a list of length 1
+Result.Err("There is no position -1 in a list of length 1")
+Result.Ok("the others go on")
+Result.Ok(42)
+Result.Ok("from a task that has ended")
+0
+1
+2
+Nil
+["a", "b"]
+a
+["a", "b", "c"]
+b
+c
+d
+1
+2
+Nil
+hi
+["sends", "receives", "was received"]
+Result.Ok("straight across")
+Result.Ok(Nil)
+Result.Ok(0)
+True
+False
+True
+False
+<task>
+<channel>
+True
+499500
+True
+True
+Result.Ok(Nil)
+done
+--- stderr
+--- exit 0

@@ -22,7 +22,7 @@
 [line 1] default must be a number, but this is a string
     or_else(r, "x");
                ^^^
-[line 1] There is no module std.nothing. Names starting with std belong to Solv, which has std.files, std.lists, std.maps, std.math, std.result, std.strings, std.system and std.time
+[line 1] There is no module std.nothing. Names starting with std belong to Solv, which has std.files, std.lists, std.maps, std.math, std.result, std.strings, std.system, std.tasks and std.time
     use std.nothing;
         ^^^^^^^^^^^
 [line 1] Only code in std.math can give pi a new value

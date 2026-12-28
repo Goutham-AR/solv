@@ -211,14 +211,22 @@ static bool while_statement(Checker* c, const Node* node) {
     return loop_body(c, node, &ways);
 }
 
+/* Whether a type is Channel<T> of std.tasks, which a for goes over, too. */
+static bool is_channel(const Type* type) {
+    if (type->kind != TYPE_STRUCT || type->as.declared.argument_count != 1) return false;
+    const TypeInfo* info = type->as.declared.info;
+    return info->node->as.has_semicolon && token_is(&info->name, "Channel");
+}
+
 static void for_in_statement(Checker* c, const Node* node) {
     const Node* list = node->as.loop.list;
     Type*       type = never_nil(c, list, expression(c, list, &ANY_VALUE), "going over it", NULL);
     Type*       item = simple_type(TYPE_ERROR);
     if      (type->kind == TYPE_LIST)    item = type->as.collection.element;
     else if (type->kind == TYPE_MAP)     item = type->as.collection.key;
+    else if (is_channel(type))           item = type->as.declared.arguments[0];
     else if (type->kind == TYPE_UNKNOWN) report_unknown(c, node->as.loop.list, type);
-    else if (!is_lost(type)) report(c, node->as.loop.list, "A for goes over a list or a map, but this is %H", type);
+    else if (!is_lost(type)) report(c, node->as.loop.list, "A for goes over a list, a map or a channel, but this is %H", type);
 
     Scope* outer = c->scope;
     c->scope     = new_scope(c, outer);

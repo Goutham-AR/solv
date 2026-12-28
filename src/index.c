@@ -252,7 +252,8 @@ static void add_declared_text(Text* text, const TypeInfo* info) {
             add_type(text, info->fields[i].type);
         }
     }
-    text_add_string(text, count > 0 ? " }" : " {}");
+    if (count > 0) text_add_string(text, " }");
+    else if (is_enum(info) || !info->node->as.has_semicolon) text_add_string(text, " {}"); /* not Task or Channel, which have no { } */
 }
 
 static void add_line_comment(Text* text, const char* start, const char* end) {

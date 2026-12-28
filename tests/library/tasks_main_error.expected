@@ -1,0 +1,11 @@
+--- stdout
+tasks_main_error.slv: no type errors
+--- stderr
+--- exit 0
+=== run
+--- stdout
+the task ends after the error
+--- stderr
+There is no position 5 in a list of length 1
+[line 7] in script
+--- exit 70

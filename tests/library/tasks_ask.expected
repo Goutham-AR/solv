@@ -1,0 +1,15 @@
+--- stdout
+tasks_ask.slv: no type errors
+--- stderr
+--- exit 0
+=== run
+--- stdout
+first? tick 1
+tick 2
+tick 3
+one
+in a task? Result.Ok("two")
+last? three
+after the end? Nil
+--- stderr
+--- exit 0

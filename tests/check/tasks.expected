@@ -1,0 +1,16 @@
+--- stdout
+tasks.slv: no type errors
+--- stderr
+--- exit 0
+=== run
+--- stdout
+x
+y
+named
+named
+5
+Nil
+any
+4
+--- stderr
+--- exit 0

@@ -81,7 +81,7 @@
 [line 30] Only lists and maps have elements, but this is an any. Take it out with match first, as in match a { n: number => ..., _ => ... }
     a[0] = 1; // wrong
     ^
-[line 31] A for goes over a list or a map, but this is an any. Take it out with match first, as in match a { n: number => ..., _ => ... }
+[line 31] A for goes over a list, a map or a channel, but this is an any. Take it out with match first, as in match a { n: number => ..., _ => ... }
     for x in a { print(x); } // wrong
              ^
 [line 32] len takes a string, a list or a map, but this is an any. Take it out with match first, as in match a { n: number => ..., _ => ... }

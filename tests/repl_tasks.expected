@@ -1,0 +1,18 @@
+--- stdout
+>>> >>> >>> >>> >>> >>> >>> >>> got 1
+after the first send
+>>> >>> got 2
+>>> Result.Ok("later")
+>>> >>> Result.Err("There is no position 4 in a list of length 1")
+>>> >>> >>> the REPL goes on
+>>> >>> Result.Ok(Nil)
+>>> >>> runs while the REPL waits for a line
+>>> >>> the last line
+>>> 
+--- stderr
+Every task waits, and nothing can wake them:
+  the main task waits at line 1 to receive from a channel
+  task 1 (started at line 1) waits at line 1 to receive from a channel
+There is no position -1 in a list of length 1
+[line 1] in anonymous function
+--- exit 0

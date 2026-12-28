@@ -4,6 +4,9 @@
  * nothing went wrong, and not the value that was there. Which value was left there
  * depends on the compiler, so the golden tests could miss this: once it was a pointer
  * into the text of a module that had been freed.
+ *
+ * It also gives the functions of std.tasks values of the wrong kind, which the checker
+ * keeps from them, and each one has to refuse them with an error and not wait.
  */
 #include "library.h"
 #include "vm.h"
@@ -42,6 +45,20 @@ static void check(const char* name, const Value* args) {
     printf("%s\n", ok ? " and not nil" : "an error");
 }
 
+/* Calls std.tasks' `name` with `args`, which it has to refuse. */
+static void refuse(const char* name, const Value* args) {
+    NativeFn function = library_function("std.tasks", name);
+    Value    result   = NIL_VAL;
+    bool     ok       = function != NULL && function(&vm, args, &result);
+    if (function != NULL && !ok && !vm.switching && vm.tasks == NULL) {
+        printf("ok   %s refuses it\n", name);
+        return;
+    }
+    failed++;
+    printf("FAIL %s %s\n", name, function == NULL ? "isn't there" : ok ? "took it" : "began to wait");
+    vm.switching = false;
+}
+
 int main(void) {
     char folder[] = "/tmp/solv_native_test_XXXXXX";
     if (mkdtemp(folder) == NULL) return 2;
@@ -55,6 +72,17 @@ int main(void) {
     check("read_file", (Value[]){at_file, keep_list()});
     check("list_folder", (Value[]){at_folder, keep_list()});
     check("delete_file", (Value[]){at_file});
+
+    Value number = NUMBER_VAL(1);
+    refuse("spawn", (Value[]){number});
+    refuse("finished", (Value[]){number});
+    refuse("value", (Value[]){text});
+    refuse("channel", (Value[]){text});
+    refuse("channel", (Value[]){NUMBER_VAL(-1)});
+    refuse("channel", (Value[]){NUMBER_VAL(0.5)});
+    refuse("send", (Value[]){number, number});
+    refuse("receive", (Value[]){text});
+    refuse("close", (Value[]){keep_list()});
     vm_free(&vm);
 
     unlink(path);

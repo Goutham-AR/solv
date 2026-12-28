@@ -1,0 +1,47 @@
+use std.tasks { Task, Channel };
+use std.tasks;
+use std.time;
+use std.result { Result };
+
+// Each runtime error of std.tasks, inside a task, so that wait gives it as Err.
+def show<T>(t: Task<T>) = match tasks.wait(t) {
+  Result.Ok(_)    => print("no error"),
+  Result.Err(why) => print(why),
+};
+
+def closed: Channel<number> = tasks.channel(1);
+tasks.close(closed);
+show(tasks.spawn(def() = tasks.send(closed, 1)));
+show(tasks.spawn(def() = tasks.close(closed)));
+show(tasks.spawn(def() -> Channel<number> = tasks.channel(-1)));
+show(tasks.spawn(def() -> Channel<number> = tasks.channel(1.5)));
+show(tasks.spawn(def() -> Channel<number> = tasks.channel(0 / 0)));
+
+// A send that waits when the channel is closed fails.
+def full: Channel<string> = tasks.channel(0);
+def sender = tasks.spawn(def() = tasks.send(full, "never received"));
+time.sleep(0.01);
+tasks.close(full);
+show(sender);
+
+// A task that waits for itself.
+def mine: Channel<Task<nil>> = tasks.channel(1);
+def selfish = tasks.spawn(def() {
+  def me = tasks.receive(mine);
+  if me != nil { tasks.wait(me); }
+});
+tasks.send(mine, selfish);
+show(selfish);
+
+// The error of a task in a function of another file, and a stack trace that isn't shown by wait.
+def divide(n: number) -> number = [n][n];
+show(tasks.spawn(def() -> number = divide(5)));
+
+// time.sleep in a task checks its argument as always.
+show(tasks.spawn(def() = time.sleep(-1)));
+
+// A huge capacity is fine, as only what is sent takes room.
+def roomy: Channel<number> = tasks.channel(1e300);
+tasks.send(roomy, 7);
+print(tasks.receive(roomy));
+print("done");

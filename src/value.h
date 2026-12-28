@@ -20,7 +20,9 @@ typedef enum {
     OBJ_STRUCT,
     OBJ_INSTANCE,
     OBJ_ENUM,
-    OBJ_VARIANT
+    OBJ_VARIANT,
+    OBJ_TASK,    /* see tasks.h */
+    OBJ_CHANNEL
 } ObjType;
 
 typedef enum {

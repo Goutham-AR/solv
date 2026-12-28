@@ -1,0 +1,17 @@
+--- stdout
+tasks_gc.slv: no type errors
+--- stderr
+--- exit 0
+=== run
+--- stdout
+value 1
+value 2
+value 3
+Result.Ok("value 4")
+Result.Ok("value 5")
+Result.Ok("value 6")
+the end
+--- stderr
+Every task waits, and nothing can wake them:
+  task 5 (started at line 57) waits at line 57 to receive from a channel
+--- exit 70

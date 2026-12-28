@@ -1,0 +1,55 @@
+// =============================================
+//  Tasks in solv
+// =============================================
+
+use std.tasks { Task, Channel };
+use std.tasks;
+use std.time;
+use std.strings;
+
+// A slow job: it waits, as if it fetched something, and then gives a result.
+struct Job { name: string, seconds: number }
+struct Report { name: string, size: number }
+
+def fetch(job: Job) -> Report {
+  time.sleep(job.seconds);
+  Report { name: job.name, size: len(job.name) * 100 }
+}
+
+// Each job runs as a task of its own and sends its result on one channel.
+// While one task sleeps, the others run, so the three take as long as the slowest.
+def results: Channel<Report> = tasks.channel(0);
+def jobs = [
+  Job { name: "reports", seconds: 0.3 },
+  Job { name: "mail", seconds: 0.1 },
+  Job { name: "photos", seconds: 0.2 },
+];
+def start = time.now();
+def workers: [Task<nil>] = [];
+for job in jobs {
+  push(workers, tasks.spawn(def() { tasks.send(results, fetch(job)); }));
+}
+
+// Once every worker has sent its result, the channel is closed, which ends the loop below.
+tasks.spawn(def() {
+  for w in workers { tasks.wait(w); }
+  tasks.close(results);
+});
+
+// They come in the order they are done, not the order they started.
+def total = 0;
+for report in results {
+  print(report.name + ": " + strings.from(report.size));   // mail: 400, photos: 600, reports: 700
+  total = total + report.size;
+}
+print(total);   // 1700
+
+def took = time.now() - start;
+print(took < 0.5);   // True: about 0.3 seconds, and not 0.6 one after another
+
+// wait gives the result of a task, or the error that ended it
+def risky: Task<number> = tasks.spawn(def() -> number {
+  def sizes = [1, 2, 3];
+  sizes[10]
+});
+print(tasks.wait(risky));   // Result.Err("There is no position 10 in a list of length 3")

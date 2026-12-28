@@ -1,0 +1,13 @@
+use std.tasks;
+use std.strings;
+use std.lists;
+
+// The main task waits on a channel that nothing else has, while another task makes garbage.
+// The channel must stay, as the main task is taken out of it once every task waits.
+tasks.spawn(def() {
+  def junk: [string] = [];
+  for i in lists.range(0, 200) { push(junk, strings.from(i) + "!"); }
+});
+def fresh() -> tasks.Channel<number> = tasks.channel(0);
+print(tasks.receive(fresh()));
+print("not reached");

@@ -83,7 +83,7 @@ type_errors_while_running() {
             -e "^The result of 0 / 0 can't be a map key" \
             -e "^Undefined variable '" \
             -e "^Stack overflow$" \
-            -e "^(lists|maps|strings|system|time)\.[a-z_]+: " \
+            -e "^(lists|maps|strings|system|tasks|time)\.[a-z_]+: " \
             -e "$1" > "$tmp/stops"
     # What is left can only be a failed `needs`
     grep -E "^(push needs a list to|len needs a list,|has needs a map to|[^ ]+ needs [0-9]+ values? but got) " "$tmp/stops"

@@ -23,6 +23,7 @@ static const LibraryModule modules[] = {
     {"math", math_functions},
     {"strings", strings_functions},
     {"system", system_functions},
+    {"tasks", tasks_functions},
     {"time", time_functions},
     {NULL, NULL},
 };
@@ -85,6 +86,8 @@ static const char* kind_of(Value value) {
     case OBJ_VARIANT:  return "a value of an enum";
     case OBJ_STRUCT:   return "a struct";
     case OBJ_ENUM:     return "an enum";
+    case OBJ_TASK:     return "a task";
+    case OBJ_CHANNEL:  return "a channel";
     default:           return "a function";
     }
 }
@@ -104,6 +107,12 @@ bool need_list(VM* vm, const char* function, Value value) {
 }
 bool need_map(VM* vm, const char* function, Value value) {
     return IS_MAP(value) || wrong_kind(vm, function, value, "a map");
+}
+bool need_task(VM* vm, const char* function, Value value) {
+    return is_obj_type(value, OBJ_TASK) || wrong_kind(vm, function, value, "a task");
+}
+bool need_channel(VM* vm, const char* function, Value value) {
+    return is_obj_type(value, OBJ_CHANNEL) || wrong_kind(vm, function, value, "a channel");
 }
 
 bool need_whole(VM* vm, const char* function, const char* what, double number) {

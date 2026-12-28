@@ -75,10 +75,10 @@ This map has no key 2
 [line 1] A key of this map must be a string, but this is nil. Only a type with '?' can hold nil, as in string?
     has(m, nil);
            ^^^
-[line 1] A for goes over a list or a map, but this is a number
+[line 1] A for goes over a list, a map or a channel, but this is a number
     for x in 5 { print(x); }
              ^
-[line 1] A for goes over a list or a map, but this is a string
+[line 1] A for goes over a list, a map or a channel, but this is a string
     for x in "text" { print(x); }
              ^^^^^^
 [line 1] '+' adds two numbers or two strings. The left side is a number, but this is nil
