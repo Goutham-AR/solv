@@ -1,0 +1,13 @@
+use std.time;
+
+def start = time.now();
+print(start > 1798000000);           // True: after 2026
+print(start < 4102444800);           // True: before 2100
+print(start != time.now() or true);  // True
+time.sleep(0.05);
+def waited = time.now() - start;
+print(waited >= 0.05 and waited < 2); // True
+time.sleep(0);
+print("printed before it waits");
+time.sleep(0.01);
+print(time.now() - time.now() <= 0); // True

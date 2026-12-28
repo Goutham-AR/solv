@@ -54,6 +54,7 @@ set(
         library_math.c
         library_strings.c
         library_system.c
+        library_time.c
         ${LIBRARY_SOURCES}
 )
 

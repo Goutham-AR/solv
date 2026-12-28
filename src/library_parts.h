@@ -22,6 +22,7 @@ extern const LibraryFunction maps_functions[];
 extern const LibraryFunction math_functions[];
 extern const LibraryFunction strings_functions[];
 extern const LibraryFunction system_functions[];
+extern const LibraryFunction time_functions[];
 
 /*
  * The checker makes sure that each function gets the types that it is declared with.

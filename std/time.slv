@@ -1,0 +1,4 @@
+// std.time: the clock. Written in C.
+
+pub def now() -> number;                                // seconds since the start of 1970, in UTC, with fractions
+pub def sleep(seconds: number);                         // waits

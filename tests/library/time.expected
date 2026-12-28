@@ -1,0 +1,14 @@
+--- stdout
+time.slv: no type errors
+--- stderr
+--- exit 0
+=== run
+--- stdout
+True
+True
+True
+True
+printed before it waits
+True
+--- stderr
+--- exit 0

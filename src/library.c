@@ -23,6 +23,7 @@ static const LibraryModule modules[] = {
     {"math", math_functions},
     {"strings", strings_functions},
     {"system", system_functions},
+    {"time", time_functions},
     {NULL, NULL},
 };
 
