@@ -202,6 +202,8 @@ struct Checker {
     const char*   source;     /* its text */
     const char*   source_end;
     TypeName*     earlier_types; /* the first one in `globals` that is from an earlier program */
+    const Reporter* reporter;    /* where the mistakes go, or NULL for stderr */
+    struct Index*   index;       /* or NULL, see note() */
 };
 
 /* ── What a place in the program needs ── */
@@ -397,6 +399,29 @@ Type* if_expression(Checker* c, const Node* node, const Want* want);
 /* ── check_match.c: match ── */
 
 Type* match_expression(Checker* c, const Node* node, const Want* want);
+
+/* ── index.c: What the language server learns, see index.h ── */
+
+typedef enum {
+    NOTE_VARIABLE,       /* `target` is the Variable that the name stands for, or NULL */
+    NOTE_DEFINITION,     /* `target` is the Variable that the name defines */
+    NOTE_TYPE_MODULE,    /* the Variable of the module before a '.' in a written type, or NULL */
+    NOTE_TYPE,           /* the TypeName in a written type, or NULL */
+    NOTE_INFO,           /* the TypeInfo of a struct or enum that the name defines */
+    NOTE_FIELD,          /* a Field */
+    NOTE_METHOD,         /* a Function */
+    NOTE_VARIANT,        /* a Variant */
+    NOTE_MEMBER,         /* the name after a '.', and `left` the type of what is before it */
+    NOTE_TYPE_MEMBER,    /* the same in a written type, where only a module can be before it */
+    NOTE_PATTERN_MEMBER, /* the same in a pattern, where only an enum can be before it */
+} NoteKind;
+
+void index_note(struct Index* index, Checker* c, const Token* name, NoteKind kind, const void* target, Type* left);
+
+/* Tells the index of the language server about a name, if there is one. Nothing else changes. */
+static inline void note(Checker* c, const Token* name, NoteKind kind, const void* target, Type* left) {
+    if (c->index != NULL) index_note(c->index, c, name, kind, target, left);
+}
 
 /* ── checker.c: Expressions, statements and blocks ── */
 

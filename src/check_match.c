@@ -96,9 +96,11 @@ static bool check_variant_pattern(Checker* c, const Node* node, Type* type) {
     const Variant* variant   = NULL;
     int            count     = node->as.pattern.parts.count;
     bool           correct   = false;
+    note(c, name, NOTE_PATTERN_MEMBER, NULL, itself);
     if (itself->kind == TYPE_ENUM_ITSELF) {
         TypeInfo* info = itself->as.declared.info;
         variant        = find_variant(info->type, name);
+        if (variant != NULL) note(c, name, NOTE_VARIANT, variant, NULL);
         if (variant == NULL) {
             report_token(c, name, "%N has no variant called %N", shown(c, info), name);
         } else if (is_kind(without_nil(type), TYPE_PARAMETER)) {

@@ -1,0 +1,18 @@
+{"jsonrpc":"2.0","id":1,"error":{"code":-32002,"message":"The server isn't initialized yet"}}
+{"jsonrpc":"2.0","id":2,"result":{"capabilities":{"positionEncoding":"utf-16","textDocumentSync":{"openClose":true,"change":1,"save":{"includeText":false}},"completionProvider":{"triggerCharacters":["."]},"hoverProvider":true,"definitionProvider":true},"serverInfo":{"name":"solv"}}}
+{"jsonrpc":"2.0","id":3,"error":{"code":-32600,"message":"The server is initialized already"}}
+{"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"The message isn't JSON"}}
+{"jsonrpc":"2.0","id":null,"error":{"code":-32600,"message":"Expect a request or a notification"}}
+{"jsonrpc":"2.0","id":null,"error":{"code":-32600,"message":"Expect a request or a notification"}}
+{"jsonrpc":"2.0","id":null,"error":{"code":-32600,"message":"Expect a request or a notification"}}
+{"jsonrpc":"2.0","id":null,"error":{"code":-32600,"message":"Expect a request or a notification"}}
+{"jsonrpc":"2.0","id":"six","error":{"code":-32601,"message":"The server doesn't support this method"}}
+{"jsonrpc":"2.0","id":7,"error":{"code":-32601,"message":"The server doesn't support this method"}}
+{"jsonrpc":"2.0","id":14,"error":{"code":-32600,"message":"This is a notification, which has no id"}}
+{"jsonrpc":"2.0","id":8,"error":{"code":-32602,"message":"Expect a textDocument and a position"}}
+{"jsonrpc":"2.0","id":9,"error":{"code":-32602,"message":"Expect a textDocument and a position"}}
+{"jsonrpc":"2.0","id":10,"result":null}
+{"jsonrpc":"2.0","id":12,"result":null}
+{"jsonrpc":"2.0","id":13,"error":{"code":-32600,"message":"The server is shut down"}}
+--- stderr
+--- exit 0

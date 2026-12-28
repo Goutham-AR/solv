@@ -145,8 +145,10 @@ Type* variant_value(Checker* c, const Node* node, const TypeInfo* info, const Va
 Type* get_field(Checker* c, const Node* node, Type* left, const Want* want) {
     const Token* name   = &node->as.name;
     bool         itself = is_kind(left, TYPE_STRUCT_ITSELF) || is_kind(left, TYPE_ENUM_ITSELF);
+    note(c, name, NOTE_MEMBER, NULL, left);
     if (is_kind(left, TYPE_MODULE_ITSELF)) {
         Variable* variable = find_in_module(c, settled(left)->as.module, name);
+        if (variable != NULL) note(c, name, NOTE_VARIABLE, variable, NULL);
         return variable != NULL ? value_of_variable(c, node, variable) : simple_type(TYPE_ERROR);
     }
     if (!itself) left = never_nil(c, node->left, finish(c, node->left, left, &ANY_VALUE), "using '.%N'", name);
@@ -162,6 +164,11 @@ Type* get_field(Checker* c, const Node* node, Type* left, const Want* want) {
     Field*         field   = find_field(info, name);
     Function*      method  = find_method(info, name);
     const Variant* variant = find_variant(info->type, name);
+    if (field != NULL && !itself)        note(c, name, NOTE_FIELD, field, NULL);
+    else if (variant != NULL && itself)  note(c, name, NOTE_VARIANT, variant, NULL);
+    else if (method != NULL)             note(c, name, NOTE_METHOD, method, NULL);
+    else if (field != NULL)              note(c, name, NOTE_FIELD, field, NULL);
+    else if (variant != NULL)            note(c, name, NOTE_VARIANT, variant, NULL);
     if (field != NULL && !itself) {
         set_field_place(node, info, field);
         return part_of_value(c, left, info, type_of_field(c, info, field));
@@ -198,12 +205,14 @@ Type* set_field(Checker* c, const Node* node, Type* left) {
     Want         want  = {.use = NEEDED, .type = simple_type(TYPE_ERROR), .what = "%N", .name = name};
     bool         itself = is_kind(left, TYPE_STRUCT_ITSELF) || is_kind(left, TYPE_ENUM_ITSELF);
     bool         in_module = is_kind(left, TYPE_MODULE_ITSELF);
+    note(c, name, NOTE_MEMBER, NULL, left);
     if (!itself && !in_module) left = never_nil(c, node->left, finish(c, node->left, left, &ANY_VALUE), "using '.%N'", name);
     if (left->kind == TYPE_UNKNOWN) left = report_unknown(c, node->left, left);
 
     if (in_module) {
         const CheckedModule* module   = settled(left)->as.module;
         const Variable*      variable = find_in_module(c, module, name);
+        if (variable != NULL) note(c, name, NOTE_VARIABLE, variable, NULL);
         if (variable != NULL) report_outside(c, name, variable, module);
     } else if (itself) {
         const TypeInfo* info = settled(left)->as.declared.info;
@@ -213,6 +222,8 @@ Type* set_field(Checker* c, const Node* node, Type* left) {
     } else if (left->kind == TYPE_STRUCT) {
         TypeInfo* info  = left->as.declared.info;
         Field*      field = find_field(info, name);
+        if (field != NULL) note(c, name, NOTE_FIELD, field, NULL);
+        else               note(c, name, NOTE_METHOD, find_method(info, name), NULL);
         if (field != NULL) {
             set_field_place(node, info, field);
             want.type = part_of_value(c, left, info, type_of_field(c, info, field));
@@ -245,6 +256,7 @@ Type* struct_value(Checker* c, const Node* node, Type* left, const Want* needed)
         const Token* name  = &part->as.name;
         Field*       field = info != NULL ? find_field(info, name) : NULL;
         Want         want  = {.use = NEEDED, .type = simple_type(TYPE_ERROR), .what = "%N", .name = name};
+        if (field != NULL) note(c, name, NOTE_FIELD, field, NULL);
         if (field != NULL) {
             int position = (int)(field - info->fields);
             if (given[position / 8] & (1 << position % 8)) report_token(c, name, "%N already has a value here", name);

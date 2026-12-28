@@ -13,6 +13,9 @@
 /* The source of a module, as in "math" for std.math, or NULL if there is none. */
 const char* library_source(const char* name);
 
+/* The name of a module, as in "math" for std.math, by its number from 0, or NULL after the last. */
+const char* library_module(int number);
+
 /* All modules, as in "std.files, std.lists and std.math", for messages. */
 const char* library_names(void);
 

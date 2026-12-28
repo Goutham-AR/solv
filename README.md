@@ -30,6 +30,7 @@ bin/solv program.slv          # checks the types of the whole program, then runs
 bin/solv program.slv a b      # the same, and std.system.args() gives ["a", "b"]
 bin/solv check program.slv    # only checks it
 bin/solv                      # reads and runs one line after the other
+bin/solv lsp                  # a language server for editors, on stdin and stdout
 ctest --test-dir build        # runs the tests
 ```
 
@@ -293,3 +294,15 @@ struct or enum, and functions from before that keep using the old one.
 
 `use` works there, too, and its paths start at the current folder. If a module has an error,
 the line changes nothing.
+
+## Editors
+
+`solv lsp` is a language server: it speaks the Language Server Protocol on stdin and stdout.
+It shows the errors `solv check` gives while you type, and gives completion, the type of the
+name under the cursor and where a name is defined, also in std. `solv lsp --log <file>` writes
+what it does to a file. [solv.nvim](https://github.com/Goutham-AR/solv.nvim) and
+[solv-vscode](https://github.com/Goutham-AR/solv-vscode) start it for `.slv` files.
+
+To show where something in std is defined, it writes std's files once to
+`$XDG_CACHE_HOME/solv/std`, or `~/.cache/solv/std` (`$SOLV_CACHE` takes the place of
+`~/.cache/solv`).

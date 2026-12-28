@@ -1,0 +1,14 @@
+// Shapes for the tests of the language server
+
+pub struct Circle { r: number }
+
+// A circle that is bigger by `by`
+pub def Circle.grow(self, by: number) = Circle { r: self.r + by };
+
+pub enum Shape {
+  Round(circle: Circle),
+  Square(side: number),
+}
+
+def hidden = 1;
+pub def unit() = Circle { r: 1 };

@@ -68,6 +68,8 @@ bool can_use_method(Checker* c, const Function* method, const Token* name) {
 /* Finds the struct or enum `module.name`, or reports that there is none and returns NULL. */
 TypeInfo* type_in_module(Checker* c, const Token* module_name, const Token* name) {
     const Variable* module = find_variable(c, module_name);
+    note(c, module_name, NOTE_TYPE_MODULE, module, NULL);
+    if (module != NULL && is_module(module)) note(c, name, NOTE_TYPE_MEMBER, NULL, module->type);
     if (module == NULL) {
         report_token(c, module_name, "There is no module called %N in this file", module_name);
         return NULL;
@@ -78,6 +80,7 @@ TypeInfo* type_in_module(Checker* c, const Token* module_name, const Token* name
     }
     const Variable* variable = find_in_module(c, settled(module->type)->as.module, name);
     if (variable == NULL) return NULL;
+    note(c, name, NOTE_VARIABLE, variable, NULL);
     if (is_type_itself(variable)) return settled(variable->type)->as.declared.info;
     if (!variable->ambiguous) report_token(c, name, "%N isn't a struct or an enum, so it can't be a type", name);
     return NULL;
@@ -141,6 +144,7 @@ static CheckedModule* find_checked(const Checker* c, int number) {
 
 /* Adds a name that a `use` takes out of a module. It stands for the same thing as there. */
 static void take_name(Checker* c, const Node* use, const CheckedModule* module, const Token* name) {
+    note(c, name, NOTE_MEMBER, NULL, (Type*)&module->itself);
     const Variable* found    = find_in_module(c, module, name);
     Variable*       variable = add_global(c, name, use);
     variable->from     = module;
@@ -169,6 +173,7 @@ void add_used(Checker* c, const Node* program) {
         Variable* variable = add_global(c, name, node);
         variable->type     = &module->itself;
         variable->progress = DONE;
+        if (node->as.use.has_as) note(c, &node->as.use.path.last->as.name, NOTE_VARIABLE, variable, NULL);
     }
 }
 

@@ -1,0 +1,30 @@
+{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"rootUri":"file://$DIR","capabilities":{}}}
+open main.slv
+open typing.slv
+# Fields and methods, on a line that isn't finished
+completion typing.slv 8 15
+completion main.slv 9 13
+# What is in a module, a struct or an enum, also in a type and a pattern
+completion main.slv 10 7
+completion main.slv 10 13
+completion main.slv 12 15
+completion main.slv 6 19
+completion typing.slv 7 18
+completion main.slv 15 30
+# Names in scope, in a value and in a type
+completion typing.slv 8 13
+completion main.slv 6 55
+completion main.slv 6 13
+# Nothing in a comment, a string, a number, or where a new name is given
+completion main.slv 5 5
+completion main.slv 12 30
+completion main.slv 8 27
+completion main.slv 6 7
+# Modules after `use`, and what one has after its name
+open uses.slv
+completion uses.slv 0 4
+completion uses.slv 1 8
+completion uses.slv 2 10
+completion uses.slv 3 13
+{"jsonrpc":"2.0","id":2,"method":"shutdown"}
+{"jsonrpc":"2.0","method":"exit"}

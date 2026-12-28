@@ -58,7 +58,7 @@ static void print_marked(const TypeError* error, const char* line) {
     fputc('\n', stderr);
 }
 
-void type_error_list_print(TypeErrorList* list, const char* source, const char* path) {
+void type_error_list_print(TypeErrorList* list, const char* source, const char* path, const Reporter* reporter) {
     if (list->count == 0) return;
     qsort(list->items, (size_t)list->count, sizeof(TypeError), compare_errors);
 
@@ -73,6 +73,10 @@ void type_error_list_print(TypeErrorList* list, const char* source, const char* 
             if (*here != '\n') continue;
             number++;
             line = here + 1;
+        }
+        if (reporter != NULL) {
+            reporter->type_error(reporter->context, source, path, error, number);
+            continue;
         }
         fprintf(stderr, "[line %d", number);
         if (path != NULL) fprintf(stderr, " of %s", path);

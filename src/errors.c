@@ -32,3 +32,11 @@ void error_list_print(const ErrorList* list, const char* path) {
         fprintf(stderr, ": %s\n", list->items[i].message);
     }
 }
+
+void error_list_report(const ErrorList* list, const char* source, const char* path, const Reporter* reporter) {
+    if (reporter == NULL) {
+        error_list_print(list, path);
+        return;
+    }
+    for (int i = 0; i < list->count; i++) reporter->error(reporter->context, source, path, &list->items[i]);
+}

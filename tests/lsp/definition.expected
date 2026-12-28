@@ -1,0 +1,21 @@
+{"jsonrpc":"2.0","id":1,"result":{"capabilities":{"positionEncoding":"utf-16","textDocumentSync":{"openClose":true,"change":1,"save":{"includeText":false}},"completionProvider":{"triggerCharacters":["."]},"hoverProvider":true,"definitionProvider":true},"serverInfo":{"name":"solv"}}}
+{"jsonrpc":"2.0","id":1001,"result":{"uri":"file://$DIR/main.slv","range":{"start":{"line":6,"character":4},"end":{"line":6,"character":8}}}}
+{"jsonrpc":"2.0","id":1002,"result":{"uri":"file://$DIR/main.slv","range":{"start":{"line":10,"character":4},"end":{"line":10,"character":5}}}}
+{"jsonrpc":"2.0","id":1003,"result":{"uri":"file://$DIR/shapes.slv","range":{"start":{"line":0,"character":0},"end":{"line":0,"character":0}}}}
+{"jsonrpc":"2.0","id":1004,"result":{"uri":"file://$DIR/shapes.slv","range":{"start":{"line":2,"character":11},"end":{"line":2,"character":17}}}}
+{"jsonrpc":"2.0","id":1005,"result":{"uri":"file://$DIR/shapes.slv","range":{"start":{"line":2,"character":20},"end":{"line":2,"character":21}}}}
+{"jsonrpc":"2.0","id":1006,"result":{"uri":"file://$DIR/shapes.slv","range":{"start":{"line":5,"character":15},"end":{"line":5,"character":19}}}}
+{"jsonrpc":"2.0","id":1007,"result":{"uri":"file://$DIR/shapes.slv","range":{"start":{"line":8,"character":2},"end":{"line":8,"character":7}}}}
+{"jsonrpc":"2.0","id":1008,"result":{"uri":"file://$DIR/shapes.slv","range":{"start":{"line":8,"character":2},"end":{"line":8,"character":7}}}}
+{"jsonrpc":"2.0","id":1009,"result":{"uri":"file://$DIR/games/board.slv","range":{"start":{"line":0,"character":8},"end":{"line":0,"character":12}}}}
+{"jsonrpc":"2.0","id":1010,"result":{"uri":"file://$DIR/games/board.slv","range":{"start":{"line":0,"character":0},"end":{"line":0,"character":0}}}}
+{"jsonrpc":"2.0","id":1011,"result":{"uri":"file://$CACHE/std/math.slv","range":{"start":{"line":0,"character":0},"end":{"line":0,"character":0}}}}
+{"jsonrpc":"2.0","id":1012,"result":{"uri":"file://$CACHE/std/strings.slv","range":{"start":{"line":3,"character":8},"end":{"line":3,"character":12}}}}
+{"jsonrpc":"2.0","id":1013,"result":{"uri":"file://$CACHE/std/math.slv","range":{"start":{"line":4,"character":8},"end":{"line":4,"character":12}}}}
+{"jsonrpc":"2.0","id":1014,"result":null}
+{"jsonrpc":"2.0","id":1015,"result":null}
+{"jsonrpc":"2.0","id":1016,"result":{"uri":"file://$CACHE/std/math.slv","range":{"start":{"line":2,"character":8},"end":{"line":2,"character":10}}}}
+{"jsonrpc":"2.0","id":1017,"result":{"contents":{"kind":"markdown","value":"```solv\nsqrt: def(number) -> number\n```\n\nof a negative number, \"not a number\""}}}
+{"jsonrpc":"2.0","id":2,"result":null}
+--- stderr
+--- exit 0

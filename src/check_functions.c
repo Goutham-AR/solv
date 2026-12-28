@@ -470,10 +470,13 @@ Type* invoke_method(Checker* c, const Node* node, Type* left, const Want* want) 
     const Token* name = &node->as.name;
     left              = settled(left);
     bool itself       = left->kind == TYPE_STRUCT_ITSELF || left->kind == TYPE_ENUM_ITSELF;
+    note(c, name, NOTE_MEMBER, NULL, left);
     if (itself || left->kind == TYPE_STRUCT || left->kind == TYPE_ENUM) {
         TypeInfo*      info    = left->as.declared.info;
         Function*      method  = find_method(info, name);
         const Variant* variant = find_variant(info->type, name);
+        if (itself && variant != NULL) note(c, name, NOTE_VARIANT, variant, NULL);
+        else if (method != NULL)       note(c, name, NOTE_METHOD, method, NULL);
         if (itself && variant != NULL) return variant_value(c, node, info, variant, want);
         if (method != NULL && !can_use_method(c, method, name)) {
             other_arguments(c, node->as.parts.first);
@@ -495,6 +498,7 @@ Type* invoke_method(Checker* c, const Node* node, Type* left, const Want* want) 
     Type* type;
     if (left->kind == TYPE_MODULE_ITSELF) {
         Variable* variable = find_in_module(c, left->as.module, name);
+        if (variable != NULL) note(c, name, NOTE_VARIABLE, variable, NULL);
         type               = variable != NULL ? settled(type_of_variable(c, variable)) : simple_type(TYPE_ERROR);
         if (variable != NULL && variable->function != NULL && type->kind == TYPE_FUNCTION) {
             calls_code(c, node, &variable->function->code);
@@ -572,6 +576,7 @@ Type* type_of_variable(Checker* c, Variable* variable) {
 /* Finds the variable with a name, or reports that there is none and returns NULL. */
 Variable* existing_variable(Checker* c, const Token* name) {
     Variable* variable = find_variable(c, name);
+    note(c, name, NOTE_VARIABLE, variable, NULL);
     if (variable != NULL) return variable;
     const Node* later = find_further_down(c, name);
     if (later != NULL)

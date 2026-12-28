@@ -23,12 +23,20 @@ typedef struct {
     int   module;
 } ModuleName;
 
+/* The texts of files that are open in an editor, which count in place of what is saved. */
+typedef struct {
+    const char* (*text_of)(void* context, const char* path); /* NULL if the file isn't open */
+    void*       context;
+} OpenFiles;
+
+struct Index;
+
 /*
  * The programs that are compiled for one VM. In the REPL, each can use what those
  * before it have defined. Otherwise there is only one. The modules that it uses, and
  * those that these use, come before it.
  */
-typedef struct {
+typedef struct Session {
     Globals       globals;
     bool          is_repl;
     Checker*      checker;  /* knows the types of `programs`, or NULL after a type error */
@@ -53,6 +61,10 @@ typedef struct {
     int           old_module_count;
     int           old_name_count;
     bool          is_last_new; /* whether the names of the last program can still be taken back */
+    /* Only the language server sets these, see errors.h and index.h. Otherwise they are NULL. */
+    const Reporter*  reporter;   /* gets the errors in place of stderr */
+    const OpenFiles* open_files;
+    struct Index*    index;      /* learns what the names in a program stand for */
 } Session;
 
 void session_init(Session* session, Heap* heap, bool is_repl);

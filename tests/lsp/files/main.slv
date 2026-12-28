@@ -1,0 +1,16 @@
+use shapes;
+use std.math;
+use std.strings;
+use games.board as b;
+
+// How big a circle is
+def area(c: shapes.Circle) -> number = math.pi * c.r * c.r;
+
+def c = shapes.Circle { r: 2 };
+print(area(c.grow(1)));
+def s = shapes.Shape.Round(c);
+def name = match s {
+  shapes.Shape.Round(_) => "round",
+  shapes.Shape.Square(_) => "square",
+};
+print(name + " é " + strings.from(b.size + math.sqrt(4)));

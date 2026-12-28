@@ -47,6 +47,9 @@ set(
         debug.c
         utils.c
         repl.c
+        index.c
+        json.c
+        lsp.c
         library.c
         library_files.c
         library_lists.c
@@ -92,6 +95,9 @@ set(
         debug.h
         utils.h
         repl.h
+        index.h
+        json.h
+        lsp.h
         library.h
         library_parts.h
 )

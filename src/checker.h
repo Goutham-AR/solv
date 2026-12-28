@@ -3,6 +3,7 @@
 
 #include "common.h"
 #include "ast.h"
+#include "errors.h"
 
 /* A program that is being compiled or has been accepted: a file, or in the REPL a line. */
 typedef struct {
@@ -20,6 +21,11 @@ typedef struct Checker Checker;
 
 Checker* checker_new(Heap* heap, bool is_repl);
 void     checker_free(Checker* c);
+
+struct Index;
+
+/* For the language server: where the mistakes go in place of stderr, and an index that learns what names stand for. */
+void checker_watch(Checker* c, const Reporter* reporter, struct Index* index);
 
 /*
  * Checks the types in a program that compiles without errors, without running it.

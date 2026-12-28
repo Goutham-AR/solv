@@ -17,6 +17,15 @@
 #                                and <name>.input is what it reads. With <name>.no_given.expected,
 #                                it also runs in an empty folder without given/. A test can
 #                                have only that one.
+#   tests/lsp/<name>.in          messages for the language server, one on each line, which
+#                                `solv lsp` gets in tests/lsp/files. $DIR there stands for that
+#                                folder, and $CACHE for the one of the standard library.
+#                                "open <file> [<from>]" opens <file> with the text of
+#                                <from>, or its own, and "change <file> <from>" gives it that
+#                                of <from>. "hover <file> <line> <character>" asks about a
+#                                place, and so do "definition" and "completion", with the line
+#                                and the character from 0. The messages that it sends come one
+#                                on each line.
 #   tests/unchecked/<name>.repl  typed into a REPL without the type checker, if there is
 #                                one to test: solv_unchecked < <name>.repl
 #
@@ -229,6 +238,95 @@ for count in 1000 1001; do
     compare "modules $count files in a row" "$dir/modules/row_of_$count.expected"
 done
 cd "$dir" || exit 2
+
+# A text as a JSON string, without the quotes.
+json_text() {
+    sed -e 's/\\/\\\\/g' -e 's/"/\\"/g' -e "s/$(printf '\t')/\\\\t/g" "$1" | awk '{ printf "%s\\n", $0 }'
+}
+
+# Turns the lines of a test of the language server into messages, with a header each.
+lsp_messages() {
+    version=1
+    id=1000
+    while IFS= read -r line || [ -n "$line" ]; do
+        case $line in
+        '' | '#'*) continue ;;
+        'open '* | 'change '*)
+            set -- $(printf '%s' "$line" | sed -e "s|\$CACHE|$cache|g")
+            case $2 in /*) file=$2 ;; *) file=$files/$2 ;; esac
+            uri=file://$file
+            from=$files/${3:-}; [ $# -lt 3 ] && from=$file
+            version=$((version + 1))
+            if [ "$1" = open ]; then
+                line="{\"jsonrpc\":\"2.0\",\"method\":\"textDocument/didOpen\",\"params\":{\"textDocument\":{\"uri\":\"$uri\",\"languageId\":\"solv\",\"version\":$version,\"text\":\"$(json_text "$from")\"}}}"
+            else
+                line="{\"jsonrpc\":\"2.0\",\"method\":\"textDocument/didChange\",\"params\":{\"textDocument\":{\"uri\":\"$uri\",\"version\":$version},\"contentChanges\":[{\"text\":\"$(json_text "$from")\"}]}}"
+            fi ;;
+        'hover '* | 'definition '* | 'completion '*)
+            set -- $(printf '%s' "$line" | sed -e "s|\$CACHE|$cache|g")
+            case $2 in /*) file=$2 ;; *) file=$files/$2 ;; esac
+            id=$((id + 1))
+            line="{\"jsonrpc\":\"2.0\",\"id\":$id,\"method\":\"textDocument/$1\",\"params\":{\"textDocument\":{\"uri\":\"file://$file\"},\"position\":{\"line\":$3,\"character\":$4}}}" ;;
+        *) line=$(printf '%s' "$line" | sed -e "s|\$DIR|$files|g" -e "s|\$CACHE|$cache|g") ;;
+        esac
+        length=$(printf '%s' "$line" | wc -c)
+        printf 'Content-Length: %d\r\n\r\n%s' $((length)) "$line"
+    done < "$1"
+}
+
+files=$(cd "$dir/lsp/files" && pwd -P)
+mkdir "$tmp/cache" && cache=$(cd "$tmp/cache" && pwd -P) || exit 2
+for input in "$dir"/lsp/*.in; do
+    [ -f "$input" ] || continue
+    lsp_messages "$input" > "$tmp/messages"
+    (cd "$files" && SOLV_CACHE=$cache "$solv" lsp < "$tmp/messages" > "$tmp/out" 2> "$tmp/err")
+    code=$?
+    {
+        # One message on each line, with the folders as in the test
+        sed -e "s/Content-Length: [0-9]*$(printf '\r')\$//" -e "/^$(printf '\r')\$/d" -e '/^$/d' "$tmp/out" |
+            sed -e "s|$files|\$DIR|g" -e "s|$cache|\$CACHE|g" | awk 1
+        echo "--- stderr"
+        cat "$tmp/err"
+        echo "--- exit $code"
+    } > "$tmp/actual"
+    compare "lsp $(basename "$input")" "${input%.*}.expected"
+done
+
+# A check that takes more than a second is given up, which the log says, and the server goes on.
+mkdir "$tmp/slow" && slow=$(cd "$tmp/slow" && pwd -P) || exit 2
+printf 'use big;\nprint(big.f0(1));\n' > "$slow/main.slv"
+awk 'BEGIN { for (f = 0; f < 90000; f++) { printf "pub def f%d(a: number) -> number {\n  def x = a;\n", f
+                                           for (i = 0; i < 50; i++) print "  x = x * 2 + a - 1;"
+                                           print "  return x;\n}" } }' > "$slow/big.slv"
+{
+    echo "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"initialize\",\"params\":{\"rootUri\":\"file://$slow\",\"capabilities\":{}}}"
+    echo "open $slow/main.slv"
+    echo "hover $slow/main.slv 1 11"
+    echo "{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"shutdown\"}"
+    echo "{\"jsonrpc\":\"2.0\",\"method\":\"exit\"}"
+} > "$tmp/slow.in"
+lsp_messages "$tmp/slow.in" > "$tmp/messages"
+(cd "$slow" && SOLV_CACHE=$cache "$solv" lsp --log "$tmp/slow.log" < "$tmp/messages" > "$tmp/out" 2> "$tmp/err")
+code=$?
+if [ $code -eq 0 ] && grep -q '"id":1001,"result":null' "$tmp/out" && grep -q '"id":2,"result":null' "$tmp/out" &&
+    grep -q "gave up on the check of main.slv after 1 second" "$tmp/slow.log" &&
+    grep -q "gave up on a hover after 1 second" "$tmp/slow.log"; then
+    passed=$((passed + 1))
+else
+    failed=$((failed + 1))
+    echo "FAIL lsp slow check"
+    cat "$tmp/out" "$tmp/err" "$tmp/slow.log"
+fi
+rm -rf "$slow"
+
+# With --log, and only then, it says what it does in a file.
+(cd "$files" && printf 'Content-Length: 2\r\n\r\n{}' | "$solv" lsp --log "$tmp/lsp.log" > /dev/null 2>&1)
+if grep -q "a message that isn't a request" "$tmp/lsp.log" 2> /dev/null && [ "$(ls "$files" | grep -c log)" -eq 0 ]; then
+    passed=$((passed + 1))
+else
+    failed=$((failed + 1))
+    echo "FAIL lsp --log"
+fi
 
 if [ -n "$unchecked" ]; then
     for input in "$dir"/unchecked/*.repl; do

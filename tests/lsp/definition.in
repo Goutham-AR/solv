@@ -1,0 +1,27 @@
+{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"rootUri":"file://$DIR","capabilities":{}}}
+open main.slv
+# In the same file: a function, a variable
+definition main.slv 9 6
+definition main.slv 11 18
+# In a module: a module, a struct, a field, a method, a variant in a value and in a pattern
+definition main.slv 0 4
+definition main.slv 6 19
+definition main.slv 6 51
+definition main.slv 9 13
+definition main.slv 10 22
+definition main.slv 12 17
+definition main.slv 15 38
+definition main.slv 3 19
+# In the standard library, whose files are written for it
+definition main.slv 1 9
+definition main.slv 15 31
+definition main.slv 15 50
+# Nothing
+definition main.slv 9 0
+definition main.slv 5 5
+# From a file of the standard library to another place in it
+open $CACHE/std/math.slv ../../../std/math.slv
+definition $CACHE/std/math.slv 2 9
+hover $CACHE/std/math.slv 4 9
+{"jsonrpc":"2.0","id":2,"method":"shutdown"}
+{"jsonrpc":"2.0","method":"exit"}

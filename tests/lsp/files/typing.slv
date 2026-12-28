@@ -1,0 +1,9 @@
+use shapes;
+
+struct Point { x: number, y: number }
+def Point.length(self) = self.x + self.y;
+enum Light { Red, Green }
+
+def p = Point { x: 1, y: 2 };
+def light = Light.Red;
+def answer = p.

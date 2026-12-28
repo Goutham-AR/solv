@@ -29,6 +29,7 @@ void add_type_parameters(Checker* c, Scope* scope, const Token* owner, const Nod
         type_name->type     = type;
         type_name->next     = scope->type_names;
         scope->type_names   = type_name;
+        note(c, &node->as.name, NOTE_TYPE, type_name, NULL);
     }
 }
 

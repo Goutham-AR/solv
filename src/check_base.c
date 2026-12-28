@@ -375,6 +375,7 @@ Variable* add_variable(Checker* c, Scope* scope, const Token* name, Type* type) 
     variable->tracked  = flow_find(&c->flow, name);
     variable->next     = scope->variables;
     scope->variables   = variable;
+    note(c, name, NOTE_DEFINITION, variable, NULL);
     return variable;
 }
 
@@ -490,6 +491,7 @@ static Type* named_type(Checker* c, const Node* node) {
     bool            in_module = node->as.module.length > 0;
     Type*           built_in  = in_module ? NULL : built_in_type(name);
     const TypeName* type_name = in_module || built_in != NULL ? NULL : find_type_name(c, name);
+    if (!in_module) note(c, name, NOTE_TYPE, type_name, NULL);
     const TypeInfo* info      = in_module ? type_in_module(c, &node->as.module, name) : type_name != NULL ? type_name->info : NULL;
     if (in_module && info == NULL) return simple_type(TYPE_ERROR);
     if (in_module) name = shown(c, info);

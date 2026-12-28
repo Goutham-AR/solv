@@ -1,0 +1,28 @@
+{"jsonrpc":"2.0","id":1,"result":{"capabilities":{"positionEncoding":"utf-16","textDocumentSync":{"openClose":true,"change":1,"save":{"includeText":false}},"completionProvider":{"triggerCharacters":["."]},"hoverProvider":true,"definitionProvider":true},"serverInfo":{"name":"solv"}}}
+{"jsonrpc":"2.0","id":1001,"result":{"contents":{"kind":"markdown","value":"```solv\narea: def(shapes.Circle) -> number\n```\n\nHow big a circle is"}}}
+{"jsonrpc":"2.0","id":1002,"result":{"contents":{"kind":"markdown","value":"```solv\nmodule shapes (shapes.slv)\n```"}}}
+{"jsonrpc":"2.0","id":1003,"result":{"contents":{"kind":"markdown","value":"```solv\nstruct shapes.Circle { r: number }\n```"}}}
+{"jsonrpc":"2.0","id":1004,"result":{"contents":{"kind":"markdown","value":"```solv\nr: number\n```"}}}
+{"jsonrpc":"2.0","id":1005,"result":{"contents":{"kind":"markdown","value":"```solv\ngrow: def(shapes.Circle, number) -> shapes.Circle\n```\n\nA circle that is bigger by `by`"}}}
+{"jsonrpc":"2.0","id":1006,"result":{"contents":{"kind":"markdown","value":"```solv\nshapes.Shape.Round(circle: shapes.Circle)\n```"}}}
+{"jsonrpc":"2.0","id":1007,"result":{"contents":{"kind":"markdown","value":"```solv\nshapes.Shape.Round(circle: shapes.Circle)\n```"}}}
+{"jsonrpc":"2.0","id":1008,"result":{"contents":{"kind":"markdown","value":"```solv\ns: shapes.Shape\n```"}}}
+{"jsonrpc":"2.0","id":1009,"result":{"contents":{"kind":"markdown","value":"```solv\nprint: def(any)\n```"}}}
+{"jsonrpc":"2.0","id":1010,"result":{"contents":{"kind":"markdown","value":"```solv\nmodule math (std.math)\n```"}}}
+{"jsonrpc":"2.0","id":1011,"result":{"contents":{"kind":"markdown","value":"```solv\npi: number\n```"}}}
+{"jsonrpc":"2.0","id":1012,"result":{"contents":{"kind":"markdown","value":"```solv\nfrom: def(any) -> string\n```\n\nthe text that print shows"}}}
+{"jsonrpc":"2.0","id":1013,"result":{"contents":{"kind":"markdown","value":"```solv\nmodule b (games/board.slv)\n```"}}}
+{"jsonrpc":"2.0","id":1014,"result":{"contents":{"kind":"markdown","value":"```solv\nsize: number\n```"}}}
+{"jsonrpc":"2.0","id":1015,"result":{"contents":{"kind":"markdown","value":"```solv\nsize: number\n```"}}}
+{"jsonrpc":"2.0","id":1016,"result":null}
+{"jsonrpc":"2.0","id":1017,"result":null}
+{"jsonrpc":"2.0","id":1018,"result":null}
+{"jsonrpc":"2.0","id":1019,"result":null}
+{"jsonrpc":"2.0","id":1020,"result":null}
+{"jsonrpc":"2.0","id":1021,"result":null}
+{"jsonrpc":"2.0","method":"textDocument/publishDiagnostics","params":{"uri":"file://$DIR/typing.slv","diagnostics":[{"range":{"start":{"line":9,"character":0},"end":{"line":9,"character":0}},"severity":1,"source":"solv","message":"Error at end: Expect a field or method name after '.'"}]}}
+{"jsonrpc":"2.0","id":1022,"result":{"contents":{"kind":"markdown","value":"```solv\np: Point\n```"}}}
+{"jsonrpc":"2.0","id":1023,"result":{"contents":{"kind":"markdown","value":"```solv\nlength: def(Point) -> number\n```"}}}
+{"jsonrpc":"2.0","id":2,"result":null}
+--- stderr
+--- exit 0

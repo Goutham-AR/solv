@@ -1,0 +1,6 @@
+{"jsonrpc":"2.0","id":1,"result":{"capabilities":{"positionEncoding":"utf-8","textDocumentSync":{"openClose":true,"change":1,"save":{"includeText":false}},"completionProvider":{"triggerCharacters":["."]},"hoverProvider":true,"definitionProvider":true},"serverInfo":{"name":"solv"}}}
+{"jsonrpc":"2.0","method":"textDocument/publishDiagnostics","params":{"uri":"file://$DIR/unicode.slv","diagnostics":[{"range":{"start":{"line":0,"character":38},"end":{"line":0,"character":42}},"severity":1,"source":"solv","message":"ok must be a number, but this is a string"}]}}
+{"jsonrpc":"2.0","id":2,"result":{"contents":{"kind":"markdown","value":"```solv\nok: number\n```"}}}
+{"jsonrpc":"2.0","id":3,"result":null}
+--- stderr
+--- exit 0

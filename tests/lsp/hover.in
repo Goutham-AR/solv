@@ -1,0 +1,35 @@
+{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"rootUri":"file://$DIR","capabilities":{}}}
+open main.slv
+# A function and its comment, a module, a struct, a field, a method with its comment
+hover main.slv 6 4
+hover main.slv 6 12
+hover main.slv 6 19
+hover main.slv 6 51
+hover main.slv 9 13
+# A variant, in a value and in a pattern, a variable, a built-in function
+hover main.slv 10 22
+hover main.slv 12 17
+hover main.slv 11 17
+hover main.slv 9 0
+# The standard library: a module, a value, a function with the comment on its line
+hover main.slv 1 9
+hover main.slv 6 44
+hover main.slv 15 31
+# A module with another name, and what is in it
+hover main.slv 3 19
+hover main.slv 15 36
+hover main.slv 15 38
+# Nothing: space, a comment, a string, a keyword
+hover main.slv 7 0
+hover main.slv 5 5
+hover main.slv 12 30
+hover main.slv 8 0
+# A place after the end
+hover main.slv 99 0
+hover main.slv 6 999
+# In a file with errors, about what comes before and after them
+open typing.slv
+hover typing.slv 6 4
+hover typing.slv 3 13
+{"jsonrpc":"2.0","id":2,"method":"shutdown"}
+{"jsonrpc":"2.0","method":"exit"}

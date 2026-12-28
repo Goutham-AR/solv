@@ -1,0 +1,6 @@
+# UTF-16 by default: the emoji counts 2, é 1
+{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"rootUri":"file://$DIR","capabilities":{}}}
+open unicode.slv
+{"jsonrpc":"2.0","id":2,"method":"textDocument/hover","params":{"textDocument":{"uri":"file://$DIR/unicode.slv"},"position":{"line":0,"character":22}}}
+{"jsonrpc":"2.0","id":3,"method":"shutdown"}
+{"jsonrpc":"2.0","method":"exit"}

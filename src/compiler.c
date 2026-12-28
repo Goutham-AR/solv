@@ -1,5 +1,6 @@
 #include "compiler.h"
 #include "codegen.h"
+#include "index.h"
 #include "library.h"
 #include "parser.h"
 #include "type_errors.h"
@@ -131,7 +132,7 @@ static bool parse_program(Session* session, Program* program) {
         node_arena_free(&program->arena);
     }
     bool correct = errors.count == 0;
-    error_list_print(&errors, program->path);
+    error_list_report(&errors, program->source, program->path, session->reporter);
     error_list_free(heap, &errors);
     error_list_free(heap, &known.known);
     return correct;
@@ -201,6 +202,12 @@ static bool load_module(Session* session, const Program* program, const Node* us
         text_add_string(&problem, "Too many files use each other in a row");
     } else {
         source = read_module(heap, session->folder != NULL ? session->folder : "", name, &path, &id, &problem);
+        const char* open = source != NULL && session->open_files != NULL
+                               ? session->open_files->text_of(session->open_files->context, path.chars) : NULL;
+        if (open != NULL) { /* what the editor shows counts, also before it is saved */
+            free_text(heap, source);
+            source = copy_text(heap, open);
+        }
     }
     if (source != NULL) {
         is_main = session->has_main && same_file(&id, &session->main);
@@ -230,7 +237,7 @@ static bool load_module(Session* session, const Program* program, const Node* us
         const char*     start  = parts->first->start;
         type_error_list_add(heap, &errors, (TypeError){
             .start = start, .length = (int)(parts->last->start + parts->last->length - start), .message = problem.chars});
-        type_error_list_print(&errors, program->source, program->path);
+        type_error_list_print(&errors, program->source, program->path, session->reporter);
         type_error_list_free(heap, &errors);
     } else if (is_new) {
         module = add_module(session, name, path.chars, &id, program->module);
@@ -322,11 +329,13 @@ static bool check_programs(Session* session) {
     int first = session->old_count;
     if (session->checker == NULL) {
         session->checker = checker_new(session->globals.heap, session->is_repl);
+        checker_watch(session->checker, session->reporter, session->index);
         for (int i = 0; i < first; i++) checker_add(session->checker, &session->programs[i]);
     }
     bool correct = true;
     for (int i = first; i < session->count; i++)
         correct = checker_add(session->checker, &session->programs[i]) && correct;
+    if (session->index != NULL) index_checked(session->index, session->checker, session->programs, session->count);
     if (!correct) forget_types(session);
     return correct;
 }

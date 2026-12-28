@@ -1,5 +1,6 @@
 #include "checker.h"
 #include "check_parts.h"
+#include "index.h"
 #include <string.h>
 
 /*
@@ -317,6 +318,7 @@ static void collect_type_name(Checker* c, const Node* node) {
     info->itself->kind = is_enum ? TYPE_ENUM_ITSELF : TYPE_STRUCT_ITSELF;
     type_name->info    = info;
     type_name->type    = type;
+    note(c, &node->as.name, NOTE_INFO, info, NULL);
 }
 
 /* Finds the types of what the variants of an enum hold. */
@@ -327,6 +329,7 @@ static void collect_variants(Checker* c, const TypeName* type_name) {
     c->scope         = type_name->info->scope;
     for (const Node* node = type_name->node->as.parts.first; node != NULL; node = node->next, variant++) {
         *variant = (Variant){.name = node->as.name, .node = node, .type = type, .count = node->as.parts.count};
+        note(c, &variant->name, NOTE_VARIANT, variant, NULL);
         variant->values = POOL_ARRAY(&c->pool, Type*, variant->count);
         int i           = 0;
         for (const Node* part = node->as.parts.first; part != NULL; part = part->next, i++) {
@@ -349,6 +352,7 @@ static void collect_fields(Checker* c, const TypeName* type_name) {
         Field* field = &info->fields[i++];
         field->name  = node->as.name;
         field->node  = node;
+        note(c, &field->name, NOTE_FIELD, field, NULL);
         if (node->as.annotation != NULL) {
             field->type = written_type(c, node->as.annotation);
         } else if (node->as.value == NULL) {
@@ -403,6 +407,7 @@ static void collect_method(Checker* c, const Node* node) {
                                           type_name != NULL ? type_name->scope : c->scope, info,
                                           info != NULL ? info->type : simple_type(TYPE_ERROR), NULL);
     method->declaration    = node;
+    note(c, name, NOTE_METHOD, method, NULL);
     if (c->scope == &c->globals) method->code.global_method = method;
     method->next           = c->scope->methods;
     c->scope->methods      = method;
@@ -663,6 +668,11 @@ static void complete_messages(Checker* c) {
     c->errors.count = count;
 }
 
+void checker_watch(Checker* c, const Reporter* reporter, struct Index* index) {
+    c->reporter = reporter;
+    c->index    = index;
+}
+
 Checker* checker_new(Heap* heap, bool is_repl) {
     Checker* c       = ALLOCATE(heap, Checker, 1);
     *c               = (Checker){.heap = heap, .is_repl = is_repl};
@@ -705,6 +715,7 @@ static void start_program(Checker* c, const Program* program) {
 
 bool checker_add(Checker* c, const Program* program) {
     if (program->module != NO_MODULE) enter_module(c, program);
+    if (c->index != NULL) index_start(c->index, program->source, program->path);
     start_program(c, program);
     statements(c, program->tree, &DROP);
     check_unknown(c);
@@ -713,7 +724,7 @@ bool checker_add(Checker* c, const Program* program) {
     check_early_calls(c);
     if (c->module != NULL) check_pub(c, program->tree);
     complete_messages(c);
-    type_error_list_print(&c->errors, program->source, program->path);
+    type_error_list_print(&c->errors, program->source, program->path, c->reporter);
     if (c->module != NULL) leave_module(c);
     return c->errors.count == 0;
 }

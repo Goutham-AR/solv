@@ -34,6 +34,13 @@ const char* library_source(const char* name) {
     return NULL;
 }
 
+const char* library_module(int number) {
+    for (int i = 0; library_sources[i].name != NULL; i++) {
+        if (i == number) return library_sources[i].name;
+    }
+    return NULL;
+}
+
 const char* library_names(void) {
     static char names[256];
     if (names[0] != '\0') return names;

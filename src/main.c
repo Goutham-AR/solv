@@ -1,6 +1,7 @@
 #include "vm.h"
 #include "compiler.h"
 #include "library.h"
+#include "lsp.h"
 #include "repl.h"
 #include "utils.h"
 #include <stdio.h>
@@ -34,6 +35,8 @@ static int check_file(const char* filename) {
 }
 
 int main(int argc, char** argv) {
+    if (argc == 2 && strcmp(argv[1], "lsp") == 0) return lsp_main(NULL);
+    if (argc == 4 && strcmp(argv[1], "lsp") == 0 && strcmp(argv[2], "--log") == 0) return lsp_main(argv[3]);
     if (argc == 3 && strcmp(argv[1], "check") == 0) return check_file(argv[2]);
     if (argc > 2 && strcmp(argv[1], "check") == 0) {
         printf("Usage: solv [path [arguments]]\n       solv check path\n");
