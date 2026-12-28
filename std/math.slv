@@ -1,0 +1,15 @@
+// std.math: numbers. All but pi are written in C.
+
+pub def pi = 3.141592653589793;
+
+pub def sqrt(x: number) -> number;                      // of a negative number, "not a number"
+pub def pow(base: number, exponent: number) -> number;
+pub def floor(x: number) -> number;                     // the next whole number down
+pub def round(x: number) -> number;                     // halves away from 0: 3 for 2.5, -3 for -2.5
+pub def abs(x: number) -> number;
+pub def min(a: number, b: number) -> number;            // "not a number" if either one is
+pub def max(a: number, b: number) -> number;
+pub def sin(x: number) -> number;                       // x in radians
+pub def cos(x: number) -> number;
+pub def log(x: number) -> number;                       // the natural logarithm
+pub def random() -> number;                             // from 0 to 1, but never 1

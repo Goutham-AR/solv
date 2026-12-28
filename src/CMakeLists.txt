@@ -48,6 +48,7 @@ set(
         utils.c
         repl.c
         library.c
+        library_math.c
         ${LIBRARY_SOURCES}
 )
 

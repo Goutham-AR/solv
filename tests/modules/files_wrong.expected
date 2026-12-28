@@ -27,10 +27,10 @@
 [line 3 of inside.slv] There is no file Games/missing.slv
     use Games.missing;
         ^^^^^^^^^^^^^
-[line 11] There is no module std.maths. Names starting with std belong to Solv, which has std.result
+[line 11] There is no module std.maths. Names starting with std belong to Solv, which has std.math and std.result
     use std.maths;
         ^^^^^^^^^
-[line 12] There is no module std. Names starting with std belong to Solv, which has std.result
+[line 12] There is no module std. Names starting with std belong to Solv, which has std.math and std.result
     use std;
         ^^^
 [line 13] There is no file standard.slv

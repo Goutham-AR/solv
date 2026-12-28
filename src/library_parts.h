@@ -15,6 +15,9 @@ typedef struct {
 /* The longest text that a string can hold, because its length is an int. */
 #define STRING_LENGTH_MAX (INT32_MAX - 1)
 
+/* The C functions of each module, which end with one whose name is NULL. */
+extern const LibraryFunction math_functions[];
+
 /*
  * The checker makes sure that each function gets the types that it is declared with.
  * Code that nothing has checked can still call it with others, see tests/unchecked.c,

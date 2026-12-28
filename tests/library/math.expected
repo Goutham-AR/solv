@@ -1,0 +1,55 @@
+--- stdout
+math.slv: no type errors
+--- stderr
+--- exit 0
+=== run
+--- stdout
+3.141592653589793
+4
+1.4142135623730951
+0
+nan
+1024
+0.5
+1
+nan
+inf
+2
+-3
+5
+-1
+3
+-3
+2
+-0
+inf
+3
+3
+0
+inf
+1
+1
+-0
+-0
+nan
+nan
+2
+-5
+0
+0
+nan
+0
+1
+1
+-1
+0
+3
+-inf
+nan
+True
+True
+True
+3
+<fn sqrt>
+--- stderr
+--- exit 0
