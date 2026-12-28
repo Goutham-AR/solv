@@ -24,4 +24,14 @@ typedef enum {
 /* DEBUG_BREAK is intentionally left empty (matches original behaviour) */
 #define DEBUG_BREAK()
 
+/*
+ * For functions that the loop of the VM rarely calls. As a part of it, they would take
+ * registers from the instructions that run all the time.
+ */
+#if defined(__GNUC__) || defined(__clang__)
+#define KEEP_APART __attribute__((noinline))
+#else
+#define KEEP_APART
+#endif
+
 #endif /* SOLV_COMMON_H */

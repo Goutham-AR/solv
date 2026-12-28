@@ -18,7 +18,8 @@ True
 {1.5: 0.1, 1e21: 1e-7}
 [Point {x: 1234567.25, y: 1e-7}]
 Shape.Circle(1234567.25)
+[inf, 0]
 --- stderr
 There is no position 100000000000000000000 in a list of length 1
-[line 29] in script
+[line 32] in script
 --- exit 70

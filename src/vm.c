@@ -79,13 +79,23 @@ static void concatenate(VM* vm) {
     vm_push(vm, OBJ_VAL(take_string(&vm->heap, chars, length))); /* fits: two were popped */
 }
 
+/* Whether two strings are on top of the stack, for `<` and the like. If not, that is an error. */
+KEEP_APART static bool are_strings(VM* vm) {
+    if (IS_STRING(vm_peek(vm, 0)) && IS_STRING(vm_peek(vm, 1))) return true;
+    runtime_error(vm, "Operands must be two numbers or two strings");
+    return false;
+}
+
 /*
- * Below 0 if `a` comes before `b`, 0 if they are the same and above 0 if it comes after.
- * In UTF-8, the order of the bytes is that of the code points.
+ * Takes the upper one of two strings off the stack. Below 0 if the lower one comes before
+ * it, 0 if they are the same and above 0 if it comes after. In UTF-8, the order of the
+ * bytes is that of the code points.
  */
-static int string_order(const ObjString* a, const ObjString* b) {
-    int shared = a->length < b->length ? a->length : b->length;
-    int order  = memcmp(a->chars, b->chars, (size_t)shared);
+KEEP_APART static int string_order(VM* vm) {
+    const ObjString* b      = AS_STRING(vm_pop(vm));
+    const ObjString* a      = AS_STRING(vm_peek(vm, 0));
+    int              shared = a->length < b->length ? a->length : b->length;
+    int              order  = memcmp(a->chars, b->chars, (size_t)shared);
     return order != 0 ? order : a->length - b->length;
 }
 
@@ -538,17 +548,15 @@ static bool finish_new(VM* vm) {
         vm->stack_top[-1] = value_macro(a op b);                            \
     } while (false)
 
-#define COMPARE_OP(op)                                                                      \
-    do {                                                                                     \
-        if (IS_NUMBER(vm_peek(vm, 0)) && IS_NUMBER(vm_peek(vm, 1))) {                        \
-            BINARY_OP(BOOL_VAL, op);                                                         \
-        } else if (IS_STRING(vm_peek(vm, 0)) && IS_STRING(vm_peek(vm, 1))) {                 \
-            ObjString* b      = AS_STRING(vm_pop(vm));                                       \
-            vm->stack_top[-1] = BOOL_VAL(string_order(AS_STRING(vm_peek(vm, 0)), b) op 0);   \
-        } else {                                                                             \
-            runtime_error(vm, "Operands must be two numbers or two strings");                \
-            return RESULT_RUNTIME_ERROR;                                                     \
-        }                                                                                    \
+#define COMPARE_OP(op)                                                      \
+    do {                                                                    \
+        if (IS_NUMBER(vm_peek(vm, 0)) && IS_NUMBER(vm_peek(vm, 1))) {       \
+            BINARY_OP(BOOL_VAL, op);                                        \
+        } else {                                                            \
+            if (!are_strings(vm)) return RESULT_RUNTIME_ERROR;              \
+            int order         = string_order(vm);                           \
+            vm->stack_top[-1] = BOOL_VAL(order op 0);                       \
+        }                                                                   \
     } while (false)
 
 static Result vm_run(VM* vm) {
