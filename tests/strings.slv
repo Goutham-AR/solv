@@ -14,6 +14,9 @@ print("\"" + "\\" + "\"");
 // Each is one character
 print(len("\n\t\r\\\"\u{1F600}"));
 print(len("\u{0}"));
+// The first and the last characters with 1, 2, 3 and 4 bytes
+print([len("\u{7F}"), len("\u{80}"), len("\u{7FF}"), len("\u{800}"), len("\u{FFFF}"), len("\u{10000}")]);
+print(["\u{80}" == "", "\u{7FF}" == "߿", "\u{800}" == "ࠀ", "\u{FFFF}" == "￿", "\u{10000}" == "𐀀"]);
 print(["a\u{0}b" == "a", "a\u{0}b" == "a\u{0}c", "a\u{0}" + "b" == "a\u{0}b"]);
 print("a\u{0}b");
 print(["\n" == "n", "\n" == "

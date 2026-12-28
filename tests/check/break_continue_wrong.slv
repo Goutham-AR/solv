@@ -21,6 +21,14 @@ def one_of_two(text: string?, a: bool) -> string {
     }
     text
 }
+def without_break(text: string?, a: bool) -> string {
+    while a { if text != nil { break; } }
+    text
+}
+def without_break_for_in(text: string?, list: [number]) -> string {
+    for x in list { if text != nil { break; } }
+    text
+}
 def lost(text: string?) -> string {
     if text == nil { return ""; }
     while true {

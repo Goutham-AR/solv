@@ -39,5 +39,6 @@ not overwritten
 2
 Way.Up
 2
+[5, 1, 2]
 --- stderr
 --- exit 0

@@ -18,22 +18,28 @@
 [line 22] The result of one_of_two must be a string, but this can be nil, so check that first
         text
         ^^^^
-[line 30] The result of lost must be a string, but this can be nil, so check that first
+[line 26] The result of without_break must be a string, but this can be nil, so check that first
         text
         ^^^^
-[line 39] The result of lost_in_for_in must be a string, but this can be nil, so check that first
+[line 30] The result of without_break_for_in must be a string, but this can be nil, so check that first
         text
         ^^^^
-[line 46] This can be nil, so check that before using '+'. A check before the loop doesn't count, because the loop gives text a new value
+[line 38] The result of lost must be a string, but this can be nil, so check that first
+        text
+        ^^^^
+[line 47] The result of lost_in_for_in must be a string, but this can be nil, so check that first
+        text
+        ^^^^
+[line 54] This can be nil, so check that before using '+'. A check before the loop doesn't count, because the loop gives text a new value
             print(text + "a");
                   ^^^^
-[line 55] This can be nil, so check that before using '+'. A check before the loop doesn't count, because the loop gives text a new value
+[line 63] This can be nil, so check that before using '+'. A check before the loop doesn't count, because the loop gives text a new value
         for ; ; text = text + "a" {
                        ^^^^
-[line 63] wrong_type must be a string, but this is a number
+[line 71] wrong_type must be a string, but this is a number
     def wrong_type: string = if true { 1 } else { "a" };
                                        ^
-[line 64] y must be a string, but this is a number
+[line 72] y must be a string, but this is a number
     for x in [1] { def y: string = if x == 1 { 1 } else { break; }; }
                                                ^
 --- exit 65

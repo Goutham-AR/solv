@@ -150,3 +150,18 @@ for x in [1, 2] {
     if x == 1 { print(Way.Up); continue; }
     print(show(Point { x: x }));
 }
+
+// Leaving a loop doesn't end the variables around it, which closures still share
+def around() {
+    def n = 1;
+    def get = def() = n;
+    def kept = [def() = 0];
+    for x in [1, 2, 3] {
+        push(kept, def() = x);
+        if x == 1 { continue; }
+        break;
+    }
+    n = 5;
+    print([get(), kept[1](), kept[2]()]);
+}
+around();

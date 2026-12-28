@@ -20,4 +20,8 @@
 [line 19] Error at 'break': Expect expression
 [line 20] Error at 'break': Expect expression
 [line 22] Error at ')': Expect expression
+[line 23] Error at '2': Expect ')' after arguments
+[line 23] Error at '5': Expect ';' after 'break'
+[line 24] Error at '2': Expect ')' after arguments
+[line 24] Error at '5': Expect ';' after 'continue'
 --- exit 65
