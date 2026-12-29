@@ -1,0 +1,44 @@
+--- stdout
+http_server.slv: no type errors
+--- stderr
+--- exit 0
+=== run
+--- stdout
+root: 200 root
+root again: 200 root
+query: 200 GET /echo ?a=last ?b=two words ?c=é& ?flag= ?=x body=
+param: 200 GET /users/42 :id=42 body=
+params: 200 GET /users/42/posts/hello world :id=42 :post=hello world ?sort=new body=
+order: 200 GET /users/me :id=me body=
+slashes: 200 GET //users///7/ :id=7 body=
+post: 201 POST /users/9 :id=9 body=name=a
+put: 200 PUT /users/9 :id=9 body={}
+405: 405 Method Not Allowed, allow: GET, POST, PUT
+404: 404 Not Found
+bad %: 400 Bad Request
+bad % in query: 400 Bad Request
+headers: 200 host,x-mixed-case,x-twice
+chunked: 200 120000 chunk0chun
+empty chunked: 200 0 
+a handler that fails: 500 Internal Server Error
+the server goes on: 200 root
+bad status: 500 Internal Server Error
+bad header: 500 Internal Server Error
+teapot: 418 yes 15 short and stout
+unknown status: 299 fine
+body at the limit: 201 POST /users/1 :id=1 body=0123456789
+body over the limit: 413 Content Too Large
+chunked over the limit: 413 Content Too Large
+headers over the limit: 431 Request Header Fields Too Large
+headers under it: 200 root
+could not listen on 127.0.0.1:PORT: address already in use
+could not listen on no-such-host.invalid:0: could not find the address of no-such-host.invalid
+Result.Ok(Result.Ok(Nil))
+after stop: Err could not reach 127.0.0.1:PORT: connection refused
+--- stderr
+http: GET /fails failed with a runtime error:
+There is no position 5 in a list of length 2
+[line 28] in anonymous function
+http: the answer to GET /bad-status can't be sent: it needs a status from 100 to 999, and headers without line breaks, and without spaces or ':' in their names
+http: the answer to GET /bad-header can't be sent: it needs a status from 100 to 999, and headers without line breaks, and without spaces or ':' in their names
+--- exit 0

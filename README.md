@@ -295,7 +295,7 @@ value. Positions count characters, as `len` does, and have to be whole numbers.
   comes after the file name; `exit(code)`.
 - **std.time**: `now()`, seconds since 1970; `sleep(seconds)`.
 - **std.tasks**: lightweight tasks on one thread, see below.
-- **std.http**: requests, see below.
+- **std.http**: requests, and a server, see below.
 
 [examples/library](examples/library) reads names from a file, and sorts and counts them.
 
@@ -332,11 +332,16 @@ for n in c { print(n); }                               // until it is closed and
 ### HTTP
 
 ```
-use std.http { Response };
+use std.http { Request, Response, Router };
 use std.http;
 
 def r = http.get("https://example.com");                  // Result<Response, string>
 def p = http.post("http://localhost:8080/users", "name=a", {"Content-Type": "text/plain"});
+
+def app: Router = http.router();
+app.get("/users/:id", def(req: Request) -> Response = http.text(200, "user " + req.params["id"]));
+app.post("/echo", def(req: Request) -> Response = http.text(200, req.body));
+http.serve(app, "127.0.0.1", 8080);                       // until Ctrl-C, then Ok(nil)
 ```
 
 - `get(url)`, `post(url, body, headers)` and `request(method, url, headers, body)` give
@@ -344,8 +349,26 @@ def p = http.post("http://localhost:8080/users", "name=a", {"Content-Type": "tex
   left out. A request lets only its own task wait. They follow up to 10 redirects, and take
   `http://` and `https://`. An answer such as 404 or 500 is still Ok; Err is for an answer that
   never came, such as `could not reach localhost:9999: connection refused`.
-- `struct Response { status: number, headers: {string: string}, body: string }`. The names of
-  its headers are in small letters, and two with the same name are joined with `", "`.
+- `struct Response { status: number, headers: {string: string}, body: string }`, made with
+  `text(status, body)` or `response(status, headers, body)`.
+- `struct Request { method, path, params, query, headers, body }`, where `params` has the
+  parts of the route such as `:id`, and `query` what comes after `?` in the URL. `path`, the
+  params and the query have each `%XX` as what it stands for.
+- The names of headers that come in, in a Request or a Response, are in small letters. Two with
+  the same name are joined with `", "`. In a query, the last of two with the same name counts.
+- A Router has `get`, `post`, `put`, `delete` and `patch`. The first route that fits a request
+  wins; a GET route answers HEAD, too. A path that no route fits gets 404, and one whose routes
+  have other methods gets 405.
+- `serve(app, host, port) -> Result<nil, string>`. `listen(app, host, port) -> Result<Server,
+  string>` listens without answering yet: `server.port` is the port, which the system picks for
+  port 0, `server.serve()` answers until `server.stop()` or Ctrl-C, and a second Ctrl-C ends the
+  program at once.
+- Each connection runs in a task of its own, and so does each handler: a handler that fails
+  gives 500, and its error is printed, and the server goes on. A broken request gets 400, and
+  so does HTTP/1.1 without a Host. The limits are fields of the Router: `max_header` (16384
+  bytes, or 431), `max_body` (10485760 bytes, or 413) and `timeout` (30 seconds to send a
+  request, or to take an answer). It keeps connections open, takes chunked bodies and answers
+  `Expect: 100-continue`.
 
 ## The REPL
 

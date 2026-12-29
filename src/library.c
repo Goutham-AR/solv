@@ -19,6 +19,7 @@ typedef struct {
 static const LibraryModule modules[] = {
     {"files", files_functions},
     {"http", http_functions},
+    {"http", net_functions}, /* the sockets, which aren't std.net yet */
     {"lists", lists_functions},
     {"maps", maps_functions},
     {"math", math_functions},

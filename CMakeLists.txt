@@ -35,6 +35,7 @@ add_test(NAME limits COMMAND limit_test)
 add_test(NAME positions COMMAND position_test)
 add_test(NAME numbers COMMAND number_test)
 add_test(NAME natives COMMAND native_test)
+add_test(NAME http COMMAND http_test $<TARGET_FILE:solv>)
 add_test(NAME http_https COMMAND ${CMAKE_CURRENT_SOURCE_DIR}/tests/http_https.sh $<TARGET_FILE:solv>)
 set_tests_properties(http_https PROPERTIES SKIP_RETURN_CODE 77)
 

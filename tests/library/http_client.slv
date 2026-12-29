@@ -1,28 +1,135 @@
-// std.http: requests that go wrong, which need no server. Those that reach one are tested
-// with std.http's own server.
-use std.http { Response };
+// std.http: requests to a server of the same program, and what goes wrong with them.
+use std.http { Request, Response, Router, Server };
 use std.http;
+use std.maps;
 use std.result { Result };
 use std.strings;
+use std.tasks;
+use std.time;
 
+def app: Router = http.router();
+app.get("/hello", def(req: Request) -> Response = http.text(200, "hello"));
+app.get("/missing", def(req: Request) -> Response = http.text(404, "not here"));
+app.get("/broken", def(req: Request) -> Response = http.text(500, "broken"));
+app.get("/slow", def(req: Request) -> Response {
+  time.sleep(2);
+  http.text(200, "late")
+});
+app.get("/hop/:n", def(req: Request) -> Response {
+  def n = strings.to_number(req.params["n"]) or 0;
+  if n <= 0 { return http.text(200, "landed"); }
+  http.response(302, {"Location": "/hop/" + strings.from(n - 1)}, "")
+});
+app.get("/loop", def(req: Request) -> Response = http.response(302, {"Location": "/loop"}, ""));
+app.get("/away", def(req: Request) -> Response = http.response(302, {"Location": "ftp://127.0.0.1/file"}, ""));
+// libcurl would send "Expect: 100-continue" for a big body, and wait for an answer to it first.
+app.post("/size", def(req: Request) -> Response =
+  http.text(200, strings.from(len(req.body)) + if has(req.headers, "expect") { " with expect" } else { "" }));
+app.get("/big/:n", def(req: Request) -> Response {
+  def n = strings.to_number(req.params["n"]) or 0;
+  def piece = "0123456789abcdef";
+  def pieces: [string] = [];
+  for def i = 0; i < n / 16; i = i + 1 { push(pieces, piece); }
+  http.text(200, strings.join(pieces, ""))
+});
+app.put("/headers", def(req: Request) -> Response {
+  def names = [];
+  for name in req.headers {
+    if strings.slice(name, 0, 2) == "x-" or name == "content-type" or name == "expect" { push(names, name + "=" + req.headers[name]); }
+  }
+  http.response(200, {"X-Seen": strings.join(names, ";"), "Set-Thing": "a"}, req.method + " " + req.body)
+});
+app.delete("/things/:id", def(req: Request) -> Response = http.text(204, ""));
+app.patch("/things/:id", def(req: Request) -> Response = http.text(200, "patched " + req.params["id"] + " " + req.body));
+
+def base = "";
+
+// With BASE for the URL of the server, as its port changes.
 def show(what: string, r: Result<Response, string>) {
   match r {
-    Result.Ok(response) => print(what + ": " + strings.from(response.status) + " " + response.body),
-    Result.Err(problem) => print(what + ": Err " + problem),
+    Result.Ok(response) => {
+      def body = response.body;
+      if len(body) > 40 { body = strings.slice(body, 0, 20) + "... (" + strings.from(len(body)) + " characters)"; }
+      print(what + ": " + strings.from(response.status) + " " + body);
+    },
+    Result.Err(problem) => print(what + ": Err " + strings.replace(problem, base, "BASE")),
   }
 }
 
 def main() {
+  def server = match http.listen(app, "127.0.0.1", 0) {
+    Result.Ok(s) => s,
+    Result.Err(problem) => { print(problem); return; },
+  };
+  def serving = tasks.spawn(def() = server.serve());
+  base = "http://127.0.0.1:" + strings.from(server.port);
+
+  show("get", http.get(base + "/hello"));
+  show("404 is Ok", http.get(base + "/missing"));
+  show("500 is Ok", http.get(base + "/broken"));
+  show("no route", http.get(base + "/nowhere"));
+  match http.get(base + "/hop/3") {
+    Result.Ok(r) => print("three redirects: " + strings.from(r.status) + " " + r.body + ", headers of the last: " + strings.join(maps.keys(r.headers), " ")),
+    Result.Err(problem) => print(problem),
+  }
+  show("ten redirects", http.get(base + "/hop/10"));
+  show("endless redirects", http.get(base + "/loop"));
+  show("redirect to ftp", http.get(base + "/away"));
+
+  // Headers both ways, other methods, and a body with characters of several bytes
+  match http.request("PUT", base + "/headers", {"X-One": "1", "X-Two": "two words", "X-Empty": ""}, "héllo ✓") {
+    Result.Ok(r) => {
+      print("put: " + strings.from(r.status) + " " + r.body);
+      print("seen: " + r.headers["x-seen"]);
+      print("set-thing: " + r.headers["set-thing"] + ", content-length: " + r.headers["content-length"]);
+    },
+    Result.Err(problem) => print(problem),
+  }
+  show("delete", http.request("DELETE", base + "/things/7", {}, ""));
+  show("patch", http.request("PATCH", base + "/things/7", {"Content-Type": "text/plain"}, "x=1"));
+  show("head", http.request("HEAD", base + "/hello", {}, ""));
+  show("wrong method", http.request("PUT", base + "/hello", {}, ""));
+
+  // Large bodies, both ways
+  def big: [string] = [];
+  for def i = 0; i < 4 * 1024 * 1024 / 16; i = i + 1 { push(big, "ab✓defghijklmn"); }
+  def sent = strings.join(big, "");
+  show("4 MB up", http.post(base + "/size", sent, {"Content-Type": "text/plain"}));
+  show("6 MB down", http.get(base + "/big/6291456"));
+  show("too big", http.post(base + "/size", sent + sent + sent));
+
+  // A timeout lets only its own request wait, so the fast one comes first.
+  def started = time.now();
+  def slow = tasks.spawn(def() = http.get(base + "/slow", 0.3));
+  show("fast next to slow", http.get(base + "/hello"));
+  match tasks.wait(slow) {
+    Result.Ok(r) => show("timeout", r),
+    Result.Err(problem) => print(problem),
+  }
+  print("timed out in time: " + strings.from(time.now() - started < 1.5));
+
+  // Many at once
+  def many: [tasks.Task<Result<Response, string>>] = [];
+  for def i = 0; i < 40; i = i + 1 { push(many, tasks.spawn(def() = http.get(base + "/hop/" + strings.from(i % 3)))); }
+  def landed = 0;
+  for task in many {
+    match tasks.wait(task) { Result.Ok(Result.Ok(r)) => if r.body == "landed" { landed = landed + 1; }, _ => nil }
+  }
+  print("landed: " + strings.from(landed) + " of 40");
+
+  // What goes wrong
   show("closed port", http.get("http://127.0.0.1:1/"));
-  show("closed port, post", http.post("http://127.0.0.1:1/", "x"));
   show("no host", http.get("http://no-such-host.invalid/"));
   show("not http", http.get("ftp://example.com/"));
   show("not a url", http.get("hello"));
   show("space", http.get("http://127.0.0.1/a b"));
-  show("method", http.request("get", "http://127.0.0.1:1/", {}, ""));
-  show("header", http.request("GET", "http://127.0.0.1:1/", {"Bad Name": "x"}, ""));
-  show("header value", http.request("GET", "http://127.0.0.1:1/", {"X-A": "line\r\nbreak"}, ""));
-  show("timeout below 0", http.get("http://127.0.0.1:1/", -1));
+  show("method", http.request("get", base + "/hello", {}, ""));
+  show("header", http.request("GET", base + "/hello", {"Bad Name": "x"}, ""));
+  show("header value", http.request("GET", base + "/hello", {"X-A": "line\r\nbreak"}, ""));
+  show("timeout below 0", http.get(base + "/hello", -1));
+
+  server.stop();
+  print(tasks.wait(serving));
 }
 
 main();

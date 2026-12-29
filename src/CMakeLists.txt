@@ -53,6 +53,7 @@ set(
         library.c
         library_files.c
         library_http.c
+        library_net.c
         client.c
         library_lists.c
         library_maps.c
@@ -175,6 +176,9 @@ add_executable(native_test ${CMAKE_SOURCE_DIR}/tests/native_test.c ${C_TEST_FILE
 target_include_directories(native_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
 solv_target(native_test)
 
+# Talks to solv's std.http over sockets, so it is built without solv's files
+add_executable(http_test ${CMAKE_SOURCE_DIR}/tests/http_test.c)
+
 # solv without the type checker, see tests/unchecked.c
 add_executable(solv_unchecked ${CMAKE_SOURCE_DIR}/tests/unchecked.c ${C_TEST_FILES})
 target_include_directories(solv_unchecked PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
@@ -183,6 +187,6 @@ solv_target(solv_unchecked)
 
 # Kept out of bin/, which is for solv itself
 set_target_properties(
-    solv_stress_gc gc_test type_test limit_test position_test number_test native_test solv_unchecked
+    solv_stress_gc gc_test type_test limit_test position_test number_test native_test solv_unchecked http_test
     PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}
 )

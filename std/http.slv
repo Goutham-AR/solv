@@ -1,21 +1,78 @@
-// std.http: HTTP/1.1 requests.
+// std.http: HTTP/1.1, a client and a server.
 //
-//   use std.http { Response };
+//   use std.http { Request, Response, Router };
 //   use std.http;
 //
 //   def r = http.get("https://example.com");     // Result<Response, string>
 //
-// A request lets only its own task wait. The names of the headers of a Response are in small letters.
+//   def app: Router = http.router();
+//   app.get("/users/:id", def(req: Request) -> Response = http.text(200, "user " + req.params["id"]));
+//   http.serve(app, "127.0.0.1", 8080);           // until Ctrl-C
+//
+// A request lets only its own task wait, and the server answers each connection in a task
+// of its own. The names of headers that come in, in a Request or a Response, are in small letters.
 
 use std.result { Result };
+use std.tasks { Task };
+use std.tasks;
+use std.strings;
+use std.maps;
+use std.time;
 
-// What a request gets.
+// What a handler of the server gets.
+pub struct Request {
+  method: string,
+  path: string,                // without the query, and with each %XX as what it stands for
+  params: {string: string},    // from the parts of the route such as :id
+  query: {string: string},     // from after the '?'
+  headers: {string: string},
+  body: string,
+}
+
+// What a handler gives back, and what a request gets.
 pub struct Response { status: number, headers: {string: string}, body: string }
+
+// The routes of a server, and its limits, which can be changed.
+pub struct Router {
+  max_header: number = 16384,      // bytes of the request line and headers, or it gets 431
+  max_body: number = 10485760,     // bytes of a body, or it gets 413
+  timeout: number = 30,            // seconds that a client has to send a request, or to take the answer
+  methods: [string] = [],
+  patterns: [[string]] = [],
+  handlers: [def(Request) -> Response] = [],
+}
+
+// A server that listens, from http.listen.
+pub struct Server {
+  port: number,                    // the one it listens on, which the system picks for port 0
+  app: Router,
+  listener: number,
+  stopped: bool = false,
+  idle: {number: bool} = {},       // the connections that wait for their next request
+}
 
 // ── In C ──
 
 // The client: puts the answer into `into`, or says what went wrong. The task waits meanwhile.
 def perform(method: string, url: string, headers: {string: string}, body: string, timeout: number, into: Response) -> string?;
+
+// Solv counts characters, HTTP counts bytes: these count bytes, from 0.
+def byte_count(s: string) -> number;
+def byte_slice(s: string, start: number, end: number) -> string;
+def byte_find(s: string, part: string, from: number) -> number?;
+// Each %XX as its byte, and '+' as a space if asked. nil if a % has no two hex digits after it.
+def decode(s: string, plus_is_space: bool) -> string?;
+def print_error(text: string);
+// The whole runtime error of a task that failed, with where it was.
+def failure(task: Task<Response>) -> string;
+
+// Sockets, which may become std.net. Only the task that calls one waits.
+def socket_listen(host: string, port: number, into: [number]) -> string?; // into gets the socket and its port
+def socket_accept(listener: number) -> number;                       // -1 once closed or stopped, -2 to try again
+def socket_read(socket: number, timeout: number) -> string?;         // "" at the end, nil after an error or the time
+def socket_write(socket: number, text: string, timeout: number) -> bool;
+def socket_close(socket: number);                                    // those that wait for it go on, as after an error
+def socket_cancel(socket: number);                                   // the same, but it stays open
 
 // ── The client ──
 
@@ -32,3 +89,444 @@ pub def get(url: string, timeout: number? = nil) -> Result<Response, string> = r
 
 pub def post(url: string, body: string, headers: {string: string}? = nil, timeout: number? = nil)
   -> Result<Response, string> = request("POST", url, headers or {}, body, timeout);
+
+// ── Answers ──
+
+pub def response(status: number, headers: {string: string}, body: string) -> Response =
+  Response { status: status, headers: headers, body: body };
+
+pub def text(status: number, body: string) -> Response =
+  Response { status: status, headers: {"Content-Type": "text/plain; charset=utf-8"}, body: body };
+
+def reasons: {number: string} = {
+  100: "Continue", 200: "OK", 201: "Created", 202: "Accepted", 204: "No Content",
+  301: "Moved Permanently", 302: "Found", 303: "See Other", 304: "Not Modified",
+  307: "Temporary Redirect", 308: "Permanent Redirect",
+  400: "Bad Request", 401: "Unauthorized", 403: "Forbidden", 404: "Not Found", 405: "Method Not Allowed",
+  406: "Not Acceptable", 408: "Request Timeout", 409: "Conflict", 410: "Gone", 411: "Length Required",
+  413: "Content Too Large", 415: "Unsupported Media Type", 418: "I'm a teapot", 422: "Unprocessable Content",
+  429: "Too Many Requests", 431: "Request Header Fields Too Large",
+  500: "Internal Server Error", 501: "Not Implemented", 502: "Bad Gateway", 503: "Service Unavailable",
+  504: "Gateway Timeout", 505: "HTTP Version Not Supported",
+};
+
+def refusal(status: number) -> Response = text(status, reasons[status]);
+
+// ── Routes ──
+
+// The parts of a path between the '/'.
+def parts_of(path: string) -> [string] {
+  def parts: [string] = [];
+  for part in strings.split(path, "/") { if part != "" { push(parts, part); } }
+  parts
+}
+
+pub def router() -> Router = Router {};
+
+def Router.add(self, method: string, path: string, handler: def(Request) -> Response)
+  needs strings.slice(path, 0, 1) == "/" {
+  push(self.methods, method);
+  push(self.patterns, parts_of(path));
+  push(self.handlers, handler);
+}
+
+// A part of the path such as :id matches any one part, which the handler finds in params.
+pub def Router.get(self, path: string, handler: def(Request) -> Response) { self.add("GET", path, handler); }
+pub def Router.post(self, path: string, handler: def(Request) -> Response) { self.add("POST", path, handler); }
+pub def Router.put(self, path: string, handler: def(Request) -> Response) { self.add("PUT", path, handler); }
+pub def Router.delete(self, path: string, handler: def(Request) -> Response) { self.add("DELETE", path, handler); }
+pub def Router.patch(self, path: string, handler: def(Request) -> Response) { self.add("PATCH", path, handler); }
+
+// The params of a path whose decoded parts fit a pattern, or nil.
+def fit(pattern: [string], parts: [string]) -> {string: string}? {
+  if len(pattern) != len(parts) { return nil; }
+  def params: {string: string} = {};
+  for def i = 0; i < len(pattern); i = i + 1 {
+    def part = pattern[i];
+    if strings.slice(part, 0, 1) == ":" { params[strings.slice(part, 1, len(part))] = parts[i]; }
+    else if part != parts[i] { return nil; }
+  }
+  params
+}
+
+// Runs a handler in a task of its own, so that a runtime error in it is a 500 and the server goes on.
+def run(handler: def(Request) -> Response, request: Request) -> Response {
+  def task: Task<Response> = tasks.spawn(def() = handler(request));
+  match tasks.wait(task) {
+    Result.Ok(response) => response,
+    Result.Err(_) => {
+      print_error("http: " + request.method + " " + request.path + " failed with a runtime error:\n" + failure(task));
+      refusal(500)
+    },
+  }
+}
+
+// What the router answers, and the parts of the path, which are decoded.
+def Router.answer(self, request: Request, parts: [string]) -> Response {
+  def allowed: [string] = [];
+  for def i = 0; i < len(self.methods); i = i + 1 {
+    def params = fit(self.patterns[i], parts);
+    if params == nil { continue; }
+    def method = self.methods[i];
+    if method == request.method or (request.method == "HEAD" and method == "GET") {
+      request.params = params;
+      return run(self.handlers[i], request);
+    }
+    if strings.find(" " + strings.join(allowed, " ") + " ", " " + method + " ") == nil { push(allowed, method); }
+  }
+  if len(allowed) == 0 { return refusal(404); }
+  def refused = refusal(405);
+  refused.headers["Allow"] = strings.join(allowed, ", ");
+  refused
+}
+
+// ── Reading requests ──
+
+// The bytes that came on a connection and haven't been used yet.
+struct Reader { socket: number, timeout: number, buffer: string = "" }
+
+// Reads more. false at the end, after an error or when the time is up.
+def Reader.more(self) -> bool {
+  def got = socket_read(self.socket, self.timeout);
+  if got == nil or got == "" { return false; }
+  self.buffer = self.buffer + got;
+  true
+}
+
+// The next `count` bytes, or nil if the connection ends first.
+def Reader.take(self, count: number) -> string? {
+  def have = byte_count(self.buffer);
+  if have < count {
+    // In pieces, as adding each one to all before it would copy it all again.
+    def pieces = [self.buffer];
+    while have < count {
+      def got = socket_read(self.socket, self.timeout);
+      if got == nil or got == "" { return nil; }
+      push(pieces, got);
+      have = have + byte_count(got);
+    }
+    self.buffer = strings.join(pieces, "");
+  }
+  def taken = byte_slice(self.buffer, 0, count);
+  self.buffer = byte_slice(self.buffer, count, have);
+  taken
+}
+
+enum Line { Got(text: string), TooLong, Ended }
+
+// The next line, without its "\r\n".
+def Reader.line(self, longest: number) -> Line {
+  def searched = 0;
+  while true {
+    def end = byte_find(self.buffer, "\r\n", searched);
+    if end != nil {
+      def text = byte_slice(self.buffer, 0, end);
+      self.buffer = byte_slice(self.buffer, end + 2, byte_count(self.buffer));
+      return Line.Got(text);
+    }
+    searched = byte_count(self.buffer) - 1;
+    if searched > longest { return Line.TooLong; }
+    if searched < 0 { searched = 0; }
+    if !self.more() { return Line.Ended; }
+  }
+}
+
+// What came on a connection: a request, a status to refuse it with, or nothing more.
+// `old` is for HTTP/1.0, which keeps a connection only when the answer says so.
+enum Next { Ready(request: Request, parts: [string], keep: bool, old: bool), Refused(status: number), Gone }
+
+def decimal_digits = "0123456789";
+def hex_digits = "0123456789abcdef";
+
+// A whole number in these digits, or nil. At most 15 of them, so that it is exact.
+def whole(text: string, digits: string) -> number? {
+  if text == "" or len(text) > 15 { return nil; }
+  def base = len(digits);
+  def n = 0;
+  for def i = 0; i < len(text); i = i + 1 {
+    def digit = strings.find(digits, strings.lower(strings.slice(text, i, i + 1)));
+    if digit == nil { return nil; }
+    n = n * base + digit;
+  }
+  n
+}
+
+// Whether a method is a word of capital letters.
+def is_method(text: string) -> bool {
+  if text == "" or len(text) > 20 { return false; }
+  for def i = 0; i < len(text); i = i + 1 {
+    if strings.find("ABCDEFGHIJKLMNOPQRSTUVWXYZ", strings.slice(text, i, i + 1)) == nil { return false; }
+  }
+  true
+}
+
+// Whether a list of words, as in a header such as Connection, has this one, in any case.
+def has_word(list: string, word: string) -> bool {
+  for part in strings.split(list, ",") { if strings.lower(strings.trim(part)) == word { return true; } }
+  false
+}
+
+// The headers of a request, or nil if one of them is wrong.
+def read_headers(lines: [string]) -> {string: string}? {
+  def headers: {string: string} = {};
+  for def i = 1; i < len(lines); i = i + 1 {
+    def line = lines[i];
+    def colon = strings.find(line, ":");
+    if colon == nil or colon == 0 { return nil; }
+    def name = strings.lower(strings.slice(line, 0, colon));
+    // No space before the ':', and no line that goes on from the one before it
+    if strings.find(name, " ") != nil or strings.find(name, "\t") != nil { return nil; }
+    def value = strings.trim(strings.slice(line, colon + 1, len(line)));
+    if has(headers, name) {
+      if name == "content-length" or name == "host" { return nil; }
+      headers[name] = headers[name] + ", " + value;
+    } else {
+      headers[name] = value;
+    }
+  }
+  headers
+}
+
+// The query of a URL, or nil if it has a % that is wrong.
+def read_query(text: string) -> {string: string}? {
+  def query: {string: string} = {};
+  for pair in strings.split(text, "&") {
+    if pair == "" { continue; }
+    def equals = strings.find(pair, "=");
+    def name = if equals == nil { pair } else { strings.slice(pair, 0, equals) };
+    def value = if equals == nil { "" } else { strings.slice(pair, equals + 1, len(pair)) };
+    def decoded_name = decode(name, true);
+    def decoded_value = decode(value, true);
+    if decoded_name == nil or decoded_value == nil { return nil; }
+    query[decoded_name] = decoded_value;
+  }
+  query
+}
+
+// The body in chunks, after the headers, or a status to refuse it with.
+def read_chunks(reader: Reader, app: Router) -> Result<string, number> {
+  def pieces: [string] = [];
+  def total = 0;
+  while true {
+    def size_line = match reader.line(1024) {
+      Line.Got(text) => text,
+      Line.TooLong => { return Result.Err(400); },
+      Line.Ended => { return Result.Err(0); },
+    };
+    def semicolon = strings.find(size_line, ";");
+    if semicolon != nil { size_line = strings.slice(size_line, 0, semicolon); }
+    def size = whole(strings.trim(size_line), hex_digits);
+    if size == nil { return Result.Err(400); }
+    if size == 0 { break; }
+    total = total + size;
+    if total > app.max_body { return Result.Err(413); }
+    def data = reader.take(size);
+    if data == nil { return Result.Err(0); }
+    push(pieces, data);
+    def end = reader.take(2);
+    if end == nil { return Result.Err(0); }
+    if end != "\r\n" { return Result.Err(400); }
+  }
+  // Trailers, which are left out
+  def trailers = 0;
+  while true {
+    def line = match reader.line(app.max_header) {
+      Line.Got(text) => text,
+      Line.TooLong => { return Result.Err(431); },
+      Line.Ended => { return Result.Err(0); },
+    };
+    if line == "" { break; }
+    trailers = trailers + byte_count(line);
+    if trailers > app.max_header { return Result.Err(431); }
+  }
+  Result.Ok(strings.join(pieces, ""))
+}
+
+// Reads the next request of a connection.
+def read_request(reader: Reader, app: Router) -> Next {
+  // The request line and the headers, up to the empty line
+  def searched = 0;
+  def end: number? = nil;
+  while true {
+    end = byte_find(reader.buffer, "\r\n\r\n", searched);
+    if end != nil { break; }
+    def have = byte_count(reader.buffer);
+    if have > app.max_header { return Next.Refused(431); }
+    searched = if have > 3 { have - 3 } else { 0 };
+    if !reader.more() { return Next.Gone; }
+  }
+  if end == nil { return Next.Gone; }
+  if end + 4 > app.max_header { return Next.Refused(431); }
+  def head = byte_slice(reader.buffer, 0, end);
+  reader.buffer = byte_slice(reader.buffer, end + 4, byte_count(reader.buffer));
+  def lines = strings.split(head, "\r\n");
+
+  def words = strings.split(lines[0], " ");
+  if len(words) != 3 or !is_method(words[0]) { return Next.Refused(400); }
+  def method = words[0];
+  def target = words[1];
+  def version = words[2];
+  if version != "HTTP/1.1" and version != "HTTP/1.0" {
+    return Next.Refused(if strings.slice(version, 0, 5) == "HTTP/" { 505 } else { 400 });
+  }
+  // A whole URL, as a proxy gets it, is taken without its start.
+  if strings.slice(target, 0, 7) == "http://" or strings.slice(target, 0, 8) == "https://" {
+    def rest = strings.slice(target, if strings.slice(target, 4, 5) == "s" { 8 } else { 7 }, len(target));
+    def slash = strings.find(rest, "/");
+    target = if slash == nil { "/" } else { strings.slice(rest, slash, len(rest)) };
+  }
+  if strings.slice(target, 0, 1) != "/" { return Next.Refused(400); }
+
+  def headers = read_headers(lines);
+  if headers == nil { return Next.Refused(400); }
+  if version == "HTTP/1.1" and !has(headers, "host") { return Next.Refused(400); }
+
+  def question = strings.find(target, "?");
+  def raw_path = if question == nil { target } else { strings.slice(target, 0, question) };
+  def query = read_query(if question == nil { "" } else { strings.slice(target, question + 1, len(target)) });
+  def path = decode(raw_path, false);
+  if query == nil or path == nil { return Next.Refused(400); }
+  def parts: [string] = [];
+  for part in parts_of(raw_path) {
+    def decoded = decode(part, false);
+    if decoded == nil { return Next.Refused(400); }
+    push(parts, decoded);
+  }
+
+  def connection = if has(headers, "connection") { headers["connection"] } else { "" };
+  def keep = if version == "HTTP/1.1" { !has_word(connection, "close") } else { has_word(connection, "keep-alive") };
+  def request = Request { method: method, path: path, params: {}, query: query, headers: headers, body: "" };
+
+  // The body
+  def chunked = has(headers, "transfer-encoding");
+  if chunked and has(headers, "content-length") { return Next.Refused(400); }
+  if chunked and strings.lower(headers["transfer-encoding"]) != "chunked" { return Next.Refused(501); }
+  def length = 0;
+  if has(headers, "content-length") {
+    def given = whole(headers["content-length"], decimal_digits);
+    if given == nil { return Next.Refused(400); }
+    length = given;
+    if length > app.max_body { return Next.Refused(413); }
+  }
+  if (chunked or length > 0) and has(headers, "expect") and strings.lower(headers["expect"]) == "100-continue" {
+    if !socket_write(reader.socket, "HTTP/1.1 100 Continue\r\n\r\n", app.timeout) { return Next.Gone; }
+  }
+  if chunked {
+    match read_chunks(reader, app) {
+      Result.Ok(body) => { request.body = body; },
+      Result.Err(status) => { return if status == 0 { Next.Gone } else { Next.Refused(status) }; },
+    }
+  } else if length > 0 {
+    def body = reader.take(length);
+    if body == nil { return Next.Gone; }
+    request.body = body;
+  }
+  Next.Ready(request, parts, keep, version == "HTTP/1.0")
+}
+
+// ── Writing answers ──
+
+// Whether a header can be sent as it is: no line break, and a name without space or ':'.
+def fit_to_send(name: string, value: string) -> bool {
+  if name == "" { return false; }
+  for c in ["\r", "\n", ":", " ", "\t"] { if strings.find(name, c) != nil { return false; } }
+  strings.find(value, "\r") == nil and strings.find(value, "\n") == nil
+}
+
+// The answer as it is sent, or nil if it can't be.
+def written(response: Response, method: string, keep: bool, old: bool) -> string? {
+  def status = response.status;
+  if status < 100 or status > 999 or status != status - status % 1 { return nil; }
+  def reason = if has(reasons, status) { reasons[status] } else { "" };
+  def head = "HTTP/1.1 " + strings.from(status) + " " + reason + "\r\n";
+  for name in response.headers {
+    def value = response.headers[name];
+    if !fit_to_send(name, value) { return nil; }
+    def lower = strings.lower(name);
+    if lower != "content-length" and lower != "connection" and lower != "transfer-encoding" {
+      head = head + name + ": " + value + "\r\n";
+    }
+  }
+  def bodiless = status < 200 or status == 204 or status == 304;
+  if !bodiless { head = head + "Content-Length: " + strings.from(byte_count(response.body)) + "\r\n"; }
+  if !keep { head = head + "Connection: close\r\n"; } else if old { head = head + "Connection: keep-alive\r\n"; }
+  head = head + "\r\n";
+  if bodiless or method == "HEAD" { return head; }
+  head + response.body
+}
+
+// ── The server ──
+
+// Listens on a host and port, without answering yet: see Server.serve. Port 0 lets the system pick one.
+pub def listen(app: Router, host: string, port: number) -> Result<Server, string> {
+  def got: [number] = [];
+  def problem = socket_listen(host, port, got);
+  if problem != nil { return Result.Err(problem); }
+  Result.Ok(Server { port: got[1], app: app, listener: got[0] })
+}
+
+// Listens and answers until Ctrl-C.
+pub def serve(app: Router, host: string, port: number) -> Result<nil, string> = match listen(app, host, port) {
+  Result.Ok(server) => server.serve(),
+  Result.Err(problem) => Result.Err(problem),
+};
+
+// Answers until stop() or Ctrl-C, each connection in a task of its own. Answers that have
+// begun are given before the connections close.
+pub def Server.serve(self) -> Result<nil, string> {
+  while !self.stopped {
+    def socket = socket_accept(self.listener);
+    if socket == -2 {          // as with too many open files, which may close soon
+      time.sleep(0.05);
+      continue;
+    }
+    if socket < 0 { break; }
+    tasks.spawn(def() { self.connection(socket); });
+  }
+  self.stop();
+  Result.Ok(nil)
+}
+
+// Stops listening. Connections that wait for a request close, and the others after their answer.
+pub def Server.stop(self) {
+  if self.stopped { return; }
+  self.stopped = true;
+  socket_close(self.listener);
+  for socket in maps.keys(self.idle) { socket_cancel(socket); }
+}
+
+def Server.connection(self, socket: number) {
+  def reader = Reader { socket: socket, timeout: self.app.timeout };
+  def keep = true;
+  while keep and !self.stopped {
+    if reader.buffer == "" { self.idle[socket] = true; }
+    def next = read_request(reader, self.app);
+    maps.remove(self.idle, socket);
+    def answer: Response = refusal(500);
+    def method = "GET";
+    def path = "";
+    def old = false;
+    match next {
+      Next.Ready(request, parts, keep_alive, is_old) => {
+        old = is_old;
+        answer = self.app.answer(request, parts);
+        method = request.method;
+        path = request.path;
+        keep = keep_alive;
+      },
+      Next.Refused(status) => {
+        answer = refusal(status);
+        keep = false;
+      },
+      Next.Gone => { break; },
+    }
+    if self.stopped { keep = false; }
+    def text = written(answer, method, keep, old);
+    if text == nil {
+      print_error("http: the answer to " + method + " " + path + " can't be sent: it needs a status from 100 to 999, and headers without line breaks, and without spaces or ':' in their names\n");
+      text = written(refusal(500), method, keep, old);
+    }
+    if text == nil or !socket_write(socket, text, self.app.timeout) { break; }
+  }
+  socket_close(socket);
+}

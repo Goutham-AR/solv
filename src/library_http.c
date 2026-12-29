@@ -7,8 +7,9 @@
 #include <string.h>
 
 /*
- * The parts of std.http that are written in C: requests, which go to client.c. The rest of it
- * is std/http.slv.
+ * The parts of std.http that are written in C: requests, which go to client.c, and what Solv
+ * can't do itself with the bytes of a string. The rest of it is std/http.slv, and the sockets
+ * of the server are in library_net.c.
  */
 
 /* ── The client, as a source of the tasks ── */
@@ -220,7 +221,124 @@ static bool http_perform(VM* vm, const Value* args, Value* result) {
     return tasks_wait_source(vm, args[5]);
 }
 
+/* ── Bytes ── */
+
+/* Solv counts characters, and HTTP counts bytes. These count bytes, from 0. */
+
+static bool need_position(VM* vm, const char* function, Value value, double* into) {
+    if (!need_number(vm, function, value) || !need_whole(vm, function, "the position", AS_NUMBER(value))) return false;
+    *into = AS_NUMBER(value);
+    return true;
+}
+
+/* byte_count(s) -> number */
+static bool http_byte_count(VM* vm, const Value* args, Value* result) {
+    if (!need_string(vm, "http.byte_count", args[0])) return false;
+    *result = NUMBER_VAL(AS_STRING(args[0])->length);
+    return true;
+}
+
+/* byte_slice(s, start, end) -> string: clamped to the string. */
+static bool http_byte_slice(VM* vm, const Value* args, Value* result) {
+    double start, end;
+    if (!need_string(vm, "http.byte_slice", args[0]) || !need_position(vm, "http.byte_slice", args[1], &start) ||
+        !need_position(vm, "http.byte_slice", args[2], &end))
+        return false;
+    const ObjString* text = AS_STRING(args[0]);
+    if (start < 0) start = 0;
+    if (end > text->length) end = text->length;
+    if (end < start) end = start;
+    if (start == 0 && end == text->length) *result = args[0];
+    else                                   *result = string_value(vm, text->chars + (int)start, (int)(end - start));
+    return true;
+}
+
+/* byte_find(s, part, from) -> number?: where part is first, from `from` on, or nil. */
+static bool http_byte_find(VM* vm, const Value* args, Value* result) {
+    double from;
+    if (!need_string(vm, "http.byte_find", args[0]) || !need_string(vm, "http.byte_find", args[1]) ||
+        !need_position(vm, "http.byte_find", args[2], &from))
+        return false;
+    const ObjString* text = AS_STRING(args[0]);
+    const ObjString* part = AS_STRING(args[1]);
+    *result               = NIL_VAL;
+    if (from < 0) from = 0;
+    if (part->length == 0 || from + part->length > text->length) return true;
+    const char* end = text->chars + text->length - part->length;
+    for (const char* at = text->chars + (int)from; at <= end; at++) {
+        at = memchr(at, part->chars[0], (size_t)(end - at) + 1);
+        if (at == NULL) break;
+        if (memcmp(at, part->chars, (size_t)part->length) == 0) {
+            *result = NUMBER_VAL((double)(at - text->chars));
+            break;
+        }
+    }
+    return true;
+}
+
+static int hex_value(char c) {
+    if (c >= '0' && c <= '9') return c - '0';
+    if (c >= 'a' && c <= 'f') return c - 'a' + 10;
+    if (c >= 'A' && c <= 'F') return c - 'A' + 10;
+    return -1;
+}
+
+/* decode(s, plus_is_space) -> string?: with each %XX as its byte, and '+' as a space if asked. nil if a % isn't followed by two hex digits. */
+static bool http_decode(VM* vm, const Value* args, Value* result) {
+    if (!need_string(vm, "http.decode", args[0])) return false;
+    const ObjString* text      = AS_STRING(args[0]);
+    bool             plus      = IS_BOOL(args[1]) && AS_BOOL(args[1]);
+    if (memchr(text->chars, '%', (size_t)text->length) == NULL && (!plus || memchr(text->chars, '+', (size_t)text->length) == NULL)) {
+        *result = args[0];
+        return true;
+    }
+    char* decoded = malloc((size_t)text->length + 1);
+    if (decoded == NULL) return vm_error(vm, "http.decode: no memory left");
+    int length = 0;
+    for (int i = 0; i < text->length; i++) {
+        char c = text->chars[i];
+        if (c == '+' && plus) {
+            decoded[length++] = ' ';
+        } else if (c == '%') {
+            int high = i + 2 < text->length ? hex_value(text->chars[i + 1]) : -1;
+            int low  = high >= 0 ? hex_value(text->chars[i + 2]) : -1;
+            if (low < 0) {
+                free(decoded);
+                *result = NIL_VAL;
+                return true;
+            }
+            decoded[length++] = (char)(high * 16 + low);
+            i += 2;
+        } else {
+            decoded[length++] = c;
+        }
+    }
+    *result = string_value(vm, decoded, length);
+    free(decoded);
+    return true;
+}
+
+/* print_error(text): on stderr, where runtime errors go. */
+static bool http_print_error(VM* vm, const Value* args, Value* result) {
+    if (!need_string(vm, "http.print_error", args[0])) return false;
+    fflush(stdout);
+    fwrite(AS_CSTRING(args[0]), 1, (size_t)AS_STRING(args[0])->length, stderr);
+    fflush(stderr);
+    *result = NIL_VAL;
+    return true;
+}
+
+/* failure(task) -> string: the whole runtime error of a task that failed, with its stack trace. */
+static bool http_failure(VM* vm, const Value* args, Value* result) {
+    if (!need_task(vm, "http.failure", args[0])) return false;
+    const ObjTask* task = AS_TASK(args[0]);
+    if (task->state != TASK_FAILED || task->error == NULL) *result = string_value(vm, "", 0);
+    else                                                   *result = string_value(vm, task->error, (int)task->error_length);
+    return true;
+}
+
 const LibraryFunction http_functions[] = {
-    {"perform", http_perform},
-    {NULL, NULL},
+    {"perform", http_perform},         {"byte_count", http_byte_count}, {"byte_slice", http_byte_slice},
+    {"byte_find", http_byte_find},     {"decode", http_decode},         {"print_error", http_print_error},
+    {"failure", http_failure},         {NULL, NULL},
 };

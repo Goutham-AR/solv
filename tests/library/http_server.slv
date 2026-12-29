@@ -1,0 +1,113 @@
+// std.http: what the router and the server make of requests.
+use std.http { Request, Response, Router, Server };
+use std.http;
+use std.maps;
+use std.result { Result };
+use std.strings;
+use std.tasks;
+
+def describe(req: Request) -> string {
+  def parts = [req.method, req.path];
+  for name in req.params { push(parts, ":" + name + "=" + req.params[name]); }
+  for name in req.query { push(parts, "?" + name + "=" + req.query[name]); }
+  push(parts, "body=" + req.body);
+  strings.join(parts, " ")
+}
+
+def app: Router = http.router();
+app.get("/", def(req: Request) -> Response = http.text(200, "root"));
+app.get("/echo", def(req: Request) -> Response = http.text(200, describe(req)));
+app.get("/users/:id", def(req: Request) -> Response = http.text(200, describe(req)));
+app.get("/users/:id/posts/:post", def(req: Request) -> Response = http.text(200, describe(req)));
+app.get("/users/me", def(req: Request) -> Response = http.text(200, "the first route that fits wins"));
+app.post("/users/:id", def(req: Request) -> Response = http.text(201, describe(req)));
+app.put("/users/:id", def(req: Request) -> Response = http.text(200, describe(req)));
+app.post("/chunks", def(req: Request) -> Response = http.text(200, strings.from(len(req.body)) + " " + strings.slice(req.body, 0, 10)));
+app.get("/fails", def(req: Request) -> Response {
+  def list = [1, 2];
+  http.text(200, strings.from(list[5]))
+});
+app.get("/bad-status", def(req: Request) -> Response = http.text(42, "?"));
+app.get("/bad-header", def(req: Request) -> Response = http.response(200, {"X-Bad": "a\r\nInjected: yes"}, "?"));
+app.get("/headers", def(req: Request) -> Response {
+  def names = maps.keys(req.headers);
+  def wanted = [];
+  for name in names { if name == "x-mixed-case" or name == "host" or name == "x-twice" { push(wanted, name); } }
+  http.text(200, strings.join(wanted, ","))
+});
+app.get("/teapot", def(req: Request) -> Response = http.response(418, {"X-Custom": "yes", "Content-Length": "999"}, "short and stout"));
+app.get("/unknown-status", def(req: Request) -> Response = http.text(299, "fine"));
+
+def base = "";
+def port = "";
+
+def show(what: string, r: Result<Response, string>) = match r {
+  Result.Ok(response) => print(what + ": " + strings.from(response.status) + " " + response.body),
+  Result.Err(problem) => print(what + ": Err " + strings.replace(problem, port, "PORT")),
+};
+
+def main() {
+  def server = match http.listen(app, "127.0.0.1", 0) {
+    Result.Ok(s) => s,
+    Result.Err(problem) => { print(problem); return; },
+  };
+  def serving = tasks.spawn(def() = server.serve());
+  port = strings.from(server.port);
+  base = "http://127.0.0.1:" + port;
+
+  show("root", http.get(base + "/"));
+  show("root again", http.get(base));
+  show("query", http.get(base + "/echo?a=1&b=two+words&c=%C3%A9%26&flag&=x&a=last"));
+  show("param", http.get(base + "/users/42"));
+  show("params", http.get(base + "/users/42/posts/hello%20world?sort=new"));
+  show("order", http.get(base + "/users/me"));
+  show("slashes", http.get(base + "//users///7/"));
+  show("post", http.post(base + "/users/9", "name=a"));
+  show("put", http.request("PUT", base + "/users/9", {}, "{}"));
+  match http.request("DELETE", base + "/users/9", {}, "") {
+    Result.Ok(r) => print("405: " + strings.from(r.status) + " " + r.body + ", allow: " + r.headers["allow"]),
+    Result.Err(problem) => print(problem),
+  }
+  show("404", http.get(base + "/users"));
+  show("bad %", http.get(base + "/users/%zz"));
+  show("bad % in query", http.get(base + "/echo?a=%4"));
+  show("headers", http.request("GET", base + "/headers", {"X-Mixed-Case": "1", "x-twice": "a"}, ""));
+  def chunked: [string] = [];
+  for def i = 0; i < 20000; i = i + 1 { push(chunked, "chunk" + strings.from(i % 10)); }
+  show("chunked", http.request("POST", base + "/chunks", {"Transfer-Encoding": "chunked"}, strings.join(chunked, "")));
+  show("empty chunked", http.request("POST", base + "/chunks", {"Transfer-Encoding": "chunked"}, ""));
+  show("a handler that fails", http.get(base + "/fails"));
+  show("the server goes on", http.get(base + "/"));
+  show("bad status", http.get(base + "/bad-status"));
+  show("bad header", http.get(base + "/bad-header"));
+  match http.get(base + "/teapot") {
+    Result.Ok(r) => print("teapot: " + strings.from(r.status) + " " + r.headers["x-custom"] + " " + r.headers["content-length"] + " " + r.body),
+    Result.Err(problem) => print(problem),
+  }
+  show("unknown status", http.get(base + "/unknown-status"));
+
+  // Limits, which can be changed
+  app.max_body = 10;
+  show("body at the limit", http.post(base + "/users/1", "0123456789"));
+  show("body over the limit", http.post(base + "/users/1", "0123456789+"));
+  show("chunked over the limit", http.request("POST", base + "/chunks", {"Transfer-Encoding": "chunked"}, "0123456789+"));
+  app.max_header = 300;
+  show("headers over the limit", http.request("GET", base + "/", {"X-Long": strings.replace("..............................", ".", "0123456789")}, ""));
+  show("headers under it", http.request("GET", base + "/", {"X-Short": "1"}, ""));
+
+  // Another server on the same port can't listen.
+  match http.listen(app, "127.0.0.1", server.port) {
+    Result.Ok(_) => print("listened twice"),
+    Result.Err(problem) => print(strings.replace(problem, strings.from(server.port), "PORT")),
+  }
+  match http.listen(app, "no-such-host.invalid", 0) {
+    Result.Ok(_) => print("listened on nothing"),
+    Result.Err(problem) => print(problem),
+  }
+
+  server.stop();
+  print(tasks.wait(serving));
+  show("after stop", http.get(base + "/", 1));
+}
+
+main();

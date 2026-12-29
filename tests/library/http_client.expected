@@ -4,15 +4,37 @@ http_client.slv: no type errors
 --- exit 0
 === run
 --- stdout
+get: 200 hello
+404 is Ok: 404 not here
+500 is Ok: 500 broken
+no route: 404 Not Found
+three redirects: 200 landed, headers of the last: content-type content-length
+ten redirects: 200 landed
+endless redirects: Err BASE/loop redirects more than 10 times
+redirect to ftp: Err BASE/away redirects to a URL that doesn't start with http:// or https://
+put: 200 PUT héllo ✓
+seen: x-one=1;x-two=two words;x-empty=
+set-thing: a, content-length: 14
+delete: 204 
+patch: 200 patched 7 x=1
+head: 200 
+wrong method: 405 Method Not Allowed
+4 MB up: 200 3670016
+6 MB down: 200 0123456789abcdef0123... (6291456 characters)
+too big: 413 Content Too Large
+fast next to slow: 200 hello
+timeout: Err BASE/slow did not answer within 0.3 seconds
+timed out in time: True
+landed: 40 of 40
 closed port: Err could not reach 127.0.0.1:1: connection refused
-closed port, post: Err could not reach 127.0.0.1:1: connection refused
 no host: Err could not find the address of no-such-host.invalid
 not http: Err can't fetch ftp://example.com/: only URLs that start with http:// or https:// work
 not a url: Err can't fetch hello: only URLs that start with http:// or https:// work
 space: Err "http://127.0.0.1/a b" isn't a URL: it can't have spaces or line breaks in it
 method: Err get isn't a method of HTTP, such as GET or POST
-header: Err can't send the header "Bad Name" to http://127.0.0.1:1/: a name can't be empty or have a space, ':' or a line break in it
-header value: Err can't send the header "X-A" to http://127.0.0.1:1/: its value has a line break in it
-timeout below 0: Err the timeout of a request to http://127.0.0.1:1/ can't be below 0 seconds
+header: Err can't send the header "Bad Name" to BASE/hello: a name can't be empty or have a space, ':' or a line break in it
+header value: Err can't send the header "X-A" to BASE/hello: its value has a line break in it
+timeout below 0: Err the timeout of a request to BASE/hello can't be below 0 seconds
+Result.Ok(Result.Ok(Nil))
 --- stderr
 --- exit 0
