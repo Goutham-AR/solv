@@ -35,3 +35,17 @@ add_test(NAME limits COMMAND limit_test)
 add_test(NAME positions COMMAND position_test)
 add_test(NAME numbers COMMAND number_test)
 add_test(NAME natives COMMAND native_test)
+
+# src/events.c has one half for kqueue and one for epoll, and a build only compiles the
+# half of its own system. zig cc has the headers of both, so both halves are compiled
+# here, with no warning allowed. Without zig, there is no such test.
+find_program(ZIG zig)
+if(ZIG)
+    foreach(target x86_64-linux-gnu aarch64-macos)
+        add_test(
+            NAME events_${target}
+            COMMAND ${ZIG} cc -target ${target} -std=c11 -Wall -Wextra -Wpedantic -Werror
+                    -c ${CMAKE_CURRENT_SOURCE_DIR}/src/events.c -o ${CMAKE_CURRENT_BINARY_DIR}/events_${target}.o
+        )
+    endforeach()
+endif()

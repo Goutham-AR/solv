@@ -6,12 +6,12 @@
 #include <limits.h>
 #include <math.h>
 #include <sys/stat.h>
+#include <time.h>
 #include <unistd.h>
 
 #if defined(__APPLE__) || defined(__FreeBSD__) || defined(__OpenBSD__) || defined(__NetBSD__)
 #define USE_KQUEUE 1
 #include <sys/event.h>
-#include <time.h>
 #elif defined(__linux__)
 #define USE_EPOLL 1
 #include <sys/epoll.h>
