@@ -1,0 +1,28 @@
+// std.http: requests that go wrong, which need no server. Those that reach one are tested
+// with std.http's own server.
+use std.http { Response };
+use std.http;
+use std.result { Result };
+use std.strings;
+
+def show(what: string, r: Result<Response, string>) {
+  match r {
+    Result.Ok(response) => print(what + ": " + strings.from(response.status) + " " + response.body),
+    Result.Err(problem) => print(what + ": Err " + problem),
+  }
+}
+
+def main() {
+  show("closed port", http.get("http://127.0.0.1:1/"));
+  show("closed port, post", http.post("http://127.0.0.1:1/", "x"));
+  show("no host", http.get("http://no-such-host.invalid/"));
+  show("not http", http.get("ftp://example.com/"));
+  show("not a url", http.get("hello"));
+  show("space", http.get("http://127.0.0.1/a b"));
+  show("method", http.request("get", "http://127.0.0.1:1/", {}, ""));
+  show("header", http.request("GET", "http://127.0.0.1:1/", {"Bad Name": "x"}, ""));
+  show("header value", http.request("GET", "http://127.0.0.1:1/", {"X-A": "line\r\nbreak"}, ""));
+  show("timeout below 0", http.get("http://127.0.0.1:1/", -1));
+}
+
+main();

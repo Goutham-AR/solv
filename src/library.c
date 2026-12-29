@@ -18,6 +18,7 @@ typedef struct {
 /* The modules that have functions in C, which end with one whose name is NULL. */
 static const LibraryModule modules[] = {
     {"files", files_functions},
+    {"http", http_functions},
     {"lists", lists_functions},
     {"maps", maps_functions},
     {"math", math_functions},

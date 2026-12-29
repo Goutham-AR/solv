@@ -21,7 +21,18 @@ if dog != nil { print(dog.greet("Hello")); }    // Hello, Rex
 
 ## Building and running
 
-It needs CMake and a C11 compiler.
+It needs CMake, a C11 compiler and the headers of libcurl, which std.http makes its requests
+with. macOS has them already. On Linux:
+
+```sh
+sudo apt install libcurl4-openssl-dev    # Debian, Ubuntu
+sudo dnf install libcurl-devel           # Fedora, RHEL
+sudo pacman -S curl                      # Arch
+sudo apk add curl-dev                    # Alpine
+```
+
+libcurl is loaded only when a program makes its first request, so other programs don't wait
+for it, and a machine without it runs every program that doesn't make requests.
 
 ```sh
 cmake -S . -B build && cmake --build build
@@ -284,6 +295,7 @@ value. Positions count characters, as `len` does, and have to be whole numbers.
   comes after the file name; `exit(code)`.
 - **std.time**: `now()`, seconds since 1970; `sleep(seconds)`.
 - **std.tasks**: lightweight tasks on one thread, see below.
+- **std.http**: requests, see below.
 
 [examples/library](examples/library) reads names from a file, and sorts and counts them.
 
@@ -316,6 +328,24 @@ for n in c { print(n); }                               // until it is closed and
 - Reading and writing files still stops every task while it lasts.
 
 [examples/tasks.slv](examples/tasks.slv) runs three slow jobs at the same time.
+
+### HTTP
+
+```
+use std.http { Response };
+use std.http;
+
+def r = http.get("https://example.com");                  // Result<Response, string>
+def p = http.post("http://localhost:8080/users", "name=a", {"Content-Type": "text/plain"});
+```
+
+- `get(url)`, `post(url, body, headers)` and `request(method, url, headers, body)` give
+  `Result<Response, string>`, and take a timeout in seconds as the last argument, which can be
+  left out. A request lets only its own task wait. They follow up to 10 redirects, and take
+  `http://` and `https://`. An answer such as 404 or 500 is still Ok; Err is for an answer that
+  never came, such as `could not reach localhost:9999: connection refused`.
+- `struct Response { status: number, headers: {string: string}, body: string }`. The names of
+  its headers are in small letters, and two with the same name are joined with `", "`.
 
 ## The REPL
 

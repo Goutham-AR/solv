@@ -1,0 +1,18 @@
+--- stdout
+http_client.slv: no type errors
+--- stderr
+--- exit 0
+=== run
+--- stdout
+closed port: Err could not reach 127.0.0.1:1: connection refused
+closed port, post: Err could not reach 127.0.0.1:1: connection refused
+no host: Err could not find the address of no-such-host.invalid
+not http: Err can't fetch ftp://example.com/: only URLs that start with http:// or https:// work
+not a url: Err can't fetch hello: only URLs that start with http:// or https:// work
+space: Err "http://127.0.0.1/a b" isn't a URL: it can't have spaces or line breaks in it
+method: Err get isn't a method of HTTP, such as GET or POST
+header: Err can't send the header "Bad Name" to http://127.0.0.1:1/: a name can't be empty or have a space, ':' or a line break in it
+header value: Err can't send the header "X-A" to http://127.0.0.1:1/: its value has a line break in it
+timeout below 0: Err the timeout of a request to http://127.0.0.1:1/ can't be below 0 seconds
+--- stderr
+--- exit 0

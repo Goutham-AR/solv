@@ -52,6 +52,8 @@ set(
         lsp.c
         library.c
         library_files.c
+        library_http.c
+        client.c
         library_lists.c
         library_maps.c
         library_math.c
@@ -105,9 +107,31 @@ set(
         library.h
         library_parts.h
         tasks.h
+        client.h
         events.h
         input.h
 )
+
+# libcurl makes the requests of std.http. Only its headers are needed to build solv: it is
+# loaded when a program makes its first request, so that no other program waits for it to load.
+find_package(CURL REQUIRED)
+set(CURL_PATH "")
+foreach(library ${CURL_LIBRARIES})
+    get_filename_component(real ${library} REALPATH)
+    if(real MATCHES "\\.(so|dylib)(\\.[0-9]+)*$")
+        set(CURL_PATH ${real})
+        break()
+    endif()
+endforeach()
+
+# Everything that is built from SRC_FILES
+function(solv_target name)
+    target_include_directories(${name} PRIVATE ${CURL_INCLUDE_DIRS})
+    if(CURL_PATH)
+        target_compile_definitions(${name} PRIVATE SOLV_CURL_PATH="${CURL_PATH}")
+    endif()
+    target_link_libraries(${name} m ${CMAKE_DL_LIBS})
+endfunction()
 
 add_executable(
     solv
@@ -115,7 +139,7 @@ add_executable(
         ${HEADER_FILES}
 )
 
-target_link_libraries(solv m)
+solv_target(solv)
 
 # ── Tests, see also the root CMakeLists.txt ──
 
@@ -123,39 +147,39 @@ target_link_libraries(solv m)
 # to mark is gone at once and not only in some long-running program
 add_executable(solv_stress_gc ${SRC_FILES} ${HEADER_FILES})
 target_compile_definitions(solv_stress_gc PRIVATE DEBUG_STRESS_GC)
-target_link_libraries(solv_stress_gc m)
+solv_target(solv_stress_gc)
 
 set(C_TEST_FILES ${SRC_FILES})
 list(REMOVE_ITEM C_TEST_FILES main.c)
 add_executable(gc_test ${CMAKE_SOURCE_DIR}/tests/gc_test.c ${C_TEST_FILES})
 target_include_directories(gc_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
-target_link_libraries(gc_test m)
+solv_target(gc_test)
 
 add_executable(type_test ${CMAKE_SOURCE_DIR}/tests/type_test.c ${C_TEST_FILES})
 target_include_directories(type_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
-target_link_libraries(type_test m)
+solv_target(type_test)
 
 add_executable(limit_test ${CMAKE_SOURCE_DIR}/tests/limit_test.c ${C_TEST_FILES})
 target_include_directories(limit_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
-target_link_libraries(limit_test m)
+solv_target(limit_test)
 
 add_executable(position_test ${CMAKE_SOURCE_DIR}/tests/position_test.c ${C_TEST_FILES})
 target_include_directories(position_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
-target_link_libraries(position_test m)
+solv_target(position_test)
 
 add_executable(number_test ${CMAKE_SOURCE_DIR}/tests/number_test.c ${C_TEST_FILES})
 target_include_directories(number_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
-target_link_libraries(number_test m)
+solv_target(number_test)
 
 add_executable(native_test ${CMAKE_SOURCE_DIR}/tests/native_test.c ${C_TEST_FILES})
 target_include_directories(native_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
-target_link_libraries(native_test m)
+solv_target(native_test)
 
 # solv without the type checker, see tests/unchecked.c
 add_executable(solv_unchecked ${CMAKE_SOURCE_DIR}/tests/unchecked.c ${C_TEST_FILES})
 target_include_directories(solv_unchecked PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
 target_compile_definitions(solv_unchecked PRIVATE DEBUG_STRESS_GC)
-target_link_libraries(solv_unchecked m)
+solv_target(solv_unchecked)
 
 # Kept out of bin/, which is for solv itself
 set_target_properties(

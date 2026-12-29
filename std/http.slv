@@ -1,0 +1,34 @@
+// std.http: HTTP/1.1 requests.
+//
+//   use std.http { Response };
+//   use std.http;
+//
+//   def r = http.get("https://example.com");     // Result<Response, string>
+//
+// A request lets only its own task wait. The names of the headers of a Response are in small letters.
+
+use std.result { Result };
+
+// What a request gets.
+pub struct Response { status: number, headers: {string: string}, body: string }
+
+// ── In C ──
+
+// The client: puts the answer into `into`, or says what went wrong. The task waits meanwhile.
+def perform(method: string, url: string, headers: {string: string}, body: string, timeout: number, into: Response) -> string?;
+
+// ── The client ──
+
+// Sends a request, and follows redirects. A status such as 404 is still Ok. The timeout is in seconds, for all of it.
+pub def request(method: string, url: string, headers: {string: string}, body: string, timeout: number? = nil)
+  -> Result<Response, string> {
+  def response = Response { status: 0, headers: {}, body: "" };
+  def problem = perform(method, url, headers, body, timeout or 0, response);
+  if problem != nil { return Result.Err(problem); }
+  Result.Ok(response)
+}
+
+pub def get(url: string, timeout: number? = nil) -> Result<Response, string> = request("GET", url, {}, "", timeout);
+
+pub def post(url: string, body: string, headers: {string: string}? = nil, timeout: number? = nil)
+  -> Result<Response, string> = request("POST", url, headers or {}, body, timeout);
