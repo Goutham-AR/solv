@@ -396,12 +396,24 @@ static Type* call_function(Checker* c, const Node* node, const Made* made, const
     check_arguments(c, made, list, given, want);
     other_arguments(c, extra);
 
-    if (count != expected) {
+    /* Parameters at the end that can be left out, which only the standard library has, see parameters() in parser.c. */
+    int required = expected;
+    if (function != NULL) {
+        required = 0;
+        int i    = 0;
+        for (const Node* parameter = function->node->as.function.parameters.first; parameter != NULL; parameter = parameter->next, i++) {
+            if (i >= skip && parameter->as.at.length == 0) required = i - skip + 1;
+        }
+    }
+    ((Node*)node)->as.nils = (u8)(count >= required && count < expected ? expected - count : 0);
+
+    if (count > expected || count < required) {
         for (int i = 0; i < made->count; i++) quiet(made->unknowns[i]);
         Text text = {.pool = &c->pool};
         if (name != NULL) add_text(&text, "%N", name);
         else              add_text(&text, "This function");
-        add_text(&text, " takes %A ", expected);
+        if (required < expected) add_text(&text, " takes %d to %d arguments ", required, expected);
+        else                     add_text(&text, " takes %A ", expected);
         if (expected > 0) add_parameters(&text, type, skip);
         else              text.length--;
         add_text(&text, ", but gets %d here", count);

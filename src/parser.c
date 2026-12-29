@@ -980,6 +980,13 @@ static NodeList parameters(Parser* p) {
             if (p->current.type == TokenColon && is_self(&parameter->as.name))
                 error_at_current(p, "'self' can't have a type");
             parameter->as.annotation = annotation(p);
+            /* In the standard library, those at the end can be left out of a call, and are nil then. */
+            if (p->is_library && parser_match(p, TokenEqual)) {
+                parameter->as.at = p->previous;
+                parser_consume(p, TokenNil, "Expect nil after '=' of a parameter");
+            } else if (list.last != NULL && list.last->as.at.length > 0) {
+                error_at_current(p, "A parameter after one that can be left out has to be one too");
+            }
             node_list_add(&list, finish(p, parameter));
         } while (parser_match(p, TokenComma));
     }

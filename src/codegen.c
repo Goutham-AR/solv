@@ -589,12 +589,13 @@ static void or_expression(Generator* g, const Node* node) {
     jump_list_patch(g, &ends);
 }
 
-/* Pushes the arguments of a call, and returns how many there are. */
+/* Pushes the arguments of a call, with nil for those left out at the end, and returns how many there are. */
 static u8 arguments(Generator* g, const Node* node) {
     for (const Node* argument = node->as.parts.first; argument != NULL; argument = argument->next)
         expression(g, argument);
     at(g, node->last);
-    return (u8)node->as.parts.count;
+    for (int i = 0; i < node->as.nils; i++) emit_opcode(g, OP_NIL);
+    return (u8)(node->as.parts.count + node->as.nils);
 }
 
 /* Whether the field of the value `distance` below the top is known by its position, which the next instruction uses. */

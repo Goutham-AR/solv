@@ -68,7 +68,7 @@ typedef enum {
     NODE_FIELD,                /* name, annotation, at: the '=', value: the default, or NULL if there is none */
     NODE_ENUM,                 /* name, type_parameters, parts: VARIANT */
     NODE_VARIANT,              /* name, parts: a NAME for each value it holds */
-    NODE_NAME,                 /* name, annotation. A parameter, type parameter or part of a `use`, too */
+    NODE_NAME,                 /* name, annotation. A parameter, type parameter or part of a `use`, too. at: the '=' of a parameter that can be left out, see parameters() */
     NODE_USE,                  /* use */
 
     /* Types. A MISSING can be in place of any of them. Only the type checker uses them. */
@@ -129,6 +129,7 @@ struct Node {
             NodeList  type_parameters; /* a NAME for each */
             bool      has_semicolon;   /* whether a ';' ends it, which drops its value */
             bool      has_all_fields;  /* STRUCT_VALUE: whether no default is needed, which the checker finds */
+            u8        nils;            /* CALL, INVOKE: how many parameters at the end are left out and get nil, which the checker finds */
             Place     place;           /* of what `name` is in a struct or enum */
         };
         struct {
