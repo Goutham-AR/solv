@@ -5,19 +5,23 @@
 
 /*
  * Waits for files to become ready, or for some time to pass: kqueue on macOS and the BSDs,
- * epoll on Linux. The tasks use it for standard input and for time.sleep, and it takes any
- * file, such as a socket.
+ * epoll on Linux. The tasks use it for standard input, time.sleep and the sockets of std.http.
  */
 
 typedef struct {
-    int fd; /* of the kqueue or epoll, or -1 until it is needed */
+    int    fd;       /* of the kqueue or epoll, or -1 until it is needed */
+    void*  changes;  /* room for the changes and events of one wait, see events.c */
+    void*  found;
+    int    capacity; /* of both */
 } Events;
 
-/* A file to wait for, and whether it is ready. */
+/* A file to wait for, and whether it is ready. Each file is in a wait at most once. */
 typedef struct {
     int  fd;
-    bool to_write; /* or to read */
-    bool is_ready;
+    bool to_read;
+    bool to_write;
+    bool is_socket; /* so that it can't be a regular file, which is always ready, and that needs no look */
+    bool is_ready;  /* for one of them, or it has an error */
 } Watch;
 
 void events_init(Events* events);

@@ -2,6 +2,7 @@
 #define SOLV_TASKS_H
 
 #include "common.h"
+#include "events.h"
 #include "vm.h"
 
 /*
@@ -37,6 +38,8 @@ typedef enum {
     WAITS_TO_RECEIVE,
     WAITS_TO_SLEEP,
     WAITS_FOR_INPUT,
+    WAITS_FOR_FILE,   /* a socket, see tasks_wait_file() */
+    WAITS_FOR_SOURCE, /* see Source */
 } WaitKind;
 
 /* What a task that waited does when it goes on. */
@@ -48,6 +51,21 @@ typedef enum {
 } Resume;
 
 typedef struct ObjTask ObjTask;
+
+/* Why a task that waits for a file has its turn, see tasks_wait_file(). */
+typedef enum {
+    FILE_READY,     /* the file can be read or written, or has an error */
+    FILE_TIMED_OUT,
+    FILE_CLOSED,    /* by another task */
+    FILE_STOPPED,   /* by Ctrl-C, see tasks_stop_files() */
+} FileEvent;
+
+/*
+ * Tries again what a task waits to do with a file. Returns true with `result` when that is
+ * done, or false if it has to wait more, which it can't after FILE_TIMED_OUT or FILE_CLOSED.
+ * It must not run code of Solv, and can make only the object of its result.
+ */
+typedef bool (*FileAttempt)(VM* vm, ObjTask* task, FileEvent event, Value* result);
 
 /* Makes the value of the next line of input. Returns false after an error. */
 typedef bool (*LineTaker)(VM* vm, Value* result);
@@ -79,6 +97,12 @@ struct ObjTask {
     double      wakes_at;  /* WAITS_TO_SLEEP: in seconds of a clock that only goes forward */
     unsigned    sleep_order;
     LineTaker   taking;    /* WAITS_FOR_INPUT */
+    int         fd;        /* WAITS_FOR_FILE: the file, and what is waited for */
+    bool        to_write;
+    bool        stops;     /* whether tasks_stop_files() wakes it */
+    double      deadline;  /* when it times out, on the clock of wakes_at, or below 0 for never */
+    FileAttempt attempt;
+    size_t      progress;  /* for `attempt`, which keeps its value in `sending` */
     Resume      resume;
     Value       delivered;
     bool        has_delivery;
@@ -157,6 +181,49 @@ bool tasks_ask(VM* vm, LineTaker take, Value* result);
 
 /* time.sleep: the current task waits. Returns false with VM.switching set. */
 bool tasks_sleep(VM* vm, double seconds);
+
+/* ── For sockets and the HTTP client ── */
+
+/*
+ * The current task waits until `fd` can be written, or read, or `timeout` seconds have passed
+ * (never below 0), and then attempt() tries what it is for. `keep` is for attempt(), in `sending`,
+ * and `progress` starts at 0. Returns false with VM.switching set. This starts the tasks.
+ */
+bool tasks_wait_file(VM* vm, int fd, bool to_write, double timeout, bool stops, FileAttempt attempt, Value keep);
+
+/* Before `fd` is closed: the tasks that wait for it have their turn with FILE_CLOSED. */
+void tasks_file_closed(VM* vm, int fd);
+
+/* Those that wait for a file and can be stopped have their turn with FILE_STOPPED. */
+void tasks_stop_files(VM* vm);
+
+/*
+ * Something else that tasks wait for, which has files of its own, such as the HTTP client. Each
+ * wait for files takes those in. After that, ready() is called with them, and also when the
+ * time of timeout() has come. That can wake tasks with tasks_wake().
+ */
+typedef struct Source Source;
+struct Source {
+    int    (*count)(Source* self);                 /* of its files */
+    void   (*watches)(Source* self, Watch* into);  /* puts that many in */
+    double (*timeout)(Source* self);               /* seconds until it needs a turn, or below 0 for none */
+    void   (*ready)(VM* vm, Source* self, const Watch* watches);
+    bool   (*busy)(Source* self);                  /* whether it will still wake a task */
+    void   (*free)(Source* self);                  /* at the end of the program */
+    Source* next;
+};
+
+/* Adds a source. This starts the tasks. */
+void tasks_add_source(VM* vm, Source* source);
+
+/* The task that runs. This starts the tasks. */
+ObjTask* tasks_current(VM* vm);
+
+/* The current task waits until tasks_wake() wakes it. `keep` stays in `sending`. Returns false with VM.switching set. */
+bool tasks_wait_source(VM* vm, Value keep);
+
+/* A task that waits for a source goes on, and the function in C that it waited in gives `value`. */
+void tasks_wake(VM* vm, ObjTask* task, Value value);
 
 /* ── For the garbage collector and print ── */
 

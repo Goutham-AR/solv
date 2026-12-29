@@ -34,6 +34,12 @@ struct Tasks {
     bool         stopped;     /* all waited for each other, so none runs any longer */
     bool         entering;    /* they have just started, and vm_run() hasn't switched to its copy for tasks yet */
     Events       events;
+    ObjTask**    files;       /* those that wait for a file, in the order they began to */
+    int          file_count;
+    int          file_capacity;
+    Source*      sources;
+    Watch*       watches;     /* room for those of one wait */
+    int          watch_capacity;
 };
 
 typedef struct Tasks Tasks;
@@ -301,20 +307,117 @@ static Result resume(VM* vm, ObjTask* task) {
 
 /* ── Waiting ── */
 
-/* Whether standard input has something to read, or only waiting would tell. */
+/* `timeout` or `seconds`, whichever is less, where below 0 is never. */
+static double sooner(double timeout, double seconds) {
+    if (seconds < 0) return timeout;
+    return timeout < 0 || seconds < timeout ? seconds : timeout;
+}
+
+/* The seconds until `at`, and 0 if it has passed. */
+static double until(double at, double now) { return at > now ? at - now : 0; }
+
+/* Room for `count` watches. Returns false without memory. */
+static bool watch_room(Tasks* t, int count) {
+    if (count <= t->watch_capacity) return true;
+    int capacity = t->watch_capacity < 8 ? 8 : t->watch_capacity;
+    while (capacity < count) capacity *= 2;
+    Watch* watches = realloc(t->watches, sizeof(Watch) * (size_t)capacity);
+    if (watches == NULL) return false;
+    t->watches        = watches;
+    t->watch_capacity = capacity;
+    return true;
+}
+
+/* Takes the task at `i` out of those that wait for files, and wakes it with `result`. */
+static void file_done(Tasks* t, int i, Value result) {
+    ObjTask* task = t->files[i];
+    memmove(&t->files[i], &t->files[i + 1], sizeof(ObjTask*) * (size_t)(t->file_count - i - 1));
+    t->file_count--;
+    task->attempt  = NULL;
+    task->sending  = NIL_VAL;
+    task->deadline = -1;
+    deliver(t, task, result);
+}
+
+/* Gives each task that waits for a file its turn with `event`, if `applies` says so for it. */
+static void file_events(VM* vm, FileEvent event, bool (*applies)(const ObjTask* task, const void* about), const void* about) {
+    Tasks* t = tasks_of(vm);
+    for (int i = 0; i < t->file_count;) {
+        ObjTask* task = t->files[i];
+        Value    result;
+        if (applies(task, about) && task->attempt(vm, task, event, &result)) file_done(t, i, result);
+        else                                                                i++;
+    }
+}
+
+/*
+ * Waits for what can wake a task: standard input, files, sources and time. Without `block`,
+ * only looks. `want_input` is for the REPL, which waits for its next line.
+ */
 static void wait_for_events(VM* vm, bool want_input, bool block) {
     Tasks* t       = tasks_of(vm);
     double timeout = block ? -1 : 0;
-    if (t->sleeper_count > 0 && block) {
-        timeout = t->sleepers[0]->wakes_at - clock_now();
-        if (timeout < 0) timeout = 0;
+    double now     = 0;
+    if (block && (t->sleeper_count > 0 || t->file_count > 0)) now = clock_now();
+    if (t->sleeper_count > 0 && block) timeout = sooner(timeout, until(t->sleepers[0]->wakes_at, now));
+    for (int i = 0; i < t->file_count && block; i++) {
+        if (t->files[i]->deadline >= 0) timeout = sooner(timeout, until(t->files[i]->deadline, now));
     }
-    bool  read_input = want_input || (t->readers.first != NULL && !t->line_taken && !input_has_line());
-    Watch watch      = {.fd = 0, .to_write = false, .is_ready = false};
-    if (!read_input && timeout < 0) return; /* nothing would end the wait */
+    for (Source* source = t->sources; source != NULL && block; source = source->next)
+        timeout = sooner(timeout, source->timeout(source));
+
+    bool read_input = want_input || (t->readers.first != NULL && !t->line_taken && !input_has_line());
+    int  count      = (read_input ? 1 : 0) + t->file_count;
+    for (Source* source = t->sources; source != NULL; source = source->next) count += source->count(source);
+    if (count == 0 && timeout < 0) return; /* nothing would end the wait */
     if (timeout != 0) fflush(stdout); /* what was printed shows while it waits */
-    events_wait(&t->events, &watch, read_input ? 1 : 0, timeout);
-    if (watch.is_ready) input_read();
+
+    Watch  input   = {.fd = 0, .to_read = true};
+    Watch* watches = &input;
+    if (count > 1 || !read_input) {
+        if (!watch_room(t, count)) count = 0; /* then it only waits for the time */
+        watches = t->watches;
+    }
+    int n = 0;
+    if (read_input && count > 0) watches[n++] = input;
+    int files = n;
+    for (int i = 0; i < t->file_count && n < count; i++) {
+        const ObjTask* task = t->files[i];
+        watches[n++] = (Watch){.fd = task->fd, .to_read = !task->to_write, .to_write = task->to_write, .is_socket = true};
+    }
+    int from_sources = n;
+    for (Source* source = t->sources; source != NULL && n < count; source = source->next) {
+        source->watches(source, &watches[n]);
+        n += source->count(source);
+    }
+    events_wait(&t->events, watches, n, timeout);
+
+    if (read_input && n > 0 && watches[0].is_ready) input_read();
+    /* The files: those that are ready, and those whose time is up. They keep their order. */
+    int placed = from_sources - files; /* the first ones, unless there was no memory for all */
+    if (t->file_count > 0) now = clock_now();
+    int kept = 0;
+    for (int i = 0; i < t->file_count; i++) {
+        ObjTask* task = t->files[i];
+        Value    result;
+        bool     done = i < placed && watches[files + i].is_ready && task->attempt(vm, task, FILE_READY, &result);
+        if (!done && task->deadline >= 0 && task->deadline <= now) done = task->attempt(vm, task, FILE_TIMED_OUT, &result);
+        if (!done) {
+            t->files[kept++] = task;
+            continue;
+        }
+        task->attempt  = NULL;
+        task->sending  = NIL_VAL;
+        task->deadline = -1;
+        deliver(t, task, result);
+    }
+    t->file_count = kept;
+    int at = from_sources;
+    for (Source* source = t->sources; source != NULL; source = source->next) {
+        int own = source->count(source);
+        source->ready(vm, source, at + own <= n ? &watches[at] : NULL);
+        at += own;
+    }
     wake_sleepers(t);
     serve_readers(t);
 }
@@ -329,7 +432,8 @@ static ObjTask* next_ready(VM* vm, bool want_input) {
         wake_sleepers(t);
         serve_readers(t);
         if (t->ready.first != NULL) return dequeue(&t->ready);
-        bool can_wake = t->sleeper_count > 0 || t->line_taken || (t->readers.first != NULL);
+        bool can_wake = t->sleeper_count > 0 || t->line_taken || (t->readers.first != NULL) || t->file_count > 0;
+        for (Source* source = t->sources; source != NULL && !can_wake; source = source->next) can_wake = source->busy(source);
         if (!can_wake && !want_input) return NULL;
         if (want_input && t->readers.first == NULL && !t->line_taken && input_has_line()) return NULL;
         wait_for_events(vm, want_input, true);
@@ -385,6 +489,8 @@ static void all_wait_error(VM* vm) {
         case WAITS_TO_RECEIVE: fprintf(stderr, " to receive from a channel"); break;
         case WAITS_TO_SLEEP:   fprintf(stderr, " in time.sleep"); break;
         case WAITS_FOR_INPUT:  fprintf(stderr, " for input"); break;
+        case WAITS_FOR_FILE:   fprintf(stderr, " for a connection"); break; /* never, as it can wake */
+        case WAITS_FOR_SOURCE: fprintf(stderr, " for an answer"); break;
         }
         fprintf(stderr, "\n");
     }
@@ -398,6 +504,8 @@ static void stop_waiting(Tasks* t, ObjTask* task) {
     case WAITS_TO_RECEIVE: unlink_from(&((ObjChannel*)task->waits_on)->receivers, task); break;
     case WAITS_FOR_INPUT:  unlink_from(&t->readers, task); break;
     case WAITS_TO_SLEEP:   break; /* never, as a sleeper wakes */
+    case WAITS_FOR_FILE:   break; /* never, as the file can wake it */
+    case WAITS_FOR_SOURCE: break;
     }
     task->waits_on = NULL;
 }
@@ -407,7 +515,8 @@ static void stop_waiting(Tasks* t, ObjTask* task) {
 bool tasks_turn_over(VM* vm) {
     Tasks* t = tasks_of(vm);
     if (t == NULL || t->current == NULL) return false;
-    if (t->readers.first != NULL && !t->line_taken && !input_has_line()) wait_for_events(vm, false, false);
+    bool look = (t->readers.first != NULL && !t->line_taken && !input_has_line()) || t->file_count > 0 || t->sources != NULL;
+    if (look) wait_for_events(vm, false, false);
     wake_sleepers(t);
     serve_readers(t);
     if (t->ready.first == NULL) return false;
@@ -522,6 +631,13 @@ void tasks_free(VM* vm) {
     if (t == NULL) return;
     Heap* heap = &vm->heap;
     events_free(&t->events);
+    while (t->sources != NULL) {
+        Source* source = t->sources;
+        t->sources     = source->next;
+        source->free(source);
+    }
+    free(t->watches);
+    FREE_ARRAY(heap, ObjTask*, t->files, t->file_capacity);
     FREE_ARRAY(heap, ObjTask*, t->live, t->live_capacity);
     FREE_ARRAY(heap, ObjTask*, t->failed, t->failed_capacity);
     FREE_ARRAY(heap, ObjTask*, t->sleepers, t->sleeper_capacity);
@@ -542,6 +658,8 @@ static ObjTask* new_task(VM* vm) {
     task->delivered = NIL_VAL;
     task->result    = NIL_VAL;
     task->resume    = RESUME_PUSH;
+    task->fd        = -1;
+    task->deadline  = -1;
     return task;
 }
 
@@ -796,4 +914,60 @@ bool tasks_sleep(VM* vm, double seconds) {
     task->wakes_at = clock_now() + seconds;
     add_sleeper(&vm->heap, t, task);
     return wait_for(vm, WAITS_TO_SLEEP, NULL);
+}
+
+/* ── For sockets and the HTTP client ── */
+
+/* The tasks start, if they haven't, and the main task goes on in the copy of vm_run() for them once it waits. */
+static Tasks* start_to_wait(VM* vm) {
+    Tasks* t    = start(vm);
+    t->entering = false;
+    return t;
+}
+
+bool tasks_wait_file(VM* vm, int fd, bool to_write, double timeout, bool stops, FileAttempt attempt, Value keep) {
+    Tasks*   t    = start_to_wait(vm);
+    ObjTask* task = t->current;
+    task->fd       = fd;
+    task->to_write = to_write;
+    task->stops    = stops;
+    task->deadline = timeout >= 0 ? clock_now() + timeout : -1;
+    task->attempt  = attempt;
+    task->sending  = keep;
+    task->progress = 0;
+    add_task(&vm->heap, &t->files, &t->file_count, &t->file_capacity, task);
+    return wait_for(vm, WAITS_FOR_FILE, NULL);
+}
+
+static bool waits_for_fd(const ObjTask* task, const void* about) { return task->fd == *(const int*)about; }
+static bool can_be_stopped(const ObjTask* task, const void* about) {
+    (void)about;
+    return task->stops;
+}
+
+void tasks_file_closed(VM* vm, int fd) {
+    if (tasks_of(vm) != NULL) file_events(vm, FILE_CLOSED, waits_for_fd, &fd);
+}
+
+void tasks_stop_files(VM* vm) {
+    if (tasks_of(vm) != NULL) file_events(vm, FILE_STOPPED, can_be_stopped, NULL);
+}
+
+void tasks_add_source(VM* vm, Source* source) {
+    Tasks* t     = start(vm);
+    source->next = t->sources;
+    t->sources   = source;
+}
+
+ObjTask* tasks_current(VM* vm) { return start(vm)->current; }
+
+bool tasks_wait_source(VM* vm, Value keep) {
+    Tasks* t            = start_to_wait(vm);
+    t->current->sending = keep;
+    return wait_for(vm, WAITS_FOR_SOURCE, NULL);
+}
+
+void tasks_wake(VM* vm, ObjTask* task, Value value) {
+    task->sending = NIL_VAL;
+    deliver(tasks_of(vm), task, value);
 }
