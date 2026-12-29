@@ -92,7 +92,22 @@ void format_number(double number, char text[NUMBER_TEXT_SIZE]) {
         *text++ = *digits;
         if (count > 1) *text++ = '.';
         memcpy(text, digits + 1, (size_t)count - 1);
-        snprintf(text + count - 1, 8, "e%d", point - 1);
+        text += count - 1;
+        *text++ = 'e';
+        /*
+         * The exponent of a double has at most 3 digits. Written by hand, because gcc can't
+         * tell that from snprintf's "%d" and warns that it could be cut off.
+         */
+        int exponent = point - 1;
+        if (exponent < 0) *text++ = '-';
+        char backwards[12]; /* any int */
+        int  length = 0;
+        do {
+            backwards[length++] = (char)('0' + abs(exponent % 10));
+            exponent /= 10;
+        } while (exponent != 0);
+        while (length > 0) *text++ = backwards[--length];
+        *text = '\0';
         return;
     }
     if (point <= 0) {
