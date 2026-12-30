@@ -124,7 +124,7 @@ typedef struct {
     pid_t pid;
     int   out;  /* its stdout */
     int   port;
-    char  err_path[512];
+    char  err_path[600]; /* room for the folder and "/stderr.txt" */
 } Server;
 
 static char folder[512];

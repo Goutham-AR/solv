@@ -1421,6 +1421,9 @@ static void completion_job(void* argument, Buffer* out) {
     const char*         text     = document->text;
     int                 length   = (int)strlen(text);
     int                 at       = complete->offset > length ? length : complete->offset;
+    /* Never below 0, as neither is, see index_offset(). But gcc can't tell, and warns that `start`
+       could make a size of 2^64 - 1 for buffer_add() below. */
+    if (at < 0) at = 0;
     int                 start    = at;
     while (start > 0 && is_name_character(text[start - 1])) start--;
     int end = at;
