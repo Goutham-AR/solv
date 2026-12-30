@@ -21,20 +21,25 @@ Result.Ok("from a task that has ended")
 0
 1
 2
-Nil
+Result.Err("the channel is closed and empty")
 ["a", "b"]
-a
+Result.Ok("a")
 ["a", "b", "c"]
-b
-c
-d
-1
-2
-Nil
-hi
-["sends", "receives", "was received"]
-Result.Ok("straight across")
+Result.Ok("b")
+Result.Ok("c")
+Result.Ok("d")
+Result.Ok(1)
+Result.Ok(2)
+Result.Err("the channel is closed and empty")
 Result.Ok(Nil)
+5
+Nil
+Result.Err("the channel is closed and empty")
+[Nil, "x", Nil]
+Result.Ok("hi")
+["sends", "receives", "was received"]
+Result.Ok(Result.Ok("straight across"))
+Result.Ok(Result.Err("the channel is closed and empty"))
 Result.Ok(0)
 True
 False

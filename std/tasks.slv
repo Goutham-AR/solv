@@ -35,8 +35,15 @@ pub def channel<T>(capacity: number) -> Channel<T>;
 // Waits while the channel is full. A runtime error if it is closed.
 pub def send<T>(c: Channel<T>, value: T);
 
-// Waits while the channel is empty. nil once it is closed and empty.
-pub def receive<T>(c: Channel<T>) -> T?;
+def take<T>(c: Channel<T>) -> bool;
+def taken<T>(c: Channel<T>) -> T;
+
+// Waits while the channel is empty: Ok with the next value, also Ok(nil) on a Channel<T?>,
+// or Err once it is closed and empty.
+pub def receive<T>(c: Channel<T>) -> Result<T, string> {
+  if take(c) { return Result.Ok(taken(c)); }
+  Result.Err("the channel is closed and empty")
+}
 
 // Nothing more can be sent. What is in it can still be received. Closing it twice is a runtime error.
 pub def close<T>(c: Channel<T>);

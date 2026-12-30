@@ -81,7 +81,8 @@ int main(void) {
     refuse("channel", (Value[]){NUMBER_VAL(-1)});
     refuse("channel", (Value[]){NUMBER_VAL(0.5)});
     refuse("send", (Value[]){number, number});
-    refuse("receive", (Value[]){text});
+    refuse("take", (Value[]){text});
+    refuse("taken", (Value[]){text});
     refuse("close", (Value[]){keep_list()});
     vm_free(&vm);
 

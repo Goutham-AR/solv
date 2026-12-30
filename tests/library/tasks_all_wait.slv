@@ -1,5 +1,6 @@
 use std.tasks { Task, Channel };
 use std.tasks;
+use std.result { Result };
 
 // Each task waits for another one, or on a channel that nothing uses, so the program ends with an error.
 def c: Channel<number> = tasks.channel(0);
@@ -9,7 +10,7 @@ def waiter = tasks.spawn(def() -> number {
   tasks.wait(sender);
   3
 });
-def reader = tasks.spawn(def() -> string? = tasks.receive(unused));
+def reader = tasks.spawn(def() -> Result<string, string> = tasks.receive(unused));
 print(tasks.receive(c));
 print("waits now");
 print(tasks.wait(waiter));

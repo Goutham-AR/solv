@@ -9,7 +9,7 @@ y
 named
 named
 5
-Nil
+Result.Err("the channel is closed and empty")
 any
 4
 --- stderr

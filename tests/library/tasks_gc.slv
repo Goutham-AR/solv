@@ -3,6 +3,7 @@ use std.tasks;
 use std.time;
 use std.strings;
 use std.lists;
+use std.result { Result };
 
 // Values that only a task or a channel keeps, while garbage is collected. Each is made while
 // it runs, so that nothing else has it, and objects are made after it to take its memory.
@@ -29,7 +30,7 @@ print(tasks.receive(full));
 
 // What a task gets while it waits, before it runs again
 def given: Channel<string> = tasks.channel(0);
-def receiver = tasks.spawn(def() -> string? = tasks.receive(given));
+def receiver = tasks.spawn(def() -> Result<string, string> = tasks.receive(given));
 time.sleep(0);
 tasks.send(given, fresh(4));
 churn();
@@ -54,7 +55,7 @@ churn();
 print(tasks.wait(keeps_its_own));
 
 // The channel that a task waits on, which nothing else has
-def lonely = tasks.spawn(def() -> string? = tasks.receive(tasks.channel(0)));
+def lonely = tasks.spawn(def() -> Result<string, string> = tasks.receive(tasks.channel(0)));
 time.sleep(0);
 churn();
 print("the end");

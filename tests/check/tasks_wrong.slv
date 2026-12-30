@@ -1,9 +1,10 @@
 use std.tasks { Task, Channel };
 use std.tasks;
+use std.result { Result };
 
 def c: Channel<number> = tasks.channel(1);
 tasks.send(c, "text"); // wrong
-def s: string? = tasks.receive(c); // wrong
+def s: Result<string, string> = tasks.receive(c); // wrong
 def t: Task<number> = tasks.spawn(def() = "text"); // wrong
 def made = Task {}; // wrong
 def unknown = tasks.channel(1); // wrong
@@ -17,7 +18,7 @@ for x in c { def y: string = x; } // wrong
 for x in t {} // wrong
 tasks.close(c, c); // wrong
 def compared = c == t; // wrong
-def n: number = tasks.receive(c); // wrong
+def n: number? = tasks.receive(c); // wrong
 def takes(n: number) { print(n); }
 tasks.spawn(takes); // wrong
 def gives(n: number) -> number = n;

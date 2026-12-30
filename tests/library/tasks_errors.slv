@@ -27,8 +27,10 @@ show(sender);
 // A task that waits for itself.
 def mine: Channel<Task<nil>> = tasks.channel(1);
 def selfish = tasks.spawn(def() {
-  def me = tasks.receive(mine);
-  if me != nil { tasks.wait(me); }
+  match tasks.receive(mine) {
+    Result.Ok(me) => { tasks.wait(me); },
+    Result.Err(_) => {},
+  }
 });
 tasks.send(mine, selfish);
 show(selfish);

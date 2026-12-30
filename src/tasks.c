@@ -159,6 +159,12 @@ static void deliver(Tasks* t, ObjTask* task, Value value) {
     make_ready(t, task);
 }
 
+/* Wakes a task that waits to receive: with true and the value, or with false when the channel is closed. */
+static void deliver_received(Tasks* t, ObjTask* receiver, Value value, bool came) {
+    receiver->received = value;
+    deliver(t, receiver, BOOL_VAL(came));
+}
+
 static void wake_sleepers(Tasks* t) {
     if (t->sleeper_count == 0) return;
     double now = clock_now();
@@ -594,18 +600,19 @@ Result tasks_end(VM* vm, Result result) {
 
 NextResult tasks_next(VM* vm, ObjChannel* channel, Value* value) {
     Tasks* t = tasks_of(vm);
-    if (t != NULL && t->current->has_delivery) { /* it waited, and here is what came */
+    Value got;
+    if (t != NULL && t->current->has_delivery) { /* it waited, and here is whether a value came */
         ObjTask* task      = t->current;
         task->has_delivery = false;
-        *value             = task->delivered;
+        got                = task->delivered;
         task->delivered    = NIL_VAL;
-        return IS_NIL(*value) ? NEXT_END : NEXT_VALUE;
-    }
-    if (!tasks_receive(vm, channel, value)) {
-        if (vm->switching) t->current->resume = RESUME_RETRY;
+    } else if (!tasks_receive(vm, channel, &got)) {
+        if (vm->switching) tasks_of(vm)->current->resume = RESUME_RETRY;
         return NEXT_WAITS;
     }
-    return IS_NIL(*value) ? NEXT_END : NEXT_VALUE;
+    if (!AS_BOOL(got)) return NEXT_END;
+    *value = tasks_take_received(vm);
+    return NEXT_VALUE;
 }
 
 FILE* tasks_error_file(VM* vm) {
@@ -655,6 +662,7 @@ static ObjTask* new_task(VM* vm) {
     task->number    = t != NULL ? t->numbers++ : 0;
     task->state     = TASK_READY;
     task->sending   = NIL_VAL;
+    task->received  = NIL_VAL;
     task->delivered = NIL_VAL;
     task->result    = NIL_VAL;
     task->resume    = RESUME_PUSH;
@@ -703,6 +711,7 @@ void tasks_mark_object(Heap* heap, Obj* object) {
         heap_mark_object(heap, (Obj*)upvalue);
     heap_mark_object(heap, task->waits_on);
     heap_mark_value(heap, task->sending);
+    heap_mark_value(heap, task->received);
     heap_mark_value(heap, task->delivered);
     heap_mark_value(heap, task->result);
 }
@@ -815,7 +824,7 @@ bool tasks_send(VM* vm, ObjChannel* channel, Value value) {
     Tasks* t = start(vm);
     if (channel->is_closed) return vm_error(vm, "tasks.send: the channel is closed, so nothing can be sent on it");
     if (channel->receivers.first != NULL) {
-        deliver(t, dequeue(&channel->receivers), value);
+        deliver_received(t, dequeue(&channel->receivers), value, true);
         return true;
     }
     if (channel->count < channel->capacity) {
@@ -827,10 +836,18 @@ bool tasks_send(VM* vm, ObjChannel* channel, Value value) {
     return wait_for(vm, WAITS_TO_SEND, (Obj*)channel);
 }
 
+Value tasks_take_received(VM* vm) {
+    ObjTask* task  = tasks_of(vm)->current;
+    Value    value = task->received;
+    task->received = NIL_VAL;
+    return value;
+}
+
 bool tasks_receive(VM* vm, ObjChannel* channel, Value* result) {
     Tasks* t = start(vm);
+    *result  = BOOL_VAL(true);
     if (channel->count > 0) {
-        *result        = channel->values[channel->first];
+        t->current->received = channel->values[channel->first];
         channel->first = (channel->first + 1) % channel->size;
         channel->count--;
         if (channel->senders.first != NULL) { /* one that waited has room now */
@@ -842,14 +859,14 @@ bool tasks_receive(VM* vm, ObjChannel* channel, Value* result) {
         return true;
     }
     if (channel->senders.first != NULL) { /* a channel without room: the value goes straight across */
-        ObjTask* sender = dequeue(&channel->senders);
-        *result         = sender->sending;
-        sender->sending = NIL_VAL;
+        ObjTask* sender      = dequeue(&channel->senders);
+        t->current->received = sender->sending;
+        sender->sending      = NIL_VAL;
         deliver(t, sender, NIL_VAL);
         return true;
     }
     if (channel->is_closed) {
-        *result = NIL_VAL;
+        *result = BOOL_VAL(false);
         return true;
     }
     enqueue(&channel->receivers, t->current);
@@ -860,7 +877,7 @@ bool tasks_close(VM* vm, ObjChannel* channel) {
     Tasks* t = start(vm);
     if (channel->is_closed) return vm_error(vm, "tasks.close: the channel is closed already");
     channel->is_closed = true;
-    while (channel->receivers.first != NULL) deliver(t, dequeue(&channel->receivers), NIL_VAL);
+    while (channel->receivers.first != NULL) deliver_received(t, dequeue(&channel->receivers), NIL_VAL, false);
     if (channel->senders.first == NULL) return true;
     Value message = OBJ_VAL(copy_string(&vm->heap, "tasks.send: the channel was closed while this waited to send", 60));
     while (channel->senders.first != NULL) {

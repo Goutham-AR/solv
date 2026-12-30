@@ -320,8 +320,8 @@ for n in c { print(n); }                               // until it is closed and
 - `spawn(f) -> Task<T>`; `wait(task) -> Result<T, string>`, with the message of the error
   that ended it.
 - `channel(capacity) -> Channel<T>`; `send(c, value)` waits while it is full;
-  `receive(c) -> T?` waits while it is empty, and gives nil once it is closed and empty;
-  `close(c)`. Sending on a closed channel, or closing it twice, is an error.
+  `receive(c) -> Result<T, string>` waits while it is empty, and gives `Ok` with each value
+  (`Ok(nil)` too, on a `Channel<T?>`) and `Err` once it is closed and empty; `close(c)`. Sending on a closed channel, or closing it twice, is an error.
 - An error ends only its own task. If nothing waits for that task, the error is shown when the
   program ends. The program ends once every task has, and stops with an error if every task
   waits and nothing can wake them.

@@ -1,6 +1,7 @@
 use std.tasks { Task, Channel };
 use std.tasks;
 use std.result { Result };
+use std.result;
 
 // Every way to use std.tasks that the checker accepts.
 def c: Channel<number> = tasks.channel(1);
@@ -18,9 +19,10 @@ def held: def() = named;
 list_of_tasks = [tasks.spawn(held), from_a_name];
 def r: Result<number, string> = tasks.wait(t);
 def s: Result<string, string> = tasks.wait(inferred);
-def got: number? = tasks.receive(c);
+def got: Result<number, string> = tasks.receive(c);
 tasks.send(c, 3);
-def got_or = (tasks.receive(c) or 0) + 1;
+def got_or = result.or_else(tasks.receive(c), 0) + 1;
+def receive_maybe = def() -> Result<string?, string> = tasks.receive(maybe);
 tasks.send(nested, c);
 tasks.close(nested);
 tasks.send(c, 4);

@@ -45,9 +45,17 @@ static bool tasks_send_native(VM* vm, const Value* args, Value* result) {
     return tasks_send(vm, AS_CHANNEL(args[0]), args[1]);
 }
 
-static bool tasks_receive_native(VM* vm, const Value* args, Value* result) {
+/* Waits while the channel is empty: true when a value came, false when it is closed and empty. */
+static bool tasks_take_native(VM* vm, const Value* args, Value* result) {
     if (!need_channel(vm, "tasks.receive", args[0])) return false;
     return tasks_receive(vm, AS_CHANNEL(args[0]), result);
+}
+
+/* The value that take() got, which waits on no other task, so no other can take its place. */
+static bool tasks_taken_native(VM* vm, const Value* args, Value* result) {
+    if (!need_channel(vm, "tasks.receive", args[0])) return false;
+    *result = tasks_take_received(vm);
+    return true;
 }
 
 static bool tasks_close_native(VM* vm, const Value* args, Value* result) {
@@ -58,6 +66,6 @@ static bool tasks_close_native(VM* vm, const Value* args, Value* result) {
 
 const LibraryFunction tasks_functions[] = {
     {"spawn", tasks_spawn_native},     {"finished", tasks_finished_native}, {"value", tasks_value_native},
-    {"channel", tasks_channel_native}, {"send", tasks_send_native},         {"receive", tasks_receive_native},
-    {"close", tasks_close_native},     {NULL, NULL},
+    {"channel", tasks_channel_native}, {"send", tasks_send_native},         {"take", tasks_take_native},
+    {"taken", tasks_taken_native},     {"close", tasks_close_native},       {NULL, NULL},
 };

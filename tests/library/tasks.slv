@@ -3,6 +3,7 @@ use std.tasks;
 use std.time;
 use std.lists;
 use std.result { Result };
+use std.result;
 
 // ── spawn and wait ──
 
@@ -79,7 +80,7 @@ match tasks.wait(nested) {
 def c: Channel<number> = tasks.channel(10);
 tasks.spawn(def() { for i in lists.range(0, 3) { tasks.send(c, i); } tasks.close(c); });
 for n in c { print(n); }                    // 0, 1, 2, then the loop ends
-print(tasks.receive(c));                    // nil: closed and empty
+print(tasks.receive(c));                    // Err: closed and empty
 
 // send waits while it is full.
 def full: Channel<string> = tasks.channel(2);
@@ -104,7 +105,22 @@ tasks.send(kept, 2);
 tasks.close(kept);
 print(tasks.receive(kept));                 // 1
 print(tasks.receive(kept));                 // 2
-print(tasks.receive(kept));                 // nil
+print(tasks.receive(kept));                 // Err
+
+// A nil that was sent is a value, not the end, for receive and for.
+def maybe: Channel<number?> = tasks.channel(4);
+tasks.send(maybe, nil);
+tasks.send(maybe, 5);
+tasks.send(maybe, nil);
+tasks.close(maybe);
+print(tasks.receive(maybe));                // Result.Ok(nil)
+for m in maybe { print(m); }                // 5, nil
+print(tasks.receive(maybe));                // Err
+def unbuffered: Channel<string?> = tasks.channel(0);
+tasks.spawn(def() { tasks.send(unbuffered, nil); tasks.send(unbuffered, "x"); tasks.send(unbuffered, nil); tasks.close(unbuffered); });
+def seen: [string?] = [];
+for u in unbuffered { push(seen, u); }
+print(seen);                                // [nil, "x", nil]
 
 // ── Channels without room ──
 
@@ -118,18 +134,18 @@ tasks.wait(sender);
 print(steps);                               // ["sends", "receives", "was received"]
 
 // A receiver that waits gets it at once.
-def receiver = tasks.spawn(def() -> string? = tasks.receive(direct));
+def receiver = tasks.spawn(def() -> Result<string, string> = tasks.receive(direct));
 time.sleep(0.01);
 tasks.send(direct, "straight across");
 print(tasks.wait(receiver));
 
-// Closing wakes those that wait to receive, with nil.
+// Closing wakes those that wait to receive, with Err.
 def nothing: Channel<number> = tasks.channel(0);
-def waiting = tasks.spawn(def() -> number? = tasks.receive(nothing));
+def waiting = tasks.spawn(def() -> Result<number, string> = tasks.receive(nothing));
 def looping = tasks.spawn(def() -> number { def count = 0; for x in nothing { count = count + x; } count });
 time.sleep(0.01);
 tasks.close(nothing);
-print(tasks.wait(waiting));                 // Result.Ok(nil)
+print(tasks.wait(waiting));                 // Result.Ok(Result.Err(...))
 print(tasks.wait(looping));                 // Result.Ok(0)
 
 // ── Identity ──
@@ -152,7 +168,7 @@ for i in lists.range(0, 1000) {
   push(many, tasks.spawn(def() { time.sleep(0.01); tasks.send(results, i); }));
 }
 def sum = 0;
-for i in lists.range(0, 1000) { sum = sum + (tasks.receive(results) or 0); }
+for i in lists.range(0, 1000) { sum = sum + result.or_else(tasks.receive(results), 0); }
 print(sum);                                 // 499500
 for t in many { tasks.wait(t); }
 

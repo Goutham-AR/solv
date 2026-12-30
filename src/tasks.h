@@ -94,6 +94,7 @@ struct ObjTask {
     WaitKind    waits;
     Obj*        waits_on;  /* the task or channel, or NULL */
     Value       sending;   /* WAITS_TO_SEND: the value */
+    Value       received;  /* what tasks_receive() got, until tasks_take_received() */
     double      wakes_at;  /* WAITS_TO_SLEEP: in seconds of a clock that only goes forward */
     unsigned    sleep_order;
     LineTaker   taking;    /* WAITS_FOR_INPUT */
@@ -244,7 +245,13 @@ bool tasks_go_on(VM* vm, Value result);
 /* These return false after an error, or with VM.switching set when the current task waits. */
 bool tasks_finished(VM* vm, ObjTask* task, Value* result); /* the error as a string, or nil */
 bool tasks_send(VM* vm, ObjChannel* channel, Value value);
+/*
+ * `result` is true when a value came, and it is then in the current task's `received`, which
+ * tasks_take_received() gives. False when the channel is closed and empty, so that a nil
+ * that was sent on a Channel<T?> isn't taken for the end.
+ */
 bool tasks_receive(VM* vm, ObjChannel* channel, Value* result);
+Value tasks_take_received(VM* vm);
 bool tasks_close(VM* vm, ObjChannel* channel);
 
 #endif /* SOLV_TASKS_H */

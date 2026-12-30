@@ -4,12 +4,12 @@ tasks_all_wait.slv: no type errors
 --- exit 0
 === run
 --- stdout
-1
+Result.Ok(1)
 waits now
 --- stderr
 Every task waits, and nothing can wake them:
-  the main task waits at line 15 for task 2 (started at line 11)
-  task 1 (started at line 7) waits at line 7 to send on a channel
-  task 2 (started at line 11) waits at line 9 for task 1 (started at line 7)
-  task 3 (started at line 12) waits at line 12 to receive from a channel
+  the main task waits at line 16 for task 2 (started at line 12)
+  task 1 (started at line 8) waits at line 8 to send on a channel
+  task 2 (started at line 12) waits at line 10 for task 1 (started at line 8)
+  task 3 (started at line 13) waits at line 13 to receive from a channel
 --- exit 70
